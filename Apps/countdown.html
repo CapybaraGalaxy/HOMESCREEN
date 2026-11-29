@@ -64,11 +64,15 @@
         .card.completed { border-color: rgba(52, 199, 89, 0.25); }
         .card-live-border { position: absolute; bottom: 0; left: 0; height: 3px; background: var(--event-accent, var(--accent-blue)); width: 0%; transition: width 0.5s linear; z-index: 3; }
         .card-progress-border { position: absolute; inset: 0; z-index: 3; border-radius: inherit; padding: 1.5px; pointer-events: none; opacity: 0; background: conic-gradient(from -90deg, var(--event-accent) var(--event-progress, 0%), transparent 0); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
-        .card-progress-bg { position: absolute; left: 0; right: 0; bottom: 0; height: var(--event-progress, 0%); pointer-events: none; opacity: 0; background: linear-gradient(0deg, color-mix(in srgb, var(--event-accent) 13%, transparent), transparent); z-index: 0; }
+        
+        /* Modificación 3: Progress bar oculta en el fondo de la card, color gris ligeramente más claro que el fondo */
+        .card-progress-bg { position: absolute; left: 0; top: 0; bottom: 0; width: var(--event-progress, 0%); pointer-events: none; opacity: 0; background: rgba(255, 255, 255, 0.055); z-index: 0; transition: width 0.5s linear; }
+        
         .card.progress-bottom .card-live-border { display: block; }
         .card:not(.progress-bottom) .card-live-border { display: none; }
         .card.progress-border .card-progress-border, .card.progress-background .card-progress-bg { opacity: 1; }
         .card-header, .card-desc, .countdown-display { position: relative; z-index: 1; }
+        .card-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.22;z-index:0;pointer-events:none}.card.has-cover:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(18,18,18,.88),rgba(18,18,18,.48));z-index:0;pointer-events:none}
         .card.accent-glow .event-accent-mark { width: 1px; background: transparent; opacity: .9; filter: blur(4px); box-shadow: 0 0 16px 5px var(--event-accent); }
         .card.accent-mixed .event-accent-mark { box-shadow: 0 0 12px 2px var(--event-accent), 0 0 24px 4px color-mix(in srgb, var(--event-accent) 45%, transparent); }
         .summary-card { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 17px 20px; border-radius: 20px; background: linear-gradient(110deg, rgba(255,255,255,.055), rgba(255,255,255,.018)); border: 1px solid var(--glass-border); color: var(--text-main); }
@@ -98,13 +102,22 @@
         .fab-search.expanded i { position: relative; }
         .fab-search input { background: transparent; border: none; color: var(--text-main); font-family: inherit; font-size: 1rem; width: 100%; margin-left: 10px; outline: none; opacity: 0; pointer-events: none; transition: opacity 0.2s; position: absolute; left: 38px; }
         .fab-search.expanded input { opacity: 1; pointer-events: all; position: relative; left: 0; }
-        .fab-filter { flex-shrink: 0; }
-        .filter-panel { display: none; position: absolute; bottom: 68px; left: 50%; transform: translateX(-50%); width: min(320px, calc(100vw - 28px)); padding: 18px; border: 1px solid var(--glass-border); border-radius: 20px; background: var(--glass); backdrop-filter: blur(var(--blur-val)); -webkit-backdrop-filter: blur(var(--blur-val)); box-shadow: 0 20px 45px rgba(0,0,0,.65); z-index: 60; }
-        .filter-panel.open { display: block; animation: slideUpFade .22s var(--spring) both; }
-        .filter-panel-title { font-size: .92rem; font-weight: 500; margin-bottom: 12px; }
-        .filter-panel .form-group { margin-bottom: 12px; }
-        .filter-panel .form-group label { margin-bottom: 6px; }
-        .filter-panel .settings-select { margin-top: 0; }
+        .fab-filter { flex-shrink: 0; } 
+        .fab-search {
+    color: inherit; /* O #ffffff / var(--text-color) */
+}
+@keyframes slideUp {
+    from { transform: translate(-50%, 16px); }
+    to { transform: translate(-50%, 0); }
+}
+
+.filter-panel { display: none; position: absolute; bottom: 68px; left: 50%; transform: translateX(-50%); width: min(320px, calc(100vw - 28px)); padding: 18px; border: 1px solid var(--glass-border); border-radius: 20px; background: var(--glass); backdrop-filter: blur(var(--blur-val)); -webkit-backdrop-filter: blur(var(--blur-val)); box-shadow: 0 20px 45px rgba(0,0,0,.65); z-index: 60; }
+.filter-panel.open { display: block; animation: slideUp .22s var(--spring) both; }
+.filter-panel-title { font-size: .92rem; font-weight: 500; margin-bottom: 12px; }
+.filter-panel .form-group { margin-bottom: 12px; }
+.filter-panel .form-group label { margin-bottom: 6px; }
+.filter-panel .settings-select { margin-top: 0; }
+
         .fab-add { width: 54px; height: 54px; border-radius: 50%; background: var(--text-main); color: var(--bg); border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 12px 30px rgba(255,255,255,0.12); transition: transform 0.3s var(--spring); }
         .fab-add:hover { transform: scale(1.05); }
         .modal-backdrop { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); backdrop-filter: blur(var(--blur-val)); -webkit-backdrop-filter: blur(var(--blur-val)); z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.4s var(--bezier); }
@@ -230,6 +243,16 @@
         .context-submenu.open { display: block; }
         .context-color { width: 28px; height: 25px; padding: 0; margin-left: auto; border: 0; background: transparent; cursor: pointer; }
 
+
+        .shared-hero{position:relative;width:100%;min-height:220px;max-height:360px;aspect-ratio:16/8;border-radius:24px;overflow:hidden;background:linear-gradient(135deg,var(--share-accent,#0A84FF),#101014 78%);display:flex;align-items:flex-end;padding:26px;margin-bottom:22px;}
+        .shared-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+        .shared-hero:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.82),transparent 72%);}
+        .shared-hero-content{position:relative;z-index:1}.shared-hero-content h1{font-size:clamp(1.7rem,5vw,2.7rem);font-weight:600;line-height:1.05;overflow-wrap:anywhere}.shared-category{font-size:.78rem;color:rgba(255,255,255,.75);margin-bottom:8px}
+        .shared-counter{background:var(--surface);border:1px solid var(--glass-border);border-radius:22px;padding:22px;margin:18px 0}.shared-date{color:var(--text-muted);font-size:.85rem;margin-top:12px}
+        .shared-primary{min-height:54px;font-size:1rem}.shared-brand{border-top:1px solid var(--glass-border);padding:22px 4px 8px;text-align:center;color:var(--text-muted);font-size:.82rem;display:grid;gap:10px;margin-top:24px}.shared-brand strong{color:var(--text-main);font-weight:500}
+        .share-preview{border:1px solid var(--glass-border);border-radius:20px;overflow:hidden;background:var(--surface);margin-bottom:18px}.share-preview img{width:100%;height:150px;object-fit:cover;display:block}.share-preview-body{padding:16px}.share-preview-body h3{font-size:1.15rem;font-weight:500;margin-bottom:5px}.share-actions{display:grid;gap:10px}
+        .widget-stage{display:flex;justify-content:center;padding:18px;background:#09090b;border:1px solid var(--glass-border);border-radius:18px;margin:14px 0}.widget-card{width:100%;max-width:520px;aspect-ratio:1.9;background:#151518;border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:22px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;color:#fff;font-family:Outfit,sans-serif;position:relative}.widget-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.38}.widget-card>*:not(img){position:relative;z-index:1}.widget-card .widget-number{font-size:clamp(2.4rem,9vw,4.4rem);font-weight:700;letter-spacing:-.05em;line-height:1}.widget-card .widget-label{color:rgba(255,255,255,.72);font-size:.8rem}.widget-card .widget-title{font-size:1.15rem;font-weight:500}.widget-card .widget-progress{height:5px;border-radius:10px;background:rgba(255,255,255,.22);overflow:hidden}.widget-card .widget-progress span{display:block;height:100%;background:var(--widget-accent);width:var(--widget-pct,0%)}
+        .milestone-list{display:grid;gap:9px;margin:12px 0}.milestone-item{display:flex;gap:12px;align-items:flex-start;padding:12px;background:var(--surface);border:1px solid var(--glass-border);border-radius:13px}.milestone-item.done{opacity:.55}.milestone-item input{accent-color:var(--accent-success);margin-top:4px}.milestone-date{font-size:.76rem;color:var(--text-muted)}
         @media (max-width: 420px) { .main-content { grid-template-columns: minmax(0,1fr); } .settings-actions { grid-template-columns: 1fr; } }
     </style>
 </head>
@@ -286,6 +309,7 @@
             <section class="form-section">
                 <div class="form-section-title">Personalización</div>
                 <div class="form-group"><label for="input-event-color">Color</label><div class="color-input-wrap"><input type="color" id="input-event-color" value="#0A84FF" oninput="updatePreviewAccent()"><span>Personaliza el color de esta tarjeta.</span></div></div>
+                <div class="form-group"><label for="input-event-image">Imagen de portada (URL opcional)</label><input type="url" id="input-event-image" class="form-input" placeholder="https://..." oninput="updatePreviewTextOnly()"><span class="form-hint">Se comparte como URL; no se incrustan imágenes Base64.</span></div>
                 <div class="form-group"><label for="input-event-icon">Icono (nombre Lucide)</label><div class="smart-icon-box"><div class="icon-preview-square" id="event-icon-preview"><i data-lucide="calendar" size="20"></i></div><input type="text" id="input-event-icon" class="form-input" placeholder="Heredar icono de categoría" oninput="updatePreviewTextOnly()"></div><span class="form-hint">Déjalo vacío para usar el icono de la categoría.</span></div>
                 <div class="form-group"><label for="input-alarm-sound">Notificación al finalizar</label><select id="input-alarm-sound" class="form-input"><option value="none">Sin sonido</option><option value="soft">Tono suave</option><option value="chime">Campanilla</option><option value="digital">Pulso digital</option></select><span class="form-hint">El aviso se activa una sola vez cuando el contador llega a cero. El navegador puede requerir una interacción previa para permitir audio.</span></div>
                 <div class="form-group flex-row"><label>Vibrar al finalizar</label><label class="switch"><input type="checkbox" id="input-alarm-vibrate"><span class="slider"></span></label></div>
@@ -293,6 +317,9 @@
             <div class="advanced-toggle" onclick="toggleAdvancedSection()"><span id="advanced-toggle-text">Opciones adicionales</span><i data-lucide="chevron-down" id="advanced-chevron" size="16"></i></div>
             <div class="advanced-content" id="advanced-content-box">
                 <div class="form-group" id="countdown-start-group"><label for="input-start-date">Fecha de inicio para calcular el progreso (Opcional)</label><input type="datetime-local" id="input-start-date" class="form-input"></div>
+                <div class="form-group"><label for="input-recurrence">Repetición</label><select id="input-recurrence" class="form-input"><option value="none">No se repite</option><option value="daily">Cada día</option><option value="weekly">Cada semana</option><option value="monthly">Cada mes</option><option value="yearly">Cada año</option><option value="custom">Intervalo personalizado</option></select></div>
+                <div class="form-group" id="recurrence-custom-wrap" style="display:none"><label for="input-recurrence-days">Repetir cada (días)</label><input type="number" min="1" max="3650" id="input-recurrence-days" class="form-input" value="30"></div>
+                <div class="form-group"><label for="input-milestones">Hitos (uno por línea: fecha ISO | título)</label><textarea id="input-milestones" class="form-input" rows="3" placeholder="2027-01-15 | Reservar vuelos&#10;2027-03-01 | Preparar documentación"></textarea><span class="form-hint">Cada hito puede marcarse como completado desde el detalle del evento.</span></div>
             </div>
             <div class="sticky-footer"><button class="btn-primary" id="btn-submit-form" onclick="saveEventForm()">Confirmar Evento</button></div>
         </div>
@@ -316,6 +343,7 @@
             <div class="settings-panel"><div class="form-group flex-row" style="margin-bottom:0;"><div><label style="margin-bottom:2px;">Resumen de acontecimientos</label><span class="settings-description">Mostrar una tarjeta con el número de acontecimientos que tienes por delante.</span></div><label class="switch"><input type="checkbox" id="settings-summary-switch" onchange="toggleSummarySetting()"><span class="slider"></span></label></div></div>
             <div class="settings-panel"><label for="settings-accent-mode">Indicador de color</label><select id="settings-accent-mode" class="settings-select" onchange="changeVisualSetting('accentMode', this.value)"><option value="line">Línea de color</option><option value="glow">Glow lateral</option><option value="mixed">Línea + glow</option></select><span class="settings-description">Controla cómo se muestra el color de énfasis en el lateral de cada tarjeta.</span></div>
             <div class="settings-panel"><label for="settings-progress-mode">Progreso en las tarjetas</label><select id="settings-progress-mode" class="settings-select" onchange="changeVisualSetting('progressMode', this.value)"><option value="none">Desactivado</option><option value="bottom">Barra inferior</option><option value="border">Alrededor del borde</option><option value="background">En el fondo, sutil</option></select><span class="settings-description">El progreso de la cuenta atrás se calcula desde su fecha de inicio, incluso antes de que llegue el acontecimiento. Los acumulativos no tienen una fecha final para calcularlo.</span></div>
+            <div class="settings-panel"><div class="form-group flex-row" style="margin-bottom:0"><div><label style="margin-bottom:2px">Portadas en tarjetas</label><span class="settings-description">Muestra las imágenes de portada de los acontecimientos en la vista principal.</span></div><label class="switch"><input type="checkbox" id="settings-covers-switch" onchange="toggleCoversSetting()"><span class="slider"></span></label></div></div>
             <div class="settings-section-title">Organización</div>
             <div class="settings-panel"><label for="settings-sort-mode">Orden de los contadores</label><select id="settings-sort-mode" class="settings-select" onchange="changeSortMode(this.value)"><option value="date">Fecha más próxima</option><option value="farthest">Fecha más lejana</option><option value="created">Creación reciente</option><option value="custom">Orden personalizado</option><option value="alpha">Nombre alfabético</option></select><span class="settings-description">En el modo personalizado, usa el asa de cada tarjeta para cambiar su posición. El orden se guarda en este dispositivo.</span></div>
             <div class="settings-section-title">Datos y copias de seguridad</div>
@@ -326,7 +354,7 @@
 
     <!-- Modal Detalle -->
     <div class="modal" id="modal-view">
-        <div class="modal-header"><button class="btn-icon" onclick="closeTopModal()"><i data-lucide="arrow-left"></i></button><h2 style="font-size: 1.2rem; font-weight: 500;" id="view-title">Detalle</h2><div style="margin-left: auto; display:flex; gap:8px;"><button class="btn-icon" onclick="toggleFullscreen()" aria-label="Pantalla completa"><i data-lucide="maximize" size="18"></i></button><button class="btn-icon" onclick="shareEvent()" aria-label="Compartir enlace"><i data-lucide="share-2" size="18"></i></button><button class="btn-icon" onclick="prepareEdit()" aria-label="Editar"><i data-lucide="pencil" size="18"></i></button><button class="btn-icon" style="color: var(--accent-danger);" onclick="deleteCurrentEvent()" aria-label="Eliminar"><i data-lucide="trash-2" size="18"></i></button></div></div>
+        <div class="modal-header"><button class="btn-icon" onclick="closeTopModal()"><i data-lucide="arrow-left"></i></button><h2 style="font-size: 1.2rem; font-weight: 500;" id="view-title">Detalle</h2><div style="margin-left: auto; display:flex; gap:8px;"><button class="btn-icon" onclick="toggleFullscreen()" aria-label="Pantalla completa"><i data-lucide="maximize" size="18"></i></button><button class="btn-icon" onclick="openEventWidget()" aria-label="Crear widget"><i data-lucide="image" size="18"></i></button><button class="btn-icon" onclick="shareEvent()" aria-label="Compartir enlace"><i data-lucide="share-2" size="18"></i></button><button class="btn-icon" onclick="prepareEdit()" aria-label="Editar"><i data-lucide="pencil" size="18"></i></button><button class="btn-icon" style="color: var(--accent-danger);" onclick="deleteCurrentEvent()" aria-label="Eliminar"><i data-lucide="trash-2" size="18"></i></button></div></div>
         <div class="modal-content">
             <div id="view-desc-container" style="margin-bottom: 20px; display: none;"><p id="view-desc-text" style="color: var(--text-muted); font-size: 0.95rem; line-height: 1.4; background: var(--bg); padding: 14px; border-radius: 14px; border: 1px solid var(--glass-border);"></p></div>
             <div class="visualizer-card"><div class="progress-header"><span id="progress-label-title">Progreso Consumido</span><span id="view-percentage">0%</span></div><div class="progress-bar-container"><div class="progress-fill" id="view-progress-fill"></div></div><div class="scale-info" id="view-scale">-</div><div class="dots-grid" id="view-dots"></div></div>
@@ -338,7 +366,9 @@
     <div class="modal" id="modal-fullscreen"><button class="btn-icon" onclick="closeFullscreen()" style="position: fixed; top: 24px; right: 24px; z-index: 510;"><i data-lucide="minimize" size="20"></i></button><div class="fs-wrapper" style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; padding: 40px; text-align: center; gap: 24px;"><div class="card-badge" id="fs-badge" style="padding: 6px 16px; font-size: 0.9rem;"><i data-lucide="calendar" size="16"></i><span id="fs-cat-label">General</span></div><h1 id="fs-title" style="font-size: 2.8rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; max-width: 800px;">Título</h1><p id="fs-desc" style="color: var(--text-muted); font-size: 1.05rem; max-width: 600px; display: none;"></p><div style="background: var(--surface); border: 1px solid var(--glass-border); border-radius: 28px; padding: 32px 48px; box-shadow: 0 20px 40px rgba(0,0,0,0.5);"><div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;" id="fs-status-label">Tiempo Restante</div><div class="countdown-display" id="display_fullscreen" style="justify-content: center; gap: 24px;"></div></div></div></div>
 
     <!-- Modal para Evento Compartido -->
-    <div class="modal" id="modal-shared"><div class="modal-header"><button class="btn-icon" onclick="closeTopModal()"><i data-lucide="x"></i></button><h2 style="font-size: 1.2rem; font-weight: 500;">Cuenta Atrás Recibida</h2></div><div class="modal-content" style="display: flex; flex-direction: column; gap: 20px;"><div id="shared-card-container"></div><p style="color: var(--text-muted); font-size: 0.95rem; text-align: center;">Has recibido este evento mediante un enlace compartido. Puedes consultar su cuenta atrás o guardarlo directamente en tu lista.</p><button class="btn-primary" onclick="saveSharedEvent()">Añadir a mi lista</button></div></div>
+    <div class="modal" id="modal-shared"><div class="modal-header"><button class="btn-icon" onclick="closeSharedReception()" aria-label="Volver"><i data-lucide="x"></i></button><h2 style="font-size:1.2rem;font-weight:500">Evento compartido</h2></div><div class="modal-content" id="shared-reception-content"><div id="shared-hero" class="shared-hero"><div class="shared-hero-content"><div id="shared-category" class="shared-category"></div><h1 id="shared-title"></h1></div></div><p id="shared-description" style="color:var(--text-muted);line-height:1.55"></p><div class="shared-counter"><div id="shared-status" class="widget-label">Tiempo restante</div><div id="display_shared" class="countdown-display" style="justify-content:flex-start"></div><div id="shared-date" class="shared-date"></div></div><button class="btn-primary shared-primary" id="shared-save-button" onclick="saveSharedEvent()"><i data-lucide="plus"></i> Añadir a mi Cuenta Atrás</button><div id="shared-success" class="form-hint" style="display:none;text-align:center;color:var(--accent-success)">Añadido correctamente</div><div class="shared-brand"><strong>Creado con Cuenta Atrás en Homescreen</strong><button class="btn-secondary" onclick="createOwnFromShared()">Crea y comparte el tuyo propio</button></div></div></div>
+    <div class="modal" id="modal-share-publish"><div class="modal-header"><button class="btn-icon" onclick="closeTopModal()"><i data-lucide="x"></i></button><h2>Compartir acontecimiento</h2></div><div class="modal-content"><div id="share-publish-preview" class="share-preview"></div><div class="share-actions"><button class="btn-primary" onclick="copyCurrentShareLink()"><i data-lucide="copy"></i> Copiar enlace</button><button class="btn-secondary" id="share-native-button" onclick="nativeShareCurrent()"><i data-lucide="share-2"></i> Compartir...</button></div></div></div>
+    <div class="modal" id="modal-widget"><div class="modal-header"><button class="btn-icon" onclick="closeTopModal()"><i data-lucide="x"></i></button><h2>Crear widget visual</h2></div><div class="modal-content"><div class="form-group"><label for="widget-size">Tamaño</label><select id="widget-size" class="settings-select" onchange="renderWidgetPreview()"><option value="small">Pequeño · Días restantes</option><option value="medium">Mediano · Contador y título</option><option value="large">Grande · Contador, progreso y descripción</option></select></div><div class="form-group"><label for="widget-accent">Color de acento</label><input type="color" id="widget-accent" value="#0A84FF" oninput="renderWidgetPreview()"></div><div class="widget-stage"><div id="widget-preview" class="widget-card"></div></div><button class="btn-primary" onclick="exportEventWidget()"><i data-lucide="image-down"></i> Exportar como imagen PNG</button></div></div>
 
     <script>
         const appData = {
@@ -348,7 +378,8 @@
                 { id: 'all', label: 'Todos', icon: 'layers', visible: true },
                 { id: 'calendar', label: 'General', icon: 'calendar', visible: true }
             ],
-            settings: { blurEnabled: true, sortMode: 'date', summaryEnabled: true, accentMode: 'line', progressMode: 'none' },
+            // Modificación 1: Configuración predeterminada de progressMode a 'background'
+            settings: { blurEnabled: true, sortMode: 'date', summaryEnabled: true, accentMode: 'line', progressMode: 'background', coversEnabled: false },
             currentFilter: 'all',
             searchQuery: '',
             searchFilter: 'all',
@@ -389,11 +420,12 @@
             if (!['date', 'farthest', 'created', 'custom', 'alpha'].includes(appData.settings.sortMode)) appData.settings.sortMode = 'date';
             if (appData.settings.summaryEnabled === undefined) appData.settings.summaryEnabled = true;
             if (!['line', 'glow', 'mixed'].includes(appData.settings.accentMode)) appData.settings.accentMode = 'line';
-            if (!['none', 'bottom', 'border', 'background'].includes(appData.settings.progressMode)) appData.settings.progressMode = 'none';
+            if (!['none', 'bottom', 'border', 'background'].includes(appData.settings.progressMode)) appData.settings.progressMode = 'background';
             if (!Array.isArray(appData.events)) appData.events = [];
             if (!Array.isArray(appData.categories)) appData.categories = [];
             appData.events = appData.events.map(normalizeEvent);
             applyBlurSettingUI();
+            const coversSwitch=document.getElementById('settings-covers-switch');if(coversSwitch)coversSwitch.checked=appData.settings.coversEnabled===true;
             const sortSelect = document.getElementById('settings-sort-mode');
             if (sortSelect) sortSelect.value = appData.settings.sortMode;
             const quickSortSelect = document.getElementById('quick-sort-select');
@@ -409,9 +441,9 @@
             const shareParam = urlParams.get('share');
             if (shareParam) {
                 try {
-                    window.sharedEventData = normalizeEvent(JSON.parse(decodeURIComponent(atob(shareParam))));
+                    window.sharedEventData = decodeSharePayload(shareParam);
                     openSharedModal(window.sharedEventData);
-                } catch (e) { console.error('Error al decodificar el evento compartido', e); }
+                } catch (e) { console.error('Error al decodificar el evento compartido', e); showToast('El enlace compartido no es válido o está dañado','error'); const clean=new URL(location.href);clean.searchParams.delete('share');history.replaceState({},document.title,clean.pathname+clean.hash); }
             }
 
             renderApp();
@@ -436,6 +468,9 @@
             ev.endAt = ev.endAt === null || ev.endAt === undefined || ev.endAt === '' ? null : Number(ev.endAt);
             ev.isAllDay = Boolean(ev.isAllDay);
             ev.mode = ev.mode === 'elapsed' ? 'elapsed' : 'countdown';
+            ev.imageUrl = safeImageUrl(ev.imageUrl);
+            ev.recurrence = ev.recurrence && ['daily','weekly','monthly','yearly','custom'].includes(ev.recurrence.type) ? { type: ev.recurrence.type, days: Math.max(1, Math.min(3650, Number(ev.recurrence.days) || 30)) } : null;
+            ev.milestones = Array.isArray(ev.milestones) ? ev.milestones.filter(m => m && Number.isFinite(Number(m.at)) && typeof m.title === 'string').map(m => ({ id: String(m.id || ('mile_' + Math.random().toString(36).slice(2))), at: Number(m.at), title: m.title.slice(0,160), done: Boolean(m.done) })) : [];
             ev.color = isValidHexColor(ev.color) ? ev.color : '#0A84FF';
             ev.eventIcon = typeof ev.eventIcon === 'string' && /^[a-z0-9-]{1,48}$/i.test(ev.eventIcon) ? ev.eventIcon : '';
             ev.favorite = ev.favorite === true || ev.favorite === 1 || String(ev.favorite).toLowerCase() === 'true' || ev.favorite === '1';
@@ -449,6 +484,7 @@
             return ev;
         }
 
+        function safeImageUrl(value) { try { const u = new URL(String(value || '')); return ['https:','http:'].includes(u.protocol) ? u.href : ''; } catch (_) { return ''; } }
         function isValidHexColor(value) {
             return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value);
         }
@@ -467,6 +503,7 @@
             saveData(); applyBlurSettingUI(); showToast('Ajustes de Blur actualizados');
         }
 
+        function toggleCoversSetting(){appData.settings.coversEnabled=document.getElementById('settings-covers-switch').checked;saveData();renderApp();showToast(appData.settings.coversEnabled?'Portadas activadas':'Portadas desactivadas');}
         function toggleSummarySetting() {
             appData.settings.summaryEnabled = document.getElementById('settings-summary-switch').checked;
             saveData(); renderApp();
@@ -487,6 +524,7 @@
         function applyBlurSettingUI() {
             const sw = document.getElementById('settings-blur-switch');
             if (sw) sw.checked = appData.settings.blurEnabled !== false;
+            const covers=document.getElementById('settings-covers-switch');if(covers)covers.checked=appData.settings.coversEnabled===true;
             if (!appData.settings.blurEnabled) document.body.classList.add('no-blur');
             else document.body.classList.remove('no-blur');
         }
@@ -502,6 +540,7 @@
             setTimeout(() => toast.remove(), 3000);
         }
 
+        document.addEventListener('change',e=>{if(e.target.id==='input-recurrence')document.getElementById('recurrence-custom-wrap').style.display=e.target.value==='custom'?'block':'none';});
         function toggleAdvancedSection() {
             const content = document.getElementById('advanced-content-box');
             const chevron = document.getElementById('advanced-chevron');
@@ -530,8 +569,70 @@
                 document.getElementById('input-end-date').value = '';
                 document.getElementById('input-allday').checked = false;
                 document.getElementById('input-mode').value = 'countdown';
-                document.getElementById('input-event-color').value = '#0A84FF';
+                
+                // Modificación 2: Color aleatorio dentro de un rango con buen contraste para fondos oscuros
+const vibrantColors = [
+  // Tus 11 colores originales (iOS Dark Mode System Colors)
+  '#0A84FF', '#34C759', '#FF9F0A', '#FF453A', '#BF5AF2', '#5AC8FA', '#FFD60A', '#32D74B', '#64D2FF', '#FF375F', '#AC8E68',
+  
+  // Rojos, Corales y Carmesíes (12 - 35)
+  '#FF5252', '#FF6B6B', '#FF7675', '#FF8A80', '#FA5252', '#F03E3E', '#FF4D4D', '#FF5E57',
+  '#FF6348', '#FF7F50', '#FF6F61', '#FF8566', '#E55039', '#EB4D4B', '#FF4757', '#FF6B81',
+  '#FF7979', '#F8A5C2', '#F78FB3', '#CF6A87', '#E66767', '#EA8685', '#FF5A5F', '#FC5C65',
+
+  // Naranjas y Ámbares (36 - 59)
+  '#FF922B', '#FFA94D', '#FFC078', '#FF8C00', '#FFA502', '#FFBE76', '#F0932B', '#FF793F',
+  '#FF9F43', '#FECA57', '#FF9A00', '#FFB142', '#FFDA79', '#F39C12', '#F5B041', '#F8C471',
+  '#E67E22', '#EB984E', '#F0B27A', '#FF8E3C', '#FFAB76', '#FF9E6D', '#F79F1F', '#FFC312',
+
+  // Amarillos, Dorados y Limas Cálidos (60 - 83)
+  '#FFE66D', '#FFF200', '#FFFA65', '#F9CA24', '#F6E58D', '#FFEAA7', '#FDCB6E', '#FED330',
+  '#F7B731', '#FFF066', '#FFEE58', '#FFF176', '#FFF59D', '#FFD54F', '#FFE082', '#FFCA28',
+  '#ECCC68', '#F8EFBA', '#EAB543', '#D4AC0D', '#F4D03F', '#F7DC6F', '#F9E79F', '#FDEBD0',
+
+  // Verdes Lima y Chartreuse (84 - 107)
+  '#A3CB38', '#C4E538', '#BADC58', '#6AB04C', '#7BED9F', '#2ED573', '#1DD1A1', '#10AC84',
+  '#00E676', '#69F0AE', '#B9F6CA', '#76FF03', '#B2FF59', '#CCFF90', '#AEEA00', '#C6FF00',
+  '#EEFF41', '#F4FF81', '#8BC34A', '#9CCC65', '#AED581', '#C5E1A5', '#82E0AA', '#58D68D',
+
+  // Verdes Esmeralda, Menta y Jade (108 - 131)
+  '#00B894', '#55EFC4', '#00CEC9', '#81ECEC', '#2ECC71', '#26DE81', '#20BF6B', '#0BE881',
+  '#05C46B', '#3AE374', '#7EFFF5', '#18DCFF', '#67E6DC', '#32FF7E', '#4CD137', '#44BD32',
+  '#00A8FF', '#0097E6', '#1ABC9C', '#48C9B0', '#76D7C4', '#A3E4D7', '#27AE60', '#52BE80',
+
+  // Turquesas y Cianes (132 - 155)
+  '#00D2D3', '#48DBFB', '#0ABDE3', '#00E5FF', '#18FFFF', '#84FFFF', '#00BCD4', '#26C6DA',
+  '#4DD0E1', '#80DEEA', '#B2EBF2', '#1DE9B6', '#64FFDA', '#A7FFEB', '#00F5D4', '#00BBF9',
+  '#38ADA9', '#60A3BC', '#82CCDD', '#3DC1D3', '#63CDDA', '#25CCF7', '#1B9CFC', '#54A0FF',
+
+  // Azules Cielo, Eléctricos y Cobalto (156 - 183)
+  '#2E86DE', '#4B7BEC', '#3867D6', '#45AAF2', '#2D98DA', '#70A1FF', '#1E90FF', '#5352ED',
+  '#3742FA', '#40739E', '#487EB0', '#74B9FF', '#0984E3', '#2980B9', '#3498DB', '#5DADE2',
+  '#85C1E9', '#AED6F1', '#448AFF', '#82B1FF', '#2979FF', '#2962FF', '#3D5AFE', '#536DFE',
+  '#8C9EFF', '#686DE0', '#4834D4', '#7E57C2',
+
+  // Índigos y Violetas (184 - 211)
+  '#5F27CD', '#341F97', '#9C88FF', '#8C7AE6', '#A29BFE', '#6C5CE7', '#7D5FFF', '#7158E2',
+  '#9B59B6', '#8E44AD', '#AF7AC5', '#C39BD3', '#D7BDE2', '#7C4DFF', '#B388FF', '#651FFF',
+  '#AA00FF', '#D500F9', '#E040FB', '#EA80FC', '#BA68C8', '#CE93D8', '#AB47BC', '#9575CD',
+  '#B39DDB', '#7986CB', '#9FA8DA', '#673AB7',
+
+  // Magentas, Fucsias y Rosas Neón (212 - 239)
+  '#FF6B8B', '#FF85A1', '#FF99AC', '#F368E0', '#FF9FF3', '#E056FD', '#BE2EDD', '#D980FA',
+  '#FDA7DF', '#ED4C67', '#B53471', '#833471', '#FF4081', '#FF80AB', '#F50057', '#C51162',
+  '#EC407A', '#F06292', '#F48FB1', '#E84393', '#FD79A8', '#FF52A2', '#FF70A6', '#FF9770',
+  '#FF007F', '#FF3399', '#FF66B2', '#FF99CC',
+
+  // Tonos Tierra Cálidos, Bronce, Oro Rosa y Neutros Luminosos (240 - 256)
+  '#C8A97E', '#D4B483', '#E0C097', '#B89B72', '#C9A66B', '#D6B682', '#E2C699', '#D98880',
+  '#E6B0AA', '#F1948A', '#D2B4DE', '#A9CCE3', '#A3E4D7', '#F9E79F', '#F5CBA7', '#E59866',
+  '#DC7633'
+];
+                const randomColor = vibrantColors[Math.floor(Math.random() * vibrantColors.length)];
+                document.getElementById('input-event-color').value = randomColor;
+
                 document.getElementById('input-event-icon').value = '';
+                document.getElementById('input-event-image').value = ''; document.getElementById('input-recurrence').value = 'none'; document.getElementById('input-recurrence-days').value = '30'; document.getElementById('input-milestones').value = ''; 
                 document.getElementById('input-alarm-sound').value = 'none';
                 document.getElementById('input-alarm-vibrate').checked = false;
                 const lastCategory = getAvailableCategoryValue(appData.settings.lastCategory) ? appData.settings.lastCategory : 'calendar|General';
@@ -555,12 +656,13 @@
             if (window.lucide) lucide.createIcons();
         }
 
-        function closeTopModal() { if (modalStack.length > 0) window.history.back(); }
+        function closeTopModal() { if(modalStack.includes('modal-shared')) return closeSharedReception(); if (modalStack.length > 0) window.history.back(); }
 
         window.addEventListener('popstate', () => {
             if (modalStack.length > 0) {
                 const closingId = modalStack.pop();
-                document.getElementById(closingId).classList.remove('active');
+                document.getElementById(closingId)?.classList.remove('active');
+                if(closingId==='modal-shared'){const clean=new URL(location.href);clean.searchParams.delete('share');history.replaceState({},document.title,clean.pathname+clean.hash);window.sharedEventData=null;}
                 if (closingId === 'modal-add') {
                     appData.editingId = null;
                     document.getElementById('category-select-container').classList.remove('open');
@@ -810,6 +912,7 @@
             if (window.lucide) lucide.createIcons();
             const filterSelect = document.getElementById('search-filter-select');
             if (filterSelect) filterSelect.value = appData.searchFilter || 'all';
+            const coversSwitch=document.getElementById('settings-covers-switch');if(coversSwitch)coversSwitch.checked=appData.settings.coversEnabled===true;
             const sortSelect = document.getElementById('settings-sort-mode');
             const quickSortSelect = document.getElementById('quick-sort-select');
             if (sortSelect) sortSelect.value = appData.settings.sortMode;
@@ -918,13 +1021,14 @@
             const modeBadge = event.mode === 'elapsed' ? '<span style="font-size:.7rem;color:var(--event-accent);font-weight:600;">RACHA</span>' : '';
             const favoriteMark = event.favorite ? '<span class="card-favorite" title="Favorito"><i data-lucide="star" size="14"></i></span>' : '';
             const accentMode = ['line', 'glow', 'mixed'].includes(appData.settings.accentMode) ? appData.settings.accentMode : 'line';
-            const progressMode = ['none', 'bottom', 'border', 'background'].includes(appData.settings.progressMode) ? appData.settings.progressMode : 'none';
+            const progressMode = ['none', 'bottom', 'border', 'background'].includes(appData.settings.progressMode) ? appData.settings.progressMode : 'background';
             const progressEnabled = progressMode !== 'none' && event.mode !== 'elapsed';
             const progressClass = progressEnabled ? `progress-${progressMode}` : '';
             const progressDecor = progressEnabled ? `<div class="card-progress-border"></div><div class="card-progress-bg"></div>` : '';
             const progress = progressEnabled ? getEventProgress(event, now) : 0;
             const style = `--event-accent:${eventAccent};--event-progress:${progress}%;${isPreview ? '' : `animation-delay:${animationDelay}s;`}`;
-            return `<div class="card ${completedClass} ${dragEnabled ? 'drag-enabled' : ''} accent-${accentMode} ${progressClass}" ${click} style="${style}" oncontextmenu="${isPreview ? '' : `handleCardContextMenu(event, '${safeId}')`}" ontouchstart="${isPreview ? '' : `startCardLongPress(event, '${safeId}')`}" ontouchend="cancelCardLongPress()" ontouchmove="cancelCardLongPress()" id="card_${safeId}" data-event-id="${safeId}"><div class="event-accent-mark"></div>${progressDecor}<div class="card-header">${dragHandle}<div class="card-badge" id="${isPreview ? 'prev-badge' : ''}"><i data-lucide="${escapeHTML(event.eventIcon || event.category)}" size="14"></i><span id="${isPreview ? 'prev-cat-label' : ''}">${escapeHTML(event.categoryLabel)}</span></div><div class="card-title" id="${isPreview ? 'prev-title' : ''}">${escapeHTML(event.title || 'Sin Título')}</div>${favoriteMark}${modeBadge}</div>${descHTML}<div class="countdown-display" id="${isPreview ? 'display_preview' : `display_${safeId}`}" ><div style="color:var(--text-muted);font-size:.9rem;">...</div></div><div class="card-live-border" id="border_${safeId}"></div></div>`;
+            const coverHTML = !isPreview && appData.settings.coversEnabled && safeImageUrl(event.imageUrl) ? `<img class="card-cover" src="${escapeHTML(event.imageUrl)}" alt="" loading="lazy">` : '';
+            return `<div class="card ${completedClass} ${dragEnabled ? 'drag-enabled' : ''} ${coverHTML ? 'has-cover' : ''} accent-${accentMode} ${progressClass}" ${click} style="${style}" oncontextmenu="${isPreview ? '' : `handleCardContextMenu(event, '${safeId}')`}" ontouchstart="${isPreview ? '' : `startCardLongPress(event, '${safeId}')`}" ontouchend="cancelCardLongPress()" ontouchmove="cancelCardLongPress()" id="card_${safeId}" data-event-id="${safeId}">${coverHTML}<div class="event-accent-mark"></div>${progressDecor}<div class="card-header">${dragHandle}<div class="card-badge" id="${isPreview ? 'prev-badge' : ''}"><i data-lucide="${escapeHTML(event.eventIcon || event.category)}" size="14"></i><span id="${isPreview ? 'prev-cat-label' : ''}">${escapeHTML(event.categoryLabel)}</span></div><div class="card-title" id="${isPreview ? 'prev-title' : ''}">${escapeHTML(event.title || 'Sin Título')}</div>${favoriteMark}${modeBadge}</div>${descHTML}<div class="countdown-display" id="${isPreview ? 'display_preview' : `display_${safeId}`}" ><div style="color:var(--text-muted);font-size:.9rem;">...</div></div><div class="card-live-border" id="border_${safeId}"></div></div>`;
         }
 
         function getEventProgress(event, now = Date.now()) {
@@ -944,14 +1048,20 @@
 
         function updateTickers() {
             const now = Date.now();
+            let rolled=false;
             appData.events.forEach(e => {
+                if(e.recurrence && e.mode!=='elapsed' && e.targetAt<=now && (!e.endAt || e.endAt<=now)){
+                    const step=e.recurrence.type==='daily'?86400000:e.recurrence.type==='weekly'?604800000:e.recurrence.type==='monthly'?null:e.recurrence.type==='yearly'?null:e.recurrence.days*86400000;
+                    const oldTarget=e.targetAt, duration=e.endAt?Math.max(0,e.endAt-oldTarget):null; if(step){while(e.targetAt<=now)e.targetAt+=step;}else{const d=new Date(e.targetAt);do{d.setMonth(d.getMonth()+(e.recurrence.type==='monthly'?1:12));}while(d.getTime()<=now);e.targetAt=d.getTime();}
+                    if(duration!==null)e.endAt=e.targetAt+duration;e.createdAt=now;e.milestones=(e.milestones||[]).map(m=>({...m,done:false}));rolled=true;
+                }
                 const el = document.getElementById(`display_${e.id}`);
                 const effTarget = getEffectiveTarget(e);
                 if (el) el.innerHTML = calculateTimeHTML(effTarget, now, e.isAllDay, e);
                 const borderEl = document.getElementById(`border_${e.id}`);
                 const cardEl = document.getElementById(`card_${e.id}`);
                 if (borderEl && cardEl) {
-                    const progressMode = appData.settings.progressMode || 'none';
+                    const progressMode = appData.settings.progressMode || 'background';
                     const progress = progressMode !== 'none' && e.mode !== 'elapsed' ? getEventProgress(e, now) : 0;
                     cardEl.style.setProperty('--event-progress', `${progress}%`);
                     borderEl.style.width = `${progress}%`;
@@ -974,7 +1084,7 @@
                 if (previewCard) {
                     const startValue = document.getElementById('input-start-date').value;
                     const previewStart = startValue ? new Date(isAllDay ? `${startValue}T00:00:00` : startValue).getTime() : now;
-                    const progress = (appData.settings.progressMode || 'none') !== 'none' && mode !== 'elapsed' ? getEventProgress({ ...dummyEv, createdAt: previewStart }, now) : 0;
+                    const progress = (appData.settings.progressMode || 'background') !== 'none' && mode !== 'elapsed' ? getEventProgress({ ...dummyEv, createdAt: previewStart }, now) : 0;
                     previewCard.style.setProperty('--event-progress', `${progress}%`);
                     const previewBorder = document.getElementById('border_preview');
                     if (previewBorder) previewBorder.style.width = `${progress}%`;
@@ -1001,6 +1111,9 @@
                 const shEl = document.getElementById('display_shared');
                 if (shEl) shEl.innerHTML = calculateTimeHTML(getEffectiveTarget(window.sharedEventData), now, window.sharedEventData.isAllDay, window.sharedEventData);
             }
+            updateSharePreview();
+            if(rolled) saveData();
+            if(modalStack.includes('modal-widget'))renderWidgetPreview();
             previousTickerAt = now;
         }
 
@@ -1072,7 +1185,7 @@
             }
             if (previewCard) {
                 const mode = document.getElementById('input-mode').value;
-                const progressMode = appData.settings.progressMode || 'none';
+                const progressMode = appData.settings.progressMode || 'background';
                 previewCard.classList.remove('progress-bottom', 'progress-border', 'progress-background');
                 const shouldShowProgress = mode !== 'elapsed' && progressMode !== 'none';
                 if (shouldShowProgress) previewCard.classList.add(`progress-${progressMode}`);
@@ -1144,6 +1257,10 @@
             const eventIcon = document.getElementById('input-event-icon').value.trim().toLowerCase();
             const alarmSound = document.getElementById('input-alarm-sound').value;
             const alarmVibrate = document.getElementById('input-alarm-vibrate').checked;
+            const imageUrl = safeImageUrl(document.getElementById('input-event-image').value.trim());
+            const recurrenceType = document.getElementById('input-recurrence').value;
+            const recurrence = recurrenceType === 'none' ? null : { type: recurrenceType, days: Number(document.getElementById('input-recurrence-days').value) || 30 };
+            let milestones = document.getElementById('input-milestones').value.split('\n').map(line => { const parts=line.split('|'); if(parts.length<2) return null; const at=Date.parse(parts[0].trim()+'T00:00:00'); return Number.isFinite(at)&&parts.slice(1).join('|').trim() ? {id:'mile_'+Math.random().toString(36).slice(2,9),at,title:parts.slice(1).join('|').trim(),done:false}:null; }).filter(Boolean);
             if (!title.value.trim()) return triggerShake('input-title');
             if (!date.value) return triggerShake('input-date');
             if (!hidden) return triggerShake('category-select-container');
@@ -1164,12 +1281,13 @@
                 const idx = appData.events.findIndex(e => e.id === appData.editingId);
                 if (idx > -1) {
                     const oldEvent = appData.events[idx];
+                    milestones = milestones.map(m=>{const previous=(oldEvent.milestones||[]).find(x=>x.at===m.at&&x.title===m.title);return previous?{...m,id:previous.id,done:previous.done}:m;});
                     const dateChanged = oldEvent.targetAt !== targetTime || oldEvent.mode !== mode;
                     appData.events[idx] = {
                         ...oldEvent,
                         title: title.value.trim(), description: desc.value.trim(), category: icon, categoryLabel: label,
                         createdAt: startTime, targetAt: targetTime, endAt: endTime, isAllDay, mode,
-                        color: isValidHexColor(color) ? color : '#0A84FF', eventIcon, alarmSound, alarmVibrate,
+                        color: isValidHexColor(color) ? color : '#0A84FF', eventIcon, alarmSound, alarmVibrate, imageUrl, recurrence, milestones,
                         ...(dateChanged ? { order: oldEvent.order } : {})
                     };
                     showToast('Evento actualizado con éxito');
@@ -1178,7 +1296,7 @@
                 appData.events.unshift({
                     id: 'evt_' + Date.now(), title: title.value.trim(), description: desc.value.trim(), category: icon,
                     categoryLabel: label, createdAt: startTime, createdOn: now, targetAt: targetTime, endAt: endTime, isAllDay,
-                    mode, color: isValidHexColor(color) ? color : '#0A84FF', eventIcon, alarmSound, alarmVibrate,
+                    mode, color: isValidHexColor(color) ? color : '#0A84FF', eventIcon, alarmSound, alarmVibrate, imageUrl, recurrence, milestones,
                     order: appData.events.length ? Math.max(...appData.events.map(e => Number.isFinite(e.order) ? e.order : 0)) + 1 : 0
                 });
                 showToast(mode === 'elapsed' ? 'Racha iniciada' : 'Contador inicializado');
@@ -1196,6 +1314,7 @@
             if (event.description) { descText.textContent = event.description; descContainer.style.display = 'block'; }
             else descContainer.style.display = 'none';
             document.getElementById('view-live-card').innerHTML = generateCardHTML({ ...event, id: 'view_' + event.id }, true);
+            const oldMiles=document.getElementById('event-milestones');if(oldMiles)oldMiles.remove();if(event.milestones?.length){const box=document.createElement('section');box.id='event-milestones';box.innerHTML='<h3 style="font-size:1rem;font-weight:500;margin:18px 0 10px">Hitos</h3><div class="milestone-list"></div>';const list=box.querySelector('.milestone-list');event.milestones.sort((a,b)=>a.at-b.at).forEach(m=>{const row=document.createElement('label');row.className='milestone-item'+(m.done?' done':'');row.innerHTML=`<input type="checkbox" ${m.done?'checked':''}><span><strong>${escapeHTML(m.title)}</strong><br><span class="milestone-date">${new Intl.DateTimeFormat('es-ES',{dateStyle:'medium'}).format(new Date(m.at))}</span></span>`;row.querySelector('input').addEventListener('change',ev=>{m.done=ev.target.checked;saveData();row.classList.toggle('done',m.done);});list.appendChild(row);});document.querySelector('#modal-view .modal-content').appendChild(box);}
 
             const visualizer = document.querySelector('#modal-view .visualizer-card');
             if (event.mode === 'elapsed') {
@@ -1273,30 +1392,58 @@
 
         function closeFullscreen() { closeTopModal(); }
 
-        function shareEvent() {
-            if (appData.currentViewId) shareEventById(appData.currentViewId);
+        function shareEvent() { if (appData.currentViewId) shareEventById(appData.currentViewId); }
+        function makeShareUrl(event) {
+            const bytes = new TextEncoder().encode(JSON.stringify(event)); let binary=''; bytes.forEach(b=>binary+=String.fromCharCode(b));
+            const encoded = btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+            return `${location.origin}${location.pathname}?share=${encoded}`;
         }
-
+        function decodeSharePayload(value) {
+            if (!/^[A-Za-z0-9_\-=]+$/.test(value) || value.length > 12000) throw new Error('Enlace no válido');
+            const normalized=value.replace(/-/g,'+').replace(/_/g,'/'); const binary=atob(normalized); const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
+            const raw=JSON.parse(new TextDecoder().decode(bytes));
+            if (!raw || typeof raw !== 'object' || typeof raw.title !== 'string' || !Number.isFinite(Number(raw.targetAt))) throw new Error('El evento está incompleto');
+            return normalizeEvent(raw);
+        }
         function openSharedModal(ev) {
-            const container = document.getElementById('shared-card-container');
-            container.innerHTML = generateCardHTML({ ...normalizeEvent(ev), id: 'shared' }, true);
-            document.getElementById('main-view').classList.add('backgrounded');
-            document.getElementById('modal-backdrop').classList.add('active');
-            const modal = document.getElementById('modal-shared');
-            void modal.offsetWidth; modal.classList.add('active'); modalStack.push('modal-shared');
-            if (window.lucide) lucide.createIcons({ root: container });
-            updateTickers();
+            window.sharedEventData = normalizeEvent(ev);
+            const e=window.sharedEventData, hero=document.getElementById('shared-hero');
+            hero.style.setProperty('--share-accent',e.color); hero.style.background=`linear-gradient(135deg,${e.color},#101014 82%)`;
+            hero.querySelector('img')?.remove(); if(e.imageUrl){const img=document.createElement('img');img.src=e.imageUrl;img.alt='';img.onerror=()=>img.remove();hero.prepend(img);}
+            document.getElementById('shared-title').textContent=e.title;
+            document.getElementById('shared-category').textContent=e.categoryLabel || 'Acontecimiento';
+            const desc=document.getElementById('shared-description'); desc.textContent=e.description || ''; desc.style.display=e.description?'block':'none';
+            document.getElementById('shared-status').textContent=e.mode==='elapsed'?'Tiempo acumulado':'Tiempo restante';
+            document.getElementById('shared-date').textContent=new Intl.DateTimeFormat('es-ES',e.isAllDay?{dateStyle:'long'}:{dateStyle:'long',timeStyle:'short'}).format(new Date(e.targetAt));
+            const already=appData.events.some(x=>x.sharedSourceId===e.id || x.sharedFingerprint===sharedFingerprint(e));
+            setSharedSavedState(already);
+            document.getElementById('main-view').classList.add('backgrounded'); document.getElementById('modal-backdrop').classList.add('active');
+            const modal=document.getElementById('modal-shared'); void modal.offsetWidth; modal.classList.add('active');
+            if(!modalStack.includes('modal-shared')) modalStack.push('modal-shared');
+            if(window.lucide) lucide.createIcons({root:modal}); updateTickers();
         }
-
+        function sharedFingerprint(e){return [e.title,e.targetAt,e.category,e.mode].join('|');}
+        function setSharedSavedState(saved){const b=document.getElementById('shared-save-button');if(!b)return;b.disabled=saved;b.innerHTML=saved?'<i data-lucide="check"></i> Añadido a mi Cuenta Atrás':'<i data-lucide="plus"></i> Añadir a mi Cuenta Atrás';document.getElementById('shared-success').style.display=saved?'block':'none';if(window.lucide)lucide.createIcons({root:b});}
         function saveSharedEvent() {
-            if (window.sharedEventData) {
-                const newEvent = normalizeEvent({ ...window.sharedEventData, id: 'evt_' + Date.now() });
-                appData.events.unshift(newEvent); saveData(); renderApp();
-                showToast('¡Cuenta atrás añadida a tu lista con éxito!');
-                window.history.replaceState({}, document.title, window.location.pathname);
-                closeTopModal(); window.sharedEventData = null;
-            }
+            const source=window.sharedEventData;if(!source)return;
+            const fingerprint=sharedFingerprint(source); if(appData.events.some(x=>x.sharedSourceId===source.id||x.sharedFingerprint===fingerprint)){setSharedSavedState(true);return;}
+            const button=document.getElementById('shared-save-button');button.disabled=true;button.innerHTML='<i data-lucide="loader-circle"></i> Guardando…';if(window.lucide)lucide.createIcons({root:button});
+            try { const copy=normalizeEvent({...source,id:'evt_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),sharedSourceId:source.id,sharedFingerprint:fingerprint,createdOn:Date.now(),milestones:(source.milestones||[]).map(m=>({...m,id:'mile_'+Math.random().toString(36).slice(2)}))}); appData.events.unshift(copy);saveData();renderApp();setSharedSavedState(true);showToast('Añadido correctamente'); }
+            catch(err){button.disabled=false;button.innerHTML='<i data-lucide="plus"></i> Reintentar';showToast('No se pudo guardar el evento. Inténtalo de nuevo.','error');}
         }
+        function closeSharedReception(){
+            const modal=document.getElementById('modal-shared');modal.classList.remove('active');
+            modalStack=modalStack.filter(id=>id!=='modal-shared');document.getElementById('main-view').classList.remove('backgrounded');document.getElementById('modal-backdrop').classList.remove('active');
+            window.sharedEventData=null;const url=new URL(location.href);url.searchParams.delete('share');history.replaceState({},document.title,url.pathname+url.hash);
+            if(modalStack.length===0) appData.currentViewId=null;
+        }
+        function createOwnFromShared(){closeSharedReception();openModal('modal-add');}
+
+        function openEventWidget(){const e=appData.events.find(x=>x.id===appData.currentViewId);if(!e)return;window.widgetEventId=e.id;renderWidgetPreview();openModal('modal-widget');}
+        function widgetTimeParts(e){const delta=e.mode==='elapsed'?Math.max(0,Date.now()-e.targetAt):Math.max(0,e.targetAt-Date.now());const d=Math.floor(delta/86400000),h=Math.floor(delta%86400000/3600000),m=Math.floor(delta%3600000/60000);return {d,h,m,text:`${d} d  ${h} h  ${m} min`};}
+        function renderWidgetPreview(){const e=appData.events.find(x=>x.id===window.widgetEventId);if(!e)return;const size=document.getElementById('widget-size').value,accent=document.getElementById('widget-accent').value,now=Date.now(),pct=e.mode==='elapsed'?0:getEventProgress(e,now);const parts=widgetTimeParts(e),days=parts.d;let html='';if(e.imageUrl)html+=`<img src="${escapeHTML(e.imageUrl)}" crossorigin="anonymous">`;html+=`<div class="widget-label">${e.mode==='elapsed'?'TIEMPO ACUMULADO':'TIEMPO RESTANTE'}</div><div class="widget-number">${days}<span style="font-size:.35em;font-weight:500"> días</span></div>`;if(size!=='small')html+=`<div class="widget-title">${escapeHTML(e.title)}</div><div class="widget-label">${parts.text}</div>`;if(size==='large')html+=`<div class="widget-progress"><span style="width:${pct}%"></span></div><div class="widget-label">${escapeHTML(e.description||'')}</div>`;const el=document.getElementById('widget-preview');el.innerHTML=html;el.style.setProperty('--widget-accent',accent);el.style.setProperty('--widget-pct',pct+'%');el.style.aspectRatio=size==='small'?'1.8':size==='medium'?'1.9':'1.35';}
+        function exportEventWidget(){const e=appData.events.find(x=>x.id===window.widgetEventId);if(!e)return;const size=document.getElementById('widget-size').value,accent=document.getElementById('widget-accent').value;const w=size==='small'?720:1200,h=size==='large'?1000:630,c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d');const draw=()=>{ctx.fillStyle='#151518';ctx.fillRect(0,0,w,h);ctx.fillStyle=accent;ctx.globalAlpha=.22;ctx.fillRect(0,0,w,h);ctx.globalAlpha=1;const finish=()=>{ctx.fillStyle='#fff';ctx.font='500 28px Outfit,Arial';ctx.fillText(e.mode==='elapsed'?'TIEMPO ACUMULADO':'TIEMPO RESTANTE',64,86);const delta=e.mode==='elapsed'?Date.now()-e.targetAt:Math.max(0,e.targetAt-Date.now());const d=Math.floor(delta/86400000);ctx.font='700 150px Outfit,Arial';ctx.fillText(String(d),64,270);ctx.font='500 38px Outfit,Arial';ctx.fillText('días',Math.min(360,80+String(d).length*90),270);if(size!=='small'){ctx.font='500 46px Outfit,Arial';ctx.fillText(e.title.slice(0,36),64,370);const parts=widgetTimeParts(e);ctx.font='500 30px Outfit,Arial';ctx.fillStyle='rgba(255,255,255,.72)';ctx.fillText(parts.text,64,425);}if(size==='large'){ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(64,480,w-128,12);ctx.fillStyle=accent;ctx.fillRect(64,480,(w-128)*(e.mode==='elapsed'?0:getEventProgress(e,Date.now())/100),12);ctx.fillStyle='rgba(255,255,255,.75)';ctx.font='28px Outfit,Arial';wrapCanvasText(ctx,e.description||'',64,560,w-128,40);}ctx.fillStyle='rgba(255,255,255,.45)';ctx.font='22px Outfit,Arial';ctx.fillText('Cuenta Atrás · Homescreen',64,h-42);c.toBlob(blob=>{if(!blob){showToast('No se pudo exportar la imagen','error');return;}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='widget-cuenta-atras.png';a.click();URL.revokeObjectURL(a.href);showToast('Widget exportado como PNG');},'image/png');};if(e.imageUrl){const img=new Image();img.crossOrigin='anonymous';img.onload=()=>{ctx.globalAlpha=.35;ctx.drawImage(img,0,0,w,h);ctx.globalAlpha=1;finish();};img.onerror=finish;img.src=e.imageUrl;}else finish();};draw();}
+        function wrapCanvasText(ctx,text,x,y,maxWidth,lineHeight){let line='';for(const word of String(text).split(' ')){const test=line+word+' ';if(ctx.measureText(test).width>maxWidth&&line){ctx.fillText(line,x,y);line=word+' ';y+=lineHeight;}else line=test;}if(line)ctx.fillText(line,x,y);}
 
         function prepareEdit() {
             const event = appData.events.find(e => e.id === appData.currentViewId);
@@ -1314,6 +1461,7 @@
             document.getElementById('input-mode').value = event.mode || 'countdown';
             document.getElementById('input-event-color').value = isValidHexColor(event.color) ? event.color : '#0A84FF';
             document.getElementById('input-event-icon').value = event.eventIcon || '';
+            document.getElementById('input-event-image').value = event.imageUrl || ''; document.getElementById('input-recurrence').value = event.recurrence?.type || 'none'; document.getElementById('input-recurrence-days').value = event.recurrence?.days || 30; document.getElementById('input-milestones').value = (event.milestones || []).map(m => `${new Date(m.at).toISOString().slice(0,10)} | ${m.title}`).join('\n');
             document.getElementById('input-alarm-sound').value = event.alarmSound || 'none';
             document.getElementById('input-alarm-vibrate').checked = Boolean(event.alarmVibrate);
             toggleAllDayField(); toggleEventModeFields();
@@ -1418,15 +1566,15 @@
             appData.events.unshift(copy); saveData(); closeCardContextMenu(); renderApp(); showToast('Acontecimiento duplicado');
         }
 
+        let currentShareEventId=null;
         function shareEventById(eventId) {
-            const event = appData.events.find(ev => ev.id === eventId);
-            if (!event) return;
-            const encryptedData = btoa(encodeURIComponent(JSON.stringify(event)));
-            const shareUrl = `${window.location.origin}${window.location.pathname}?share=${encryptedData}`;
-            closeCardContextMenu();
-            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(shareUrl).then(() => showToast('¡Enlace copiado al portapapeles!')).catch(() => showToast('No se pudo copiar el enlace', 'error'));
-            else showToast('El navegador no permite copiar el enlace', 'error');
+            const event=appData.events.find(ev=>ev.id===eventId);if(!event)return;currentShareEventId=eventId;closeCardContextMenu();
+            const preview=document.getElementById('share-publish-preview');preview.innerHTML=`${event.imageUrl?`<img src="${escapeHTML(event.imageUrl)}" alt="">`:''}<div class="share-preview-body"><h3>${escapeHTML(event.title)}</h3><div class="widget-label">${escapeHTML(event.categoryLabel)} · ${new Intl.DateTimeFormat('es-ES',{dateStyle:'medium'}).format(new Date(event.targetAt))}</div><div id="share-preview-counter" class="countdown-display" style="margin-top:12px"></div></div>`;
+            const native=document.getElementById('share-native-button');native.style.display=navigator.share?'flex':'none';openModal('modal-share-publish');updateSharePreview();
         }
+        function updateSharePreview(){const e=appData.events.find(x=>x.id===currentShareEventId),el=document.getElementById('share-preview-counter');if(e&&el)el.innerHTML=calculateTimeHTML(getEffectiveTarget(e),Date.now(),e.isAllDay,e);}
+        async function copyCurrentShareLink(){const e=appData.events.find(x=>x.id===currentShareEventId);if(!e)return;try{await navigator.clipboard.writeText(makeShareUrl(e));showToast('Enlace copiado. Ya puedes compartirlo.');}catch(_){showToast('No se pudo copiar el enlace','error');}}
+        async function nativeShareCurrent(){const e=appData.events.find(x=>x.id===currentShareEventId);if(!e||!navigator.share)return;try{await navigator.share({title:e.title,text:e.description||'Mira este acontecimiento en Cuenta Atrás',url:makeShareUrl(e)});}catch(err){if(err.name!=='AbortError')showToast('No se pudo abrir el menú de compartir','error');}}
 
         function toggleEventFavorite(eventId) {
             const event = appData.events.find(ev => ev.id === eventId);
@@ -1671,9 +1819,10 @@
             if (!['date', 'farthest', 'created', 'custom', 'alpha'].includes(appData.settings.sortMode)) appData.settings.sortMode = 'date';
             if (appData.settings.summaryEnabled === undefined) appData.settings.summaryEnabled = true;
             if (!['line', 'glow', 'mixed'].includes(appData.settings.accentMode)) appData.settings.accentMode = 'line';
-            if (!['none', 'bottom', 'border', 'background'].includes(appData.settings.progressMode)) appData.settings.progressMode = 'none';
+            if (!['none', 'bottom', 'border', 'background'].includes(appData.settings.progressMode)) appData.settings.progressMode = 'background';
             appData.events = appData.events.map(normalizeEvent);
             saveData();
+            const coversSwitch=document.getElementById('settings-covers-switch');if(coversSwitch)coversSwitch.checked=appData.settings.coversEnabled===true;
             const sortSelect = document.getElementById('settings-sort-mode');
             if (sortSelect) sortSelect.value = appData.settings.sortMode;
             const summarySwitch = document.getElementById('settings-summary-switch');
