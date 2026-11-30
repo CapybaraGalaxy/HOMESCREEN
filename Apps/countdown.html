@@ -130,6 +130,7 @@
         #modal-fullscreen { z-index: 500; background: var(--bg); transform: translateY(100%); opacity: 0; pointer-events: none; }
         #modal-shared { z-index: 600; transform: translateY(100%); }
         #modal-share-publish { z-index: 625; transform: translateY(100%); }
+        #modal-calendar-choices { z-index: 640; transform: translateY(100%); }
         #modal-widget { z-index: 650; transform: translateY(100%); }
         #modal-view.active, #modal-add.active, #modal-cats.active, #modal-settings.active, #modal-fullscreen.active, #modal-shared.active, #modal-share-publish.active, #modal-widget.active { transform: translateY(0); opacity: 1; pointer-events: all; }
         @media (min-width: 650px) {
@@ -257,6 +258,8 @@
         .milestone-list{display:grid;gap:9px;margin:12px 0}.milestone-item{display:flex;gap:12px;align-items:flex-start;padding:12px;background:var(--surface);border:1px solid var(--glass-border);border-radius:13px}.milestone-item.done{opacity:.55}.milestone-item input{accent-color:var(--accent-success);margin-top:4px}.milestone-date{font-size:.76rem;color:var(--text-muted)}
         @media (max-width: 420px) { .main-content { grid-template-columns: minmax(0,1fr); } .settings-actions { grid-template-columns: 1fr; } }
 
+        .calendar-choice-list{display:grid;gap:11px}.calendar-choice-list .btn-secondary{width:100%;justify-content:flex-start;padding:15px 17px;min-height:54px}.calendar-choice-list svg{width:19px;height:19px;flex:0 0 auto}
+        #modal-calendar-choices{z-index:640}
         /* Componentes: alineación consistente de botones e iconos */
         .btn-primary,.btn-secondary,.shared-primary,.quick-date-btn,.context-item { display:flex; align-items:center; justify-content:center; gap:10px; line-height:1.25; }
         .btn-primary svg,.btn-secondary svg,.shared-primary svg,.quick-date-btn svg,.context-item svg { flex:0 0 auto; width:1.1em; height:1.1em; display:block; }
@@ -470,12 +473,13 @@
     </div>
 
     <!-- Modal para Evento Compartido -->
-    <div class="modal" id="modal-shared"><div class="modal-header"><button class="btn-icon" onclick="closeSharedReception()" aria-label="Volver"><i data-lucide="x"></i></button><h2 style="font-size:1.2rem;font-weight:500">Evento compartido</h2></div><div class="modal-content" id="shared-reception-content"><div id="shared-hero" class="shared-hero"><div class="shared-hero-content"><div id="shared-category" class="shared-category"></div><h1 id="shared-title"></h1></div></div><p id="shared-description" style="color:var(--text-muted);line-height:1.55"></p><div class="shared-counter"><div id="shared-status" class="widget-label">Tiempo restante</div><div id="display_shared" class="countdown-display" style="justify-content:flex-start"></div><div id="shared-date" class="shared-date"></div></div><button class="btn-primary shared-primary" id="shared-save-button" onclick="saveSharedEvent()"><i data-lucide="plus"></i> Añadir a mi Cuenta Atrás</button><div id="shared-success" class="form-hint" style="display:none;text-align:center;color:var(--accent-success)">Añadido correctamente</div>
+    <div class="modal" id="modal-shared"><div class="modal-header"><button class="btn-icon" onclick="closeSharedReception()" aria-label="Volver"><i data-lucide="x"></i></button><h2 style="font-size:1.2rem;font-weight:500">Evento compartido</h2></div><div class="modal-content" id="shared-reception-content"><div id="shared-hero" class="shared-hero"><div class="shared-hero-content"><div id="shared-category" class="shared-category"></div><h1 id="shared-title"></h1></div></div><p id="shared-description" style="color:var(--text-muted);line-height:1.55"></p><div class="shared-counter"><div id="shared-status" class="widget-label">Tiempo restante</div><div id="display_shared" class="countdown-display" style="justify-content:flex-start"></div><div id="shared-date" class="shared-date"></div></div><button class="btn-primary shared-primary" id="shared-calendar-button" onclick="openCalendarChoices()"><i data-lucide="calendar-plus"></i> Añadir al calendario</button><button class="btn-secondary shared-primary" id="shared-save-button" onclick="saveSharedEvent()"><i data-lucide="plus"></i> Añadir a mi Cuenta Atrás</button><div id="shared-success" class="form-hint" style="display:none;text-align:center;color:var(--accent-success)">Añadido correctamente</div>
         <section class="shared-explore" id="shared-explore">
             <button type="button" class="shared-explore-trigger" onclick="toggleSharedExplore()" aria-expanded="false" aria-controls="shared-explore-panel"><span><strong>Explorar cuentas atrás</strong><small>Fechas especiales y plantillas listas para usar</small></span><i data-lucide="chevron-down" id="shared-explore-chevron"></i></button>
             <div class="shared-explore-panel" id="shared-explore-panel" hidden><div class="shared-template-grid" id="shared-template-grid"></div></div>
         </section>
         <div class="shared-brand"><strong>Creado con Cuenta Atrás en Homescreen</strong><button class="btn-secondary" onclick="createOwnFromShared()"><i data-lucide="plus" size="17"></i> Crea y comparte el tuyo propio</button></div></div></div>
+    <div class="modal" id="modal-calendar-choices"><div class="modal-header"><button class="btn-icon" onclick="closeTopModal()" aria-label="Volver"><i data-lucide="arrow-left"></i></button><h2>Añadir al calendario</h2></div><div class="modal-content"><p style="color:var(--text-muted);margin-bottom:18px">Elige dónde quieres guardar este acontecimiento.</p><div class="calendar-choice-list"><button class="btn-secondary" onclick="addSharedToCalendar('google')"><i data-lucide="calendar"></i> Google Calendar</button><button class="btn-secondary" onclick="addSharedToCalendar('outlook')"><i data-lucide="calendar-days"></i> Outlook</button><button class="btn-secondary" onclick="addSharedToCalendar('ics')"><i data-lucide="download"></i> Descargar archivo .ics (Apple y otros)</button></div><p class="form-hint" style="margin-top:16px">El archivo .ics también se puede importar en Apple Calendar, Outlook y otras aplicaciones compatibles.</p></div></div>
     <div class="modal" id="modal-share-publish"><div class="modal-header"><button class="btn-icon" onclick="closeTopModal()"><i data-lucide="x"></i></button><h2>Compartir acontecimiento</h2></div><div class="modal-content"><div id="share-publish-preview" class="share-preview"></div><div class="share-actions"><button class="btn-primary" onclick="copyCurrentShareLink()"><i data-lucide="copy"></i> Copiar enlace</button><button class="btn-secondary" id="share-native-button" onclick="nativeShareCurrent()"><i data-lucide="share-2"></i> Compartir...</button></div></div></div>
     <div class="modal" id="modal-widget"><div class="modal-header"><button class="btn-icon" onclick="closeTopModal()" aria-label="Cerrar"><i data-lucide="x"></i></button><h2>Exportar como imagen</h2></div><div class="modal-content">
         <div class="widget-controls-grid">
@@ -1171,9 +1175,19 @@ const vibrantColors = [
             let rolled=false;
             appData.events.forEach(e => {
                 if(e.recurrence && e.mode!=='elapsed' && e.targetAt<=now && (!e.endAt || e.endAt<=now)){
-                    const step=e.recurrence.type==='daily'?86400000:e.recurrence.type==='weekly'?604800000:e.recurrence.type==='monthly'?null:e.recurrence.type==='yearly'?null:e.recurrence.days*86400000;
-                    const oldTarget=e.targetAt, duration=e.endAt?Math.max(0,e.endAt-oldTarget):null; if(step){while(e.targetAt<=now)e.targetAt+=step;}else{const d=new Date(e.targetAt);do{d.setMonth(d.getMonth()+(e.recurrence.type==='monthly'?1:12));}while(d.getTime()<=now);e.targetAt=d.getTime();}
-                    if(duration!==null)e.endAt=e.targetAt+duration;e.createdAt=now;e.milestones=(e.milestones||[]).map(m=>({...m,done:false}));rolled=true;
+                    const oldTarget=e.targetAt, duration=e.endAt?Math.max(0,e.endAt-oldTarget):null;
+                    const type=e.recurrence.type;
+                    if(type==='daily'||type==='weekly'||type==='custom'){
+                        const step=(type==='daily'?1:type==='weekly'?7:Math.max(1,Number(e.recurrence.days)||30))*86400000;
+                        const jumps=Math.floor((now-e.targetAt)/step)+1; e.targetAt+=jumps*step;
+                        if(e.endAt && duration!==null)e.endAt=e.targetAt+duration;
+                    } else if(type==='monthly'||type==='yearly') {
+                        const original=new Date(e.targetAt), day=original.getDate(), hour=original.getHours(), minute=original.getMinutes(), second=original.getSeconds(), ms=original.getMilliseconds();
+                        let year=original.getFullYear(), month=original.getMonth();
+                        do { if(type==='monthly') month++; else year++; const candidateMonth=((month%12)+12)%12; if(type==='monthly'&&month>=12){year+=Math.floor(month/12);month%=12;} const lastDay=new Date(year,month+1,0).getDate(); e.targetAt=new Date(year,month,Math.min(day,lastDay),hour,minute,second,ms).getTime(); } while(e.targetAt<=now);
+                        if(e.endAt && duration!==null)e.endAt=e.targetAt+duration;
+                    }
+                    e.createdAt=now;e.milestones=(e.milestones||[]).map(m=>({...m,done:false}));rolled=true;
                 }
                 const el = document.getElementById(`display_${e.id}`);
                 const effTarget = getEffectiveTarget(e);
@@ -1525,6 +1539,29 @@ const vibrantColors = [
         function closeFullscreen() { closeTopModal(); }
 
         function shareEvent() { if (appData.currentViewId) shareEventById(appData.currentViewId); }
+        function openCalendarChoices(){if(!window.sharedEventData)return;openModal('modal-calendar-choices');}
+        function icsEscape(value){return String(value||'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');}
+        function icsDate(date){return new Date(date).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');}
+        function makeIcs(event){
+            const e=normalizeEvent(event), allDay=!!e.isAllDay;
+            const start=new Date(e.targetAt), end=new Date(e.endAt|| (e.targetAt+(allDay?86400000:3600000)));
+            const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Homescreen//Cuenta Atras//ES','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT',`UID:${icsEscape(e.id||('event-'+e.targetAt))}@homescreen.guilleplayer`,`DTSTAMP:${icsDate(Date.now())}`];
+            if(allDay){const ymd=d=>d.getFullYear().toString().padStart(4,'0')+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');const exclusive=new Date(end);lines.push(`DTSTART;VALUE=DATE:${ymd(start)}`,`DTEND;VALUE=DATE:${ymd(exclusive)}`);}else lines.push(`DTSTART:${icsDate(start)}`,`DTEND:${icsDate(end)}`);
+            lines.push(`SUMMARY:${icsEscape(e.title)}`);if(e.description)lines.push(`DESCRIPTION:${icsEscape(e.description)}`);if(e.recurrence){const map={daily:'DAILY',weekly:'WEEKLY',monthly:'MONTHLY',yearly:'YEARLY'};if(map[e.recurrence.type])lines.push(`RRULE:FREQ=${map[e.recurrence.type]}`);else if(e.recurrence.type==='custom')lines.push(`RRULE:FREQ=DAILY;INTERVAL=${Math.max(1,Number(e.recurrence.days)||30)}`);}
+            lines.push('END:VEVENT','END:VCALENDAR');return lines.join('\r\n');
+        }
+        function addSharedToCalendar(provider){
+            const e=window.sharedEventData;if(!e)return;const start=new Date(e.targetAt),end=new Date(e.endAt||(e.targetAt+(e.isAllDay?86400000:3600000)));
+            if(provider==='google'){
+                const fmt=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
+                const localDate=d=>`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;const dates=e.isAllDay?`${localDate(start)}/${localDate(end)}`:`${fmt(start)}/${fmt(end)}`;
+                const url=new URL('https://calendar.google.com/calendar/render');url.searchParams.set('action','TEMPLATE');url.searchParams.set('text',e.title);url.searchParams.set('dates',dates);if(e.description)url.searchParams.set('details',e.description);window.open(url.toString(),'_blank','noopener');
+            } else if(provider==='outlook'){
+                const url=new URL('https://outlook.live.com/calendar/0/deeplink/compose');url.searchParams.set('subject',e.title);url.searchParams.set('startdt',e.isAllDay?start.toLocaleDateString('sv-SE'):start.toISOString());url.searchParams.set('enddt',e.isAllDay?end.toLocaleDateString('sv-SE'):end.toISOString());url.searchParams.set('body',e.description||'');url.searchParams.set('allday',String(!!e.isAllDay));window.open(url.toString(),'_blank','noopener');
+            } else if(provider==='ics'){
+                const blob=new Blob([makeIcs(e)],{type:'text/calendar;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(e.title||'acontecimiento').replace(/[^a-z0-9-_]+/gi,'-').replace(/^-|-$/g,'')+'.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+            }
+        }
         function shareHash(text) {
             let hash = 2166136261;
             for (let i = 0; i < text.length; i++) { hash ^= text.charCodeAt(i); hash = Math.imul(hash, 16777619); }
@@ -1616,7 +1653,7 @@ const vibrantColors = [
                 { id:'halloween', title:'Halloween', category:'Festividades', icon:'ghost', color:'#B66A35', month:10, day:31, allDay:true },
                 { id:'valentine', title:'San Valentín', category:'Festividades', icon:'heart', color:'#C85D83', month:2, day:14, allDay:true },
                 { id:'summer', title:'Inicio del verano', category:'Estaciones', icon:'sun', color:'#D19A42', month:6, day:21, allDay:true },
-                { id:'newyear', title:'Año Nuevo', category:'Festividades', icon:'sparkles', color:'#8064C8', month:1, day:1, allDay:true },
+                { id:'newyear-day', title:'Año Nuevo', category:'Festividades', icon:'sparkles', color:'#8064C8', month:1, day:1, allDay:true },
                 { id:'reyes', title:'Reyes Magos', category:'Festividades', icon:'crown', color:'#C59C57', month:1, day:6, allDay:true },
                 { id:'bookday', title:'Día del libro', category:'Estudios', icon:'book-open', color:'#4F76A8', month:4, day:23, allDay:true }
             ].map(item => ({ ...item, targetAt: nextLocalDate(item.month, item.day, item.hour || 0, item.minute || 0) }));
@@ -1638,31 +1675,8 @@ const vibrantColors = [
         function useSharedTemplate(templateId) {
             const template = getSharedCountdownTemplates().find(item => item.id === templateId);
             if (!template) return;
-            openModal('modal-add');
-            const categoryIcons = { 'Festividades':'party-popper', 'Estaciones':'sun', 'Estudios':'book-open' };
-            let category = [...appData.defaultCategories, ...appData.categories].find(item => item.label === template.category);
-            if (!category) {
-                category = { id:'cat_template_' + template.category.toLowerCase().replace(/[^a-z0-9]+/g,'-'), label:template.category, icon:categoryIcons[template.category] || 'calendar', visible:true };
-                appData.categories.push(category); saveData(); buildCustomCategoryDropdown();
-            }
-            selectCustomCategory(category.icon, category.label);
-            document.getElementById('input-title').value = template.title;
-            document.getElementById('input-desc').value = '';
-            document.getElementById('input-mode').value = 'countdown';
-            document.getElementById('input-allday').checked = template.allDay;
-            document.getElementById('input-date').value = localDateInputValue(new Date(template.targetAt), template.allDay);
-            document.getElementById('input-end-date').value = '';
-            document.getElementById('input-start-date').value = '';
-            document.getElementById('input-event-color').value = template.color;
-            document.getElementById('input-event-icon').value = template.icon;
-            document.getElementById('input-event-image').value = '';
-            document.getElementById('input-alarm-sound').value = 'none';
-            document.getElementById('input-alarm-vibrate').checked = false;
-            document.getElementById('input-recurrence').value = 'none';
-            document.getElementById('input-milestones').value = '';
-            toggleAllDayField(); toggleEventModeFields();
-            updatePreviewTextOnly(); updatePreviewAccent();
-            showToast(`Plantilla «${template.title}» preparada`);
+            const event = normalizeEvent({id:'preset_'+template.id,title:template.title,description:'',category:'calendar',categoryLabel:template.category,targetAt:template.targetAt,isAllDay:template.allDay,mode:'countdown',color:template.color,eventIcon:template.icon,imageUrl:'',recurrence:{type:'yearly',days:30},createdAt:Date.now(),createdOn:Date.now()});
+            window.location.href = makeShareUrl(event);
         }
 
         function sharedFingerprint(e){return [e.title,e.targetAt,e.category,e.mode].join('|');}
