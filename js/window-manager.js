@@ -2,8 +2,13 @@
     const host = document.getElementById('hsToolsRoot');
     if (!host) throw new Error('No se encontro el contenedor del sistema de ventanas.');
     window.homescreenDesktop = host.querySelector('#desktop');
+    let homescreenIconFrame = null;
     window.homescreenCreateIcons = function () {
-        if (window.lucide) window.lucide.createIcons();
+        if (!window.lucide || homescreenIconFrame) return;
+        homescreenIconFrame = requestAnimationFrame(() => {
+            homescreenIconFrame = null;
+            window.lucide.createIcons();
+        });
     };
         class WindowManager {
             constructor(desktop) {
@@ -14,12 +19,18 @@
                 this.baseZIndex = 100;
                 this.pipZIndex = 999000;
                 this.nextWindowId = 1;
+                this.sessionSaveTimer = null;
 
                 window.addEventListener('resize', () => this.handleViewportResize());
+                window.addEventListener('beforeunload', () => this.saveSession());
             }
 
             createWindow(config) {
-                const id = `win_${Date.now().toString(36)}_${(this.nextWindowId++).toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+                const id = config.stableId || `win_${Date.now().toString(36)}_${(this.nextWindowId++).toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+                if (this.windows.has(id)) {
+                    this.focusWindow(id);
+                    return this.windows.get(id);
+                }
                 const winElem = document.createElement('div');
                 winElem.className = 'window';
                 winElem.id = id;
@@ -29,8 +40,8 @@
                 const defaultHeight = isMobile ? Math.min(400, window.innerHeight - 100) : (config.height || 360);
 
                 const offset = (this.windows.size * 22) % 120;
-                const initialLeft = isMobile ? 12 : Math.max(16, Math.min(80 + offset, window.innerWidth - defaultWidth - 20));
-                const initialTop = isMobile ? 24 : Math.max(20, Math.min(50 + offset, window.innerHeight - defaultHeight - 90));
+                const initialLeft = isMobile ? 12 : Math.max(16, Math.min(config.x ?? (80 + offset), window.innerWidth - defaultWidth - 20));
+                const initialTop = isMobile ? 24 : Math.max(20, Math.min(config.y ?? (50 + offset), window.innerHeight - defaultHeight - 90));
 
                 const state = {
                     id,
@@ -38,18 +49,32 @@
                     icon: config.icon || 'box',
                     x: initialLeft,
                     y: initialTop,
-                    w: defaultWidth,
-                    h: defaultHeight,
+                    w: Number.isFinite(config.w) ? Math.max(config.minW || 220, config.w) : defaultWidth,
+                    h: Number.isFinite(config.h) ? Math.max(config.minH || 160, config.h) : defaultHeight,
                     minW: config.minW || 220,
                     minH: config.minH || 160,
                     supportsPip: !!config.supportsPip,
-                    isMinimized: false,
-                    isMaximized: false,
-                    isPip: false,
-                    prevRect: null,
+                    isMinimized: !!config.isMinimized,
+                    isMaximized: !!config.isMaximized,
+                    isPip: !!config.isPip,
+                    prevRect: config.prevRect || null,
                     elem: winElem,
+                    toolType: config.toolType || '',
+                    documentId: config.documentId || null,
+                    zIndex: Number.isFinite(config.zIndex) ? config.zIndex : null,
+                    bubX: Number.isFinite(config.bubX) ? config.bubX : null,
+                    bubY: Number.isFinite(config.bubY) ? config.bubY : null,
                     toolData: config.initialToolData || {}
                 };
+                if (state.isMaximized) {
+                    state.x = 0;
+                    state.y = 0;
+                    state.w = window.innerWidth;
+                    state.h = window.innerHeight;
+                } else {
+                    state.x = initialLeft;
+                    state.y = initialTop;
+                }
 
                 // Build HTML Frame
                 winElem.innerHTML = `
@@ -88,10 +113,17 @@
 
                 this.applyTransformGeometry(state);
                 this.setupInteractions(state);
+                if (state.isMaximized) winElem.classList.add('maximized');
+                if (state.isMinimized) winElem.classList.add('minimized');
+                if (state.zIndex) winElem.style.zIndex = String(state.zIndex);
+                if (state.isPip) {
+                    state.isPip = false;
+                    requestAnimationFrame(() => this.enterPipMode(id));
+                }
 
                 requestAnimationFrame(() => {
                     winElem.classList.add('visible');
-                    this.focusWindow(id);
+                    if (!state.isPip && !state.isMinimized) this.focusWindow(id);
                     window.homescreenCreateIcons();
                 });
 
@@ -138,6 +170,7 @@
                 }
 
                 this.updateTaskbar();
+                this.saveSessionDebounced();
             }
 
             setupInteractions(state) {
@@ -191,6 +224,7 @@
                     header.removeEventListener('pointermove', onDragPointerMove);
                     header.removeEventListener('pointerup', onDragPointerUp);
                     header.removeEventListener('pointercancel', onDragPointerUp);
+                    this.saveSessionDebounced();
                 };
 
                 header.addEventListener('pointerdown', onDragPointerDown);
@@ -275,6 +309,7 @@
                             handle.removeEventListener('pointermove', onResizeMove);
                             handle.removeEventListener('pointerup', onResizeUp);
                             handle.removeEventListener('pointercancel', onResizeUp);
+                            this.saveSessionDebounced();
                         };
 
                         handle.addEventListener('pointermove', onResizeMove);
@@ -320,8 +355,8 @@
                 bubElem.className = 'pip-bubble';
                 bubElem.id = `pip_${id}`;
 
-                const initialX = Math.min(state.x + 20, window.innerWidth - 160);
-                const initialY = Math.max(20, state.y - 10);
+                const initialX = Number.isFinite(state.bubX) ? state.bubX : Math.min(state.x + 20, window.innerWidth - 160);
+                const initialY = Number.isFinite(state.bubY) ? state.bubY : Math.max(20, state.y - 10);
 
                 state.bubX = initialX;
                 state.bubY = initialY;
@@ -390,6 +425,7 @@
                     bubElem.removeEventListener('pointermove', onBubPointerMove);
                     bubElem.removeEventListener('pointerup', onBubPointerUp);
                     bubElem.removeEventListener('pointercancel', onBubPointerUp);
+                    this.saveSessionDebounced();
                 };
 
                 bubElem.addEventListener('pointerdown', onBubPointerDown);
@@ -410,6 +446,7 @@
                 });
 
                 this.updateTaskbar();
+                this.saveSession();
             }
 
             exitPipMode(id) {
@@ -427,6 +464,7 @@
                 state.elem.style.display = 'flex';
                 this.focusWindow(id);
                 this.updateTaskbar();
+                this.saveSession();
             }
 
             updatePipLabel(id, text) {
@@ -459,6 +497,7 @@
                 }
 
                 this.updateTaskbar();
+                this.saveSession();
             }
 
             restoreWindow(id) {
@@ -473,6 +512,7 @@
                 state.isMinimized = false;
                 state.elem.classList.remove('minimized');
                 this.updateTaskbar();
+                this.saveSession();
             }
 
             toggleMaximizeWindow(id) {
@@ -503,6 +543,7 @@
                 }
                 this.applyTransformGeometry(state);
                 window.homescreenCreateIcons();
+                this.saveSession();
             }
 
             closeWindow(id) {
@@ -531,7 +572,52 @@
                         this.activeWindowId = null;
                     }
                     this.updateTaskbar();
+                    this.saveSession();
                 }, 140);
+            }
+
+            serializeSession() {
+                return Array.from(this.windows.values()).filter(state => !state.isClosing).map(state => {
+                    const toolData = {};
+                    Object.entries(state.toolData || {}).forEach(([key, value]) => {
+                        if (key === 'stopFn') return;
+                        if (typeof value === 'function') return;
+                        if (value !== undefined && value !== null && typeof value !== 'object') toolData[key] = value;
+                        else if (value && typeof value === 'object') {
+                            try { JSON.stringify(value); toolData[key] = value; } catch (_) {}
+                        }
+                    });
+                    return {
+                        id: state.id,
+                        toolType: state.toolType || '',
+                        documentId: state.documentId || null,
+                        x: state.x,
+                        y: state.y,
+                        w: state.w,
+                        h: state.h,
+                        isMinimized: state.isMinimized,
+                        isMaximized: state.isMaximized,
+                        isPip: state.isPip,
+                        prevRect: state.prevRect,
+                        zIndex: parseInt(state.elem.style.zIndex || '0', 10) || state.zIndex || null,
+                        bubX: state.bubX,
+                        bubY: state.bubY,
+                        toolData
+                    };
+                });
+            }
+
+            saveSession() {
+                if (!window.HomescreenWorkspace) return;
+                const windows = this.serializeSession();
+                window.HomescreenWorkspace.putSession(windows).catch(error => {
+                    console.error('No se pudo guardar la sesión del Workspace.', error);
+                });
+            }
+
+            saveSessionDebounced() {
+                window.clearTimeout(this.sessionSaveTimer);
+                this.sessionSaveTimer = window.setTimeout(() => this.saveSession(), 400);
             }
 
             handleViewportResize() {
@@ -553,6 +639,7 @@
                     }
                     if (changed) this.applyTransformGeometry(state);
                 });
+                this.saveSessionDebounced();
             }
 
             setWindowTitle(id, title) {
@@ -589,32 +676,131 @@
         const wm = new WindowManager(window.homescreenDesktop);
         window.homescreenWindowManager = wm;
 
+        function notifyWorkspace(message) {
+            window.dispatchEvent(new CustomEvent('homescreen:tool-notify', { detail: { message } }));
+        }
+
         const appLauncher = {
-            openNote: () => {
-                wm.createWindow({
-                    title: 'Nota Flotante',
-                    icon: 'file-text',
-                    width: 360,
-                    height: 300,
-                    contentRenderFn: (container, winState) => {
-                        const textarea = document.createElement('textarea');
-                        textarea.className = 'note-editor';
-                        textarea.placeholder = 'Escribe tus notas aquí...';
-                        textarea.value = localStorage.getItem(`neo_note_${winState.id}`) || '';
-                        textarea.addEventListener('input', (e) => {
-                            localStorage.setItem(`neo_note_${winState.id}`, e.target.value);
-                        });
-                        container.appendChild(textarea);
-                    }
-                });
+            openNote: async () => {
+                if (!window.HomescreenWorkspace) throw new Error('El Workspace todavía no está disponible.');
+                const openNotes = Array.from(wm.windows.values()).filter(state => state.toolType === 'note');
+                if (!openNotes.length) {
+                    const documents = await window.HomescreenWorkspace.getAllDocuments();
+                    const latest = documents.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))[0];
+                    if (latest) return appLauncher.openDocumentNote(latest.id);
+                }
+                const document = await window.HomescreenWorkspace.createDocument('Nota nueva');
+                return appLauncher.openDocumentNote(document.id);
             },
 
-            openCalc: () => {
+            openDocumentNote: async (documentId, restoreConfig) => {
+                if (!window.HomescreenWorkspace) throw new Error('El Workspace todavía no está disponible.');
+                const noteDocument = await window.HomescreenWorkspace.getDocument(documentId);
+                if (!noteDocument) throw new Error('El documento ya no existe.');
+                const existing = Array.from(wm.windows.values()).find(state => state.toolType === 'note' && state.documentId === documentId);
+                if (existing) {
+                    wm.restoreWindow(existing.id);
+                    wm.focusWindow(existing.id);
+                    return existing;
+                }
+                const config = {
+                    stableId: restoreConfig?.id || `docwin_${documentId}`,
+                    title: noteDocument.name,
+                    icon: 'file-text',
+                    toolType: 'note',
+                    documentId,
+                    width: restoreConfig?.w || 360,
+                    height: restoreConfig?.h || 300,
+                    x: restoreConfig?.x,
+                    y: restoreConfig?.y,
+                    w: restoreConfig?.w,
+                    h: restoreConfig?.h,
+                    isMinimized: restoreConfig?.isMinimized,
+                    isMaximized: restoreConfig?.isMaximized,
+                    isPip: restoreConfig?.isPip,
+                    prevRect: restoreConfig?.prevRect,
+                    zIndex: restoreConfig?.zIndex,
+                    initialToolData: restoreConfig?.toolData || {},
+                    contentRenderFn: (container, winState) => {
+                        container.className = 'note-window-content';
+                        const toolbar = globalThis.document.createElement('div');
+                        toolbar.className = 'note-document-toolbar';
+                        const select = globalThis.document.createElement('select');
+                        select.className = 'note-document-select';
+                        select.setAttribute('aria-label', 'Abrir una nota anterior');
+                        const refreshSelect = async () => {
+                            try {
+                                const documents = await window.HomescreenWorkspace.getAllDocuments();
+                                documents.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+                                const options = [new Option('Notas anteriores...', '')];
+                                documents.forEach(item => options.push(new Option(item.name, item.id)));
+                                select.replaceChildren(...options);
+                                select.value = noteDocument.id;
+                            } catch (error) {
+                                console.error('No se pudieron cargar las notas.', error);
+                            }
+                        };
+                        select.addEventListener('change', () => {
+                            if (!select.value) return;
+                            appLauncher.openDocumentNote(select.value).catch(error => notifyWorkspace(error.message));
+                            refreshSelect();
+                        });
+                        const newButton = globalThis.document.createElement('button');
+                        newButton.type = 'button';
+                        newButton.className = 'note-document-new';
+                        newButton.setAttribute('aria-label', 'Crear nota nueva');
+                        const plus = globalThis.document.createElement('i');
+                        plus.setAttribute('data-lucide', 'plus');
+                        plus.setAttribute('size', '13');
+                        newButton.appendChild(plus);
+                        newButton.addEventListener('click', () => appLauncher.openNote().catch(error => notifyWorkspace(error.message)));
+                        toolbar.append(select, newButton);
+                        const textarea = globalThis.document.createElement('textarea');
+                        textarea.className = 'note-editor';
+                        textarea.placeholder = 'Escribe tus notas aquí...';
+                        textarea.value = noteDocument.content;
+                        let saveTimer = null;
+                        textarea.addEventListener('input', () => {
+                            window.clearTimeout(saveTimer);
+                            saveTimer = window.setTimeout(async () => {
+                                try {
+                                    const latest = await window.HomescreenWorkspace.getDocument(documentId);
+                                    if (!latest) return;
+                                    await window.HomescreenWorkspace.putDocument({
+                                        ...latest,
+                                        name: winState.title,
+                                        content: textarea.value
+                                    });
+                                    window.dispatchEvent(new CustomEvent('homescreen:workspace-change'));
+                                } catch (error) {
+                                    console.error('No se pudo guardar la nota.', error);
+                                }
+                            }, 400);
+                        });
+                        container.append(toolbar, textarea);
+                        refreshSelect();
+                    }
+                };
+                return wm.createWindow(config);
+            },
+
+            openCalc: (restoreConfig) => {
                 wm.createWindow({
+                    stableId: restoreConfig?.id || `calc_${Date.now().toString(36)}`,
                     title: 'Calculadora',
                     icon: 'calculator',
-                    width: 280,
-                    height: 360,
+                    toolType: 'calculator',
+                    width: restoreConfig?.w || 280,
+                    height: restoreConfig?.h || 360,
+                    x: restoreConfig?.x,
+                    y: restoreConfig?.y,
+                    w: restoreConfig?.w,
+                    h: restoreConfig?.h,
+                    isMinimized: restoreConfig?.isMinimized,
+                    isMaximized: restoreConfig?.isMaximized,
+                    isPip: restoreConfig?.isPip,
+                    prevRect: restoreConfig?.prevRect,
+                    zIndex: restoreConfig?.zIndex,
                     minW: 240,
                     minH: 320,
                     contentRenderFn: (container) => {
@@ -651,72 +837,167 @@
                 });
             },
 
-            openTasks: () => {
-                wm.createWindow({
-                    title: 'Lista de Tareas',
+            openTasks: async () => {
+                const list = await window.HomescreenWorkspace.ensureDefaultTaskList();
+                return appLauncher.openTaskList(list.id);
+            },
+
+            openTaskList: async (listId, restoreConfig) => {
+                const list = await window.HomescreenWorkspace.getTaskList(listId);
+                if (!list) throw new Error('La lista ya no existe.');
+                const existing = Array.from(wm.windows.values()).find(state => state.toolType === 'tasks' && state.documentId === listId);
+                if (existing) {
+                    wm.restoreWindow(existing.id);
+                    wm.focusWindow(existing.id);
+                    return existing;
+                }
+                return wm.createWindow({
+                    stableId: restoreConfig?.id || `taskwin_${listId}`,
+                    title: list.name,
                     icon: 'check-square',
-                    width: 340,
-                    height: 380,
-                    contentRenderFn: (container) => {
-                        let tasks = [
-                            { id: 1, text: 'Probar resize de 8 direcciones', done: true },
-                            { id: 2, text: 'Convertir Pomodoro a Burbuja PiP', done: false }
-                        ];
+                    toolType: 'tasks',
+                    documentId: listId,
+                    width: restoreConfig?.w || 340,
+                    height: restoreConfig?.h || 380,
+                    x: restoreConfig?.x,
+                    y: restoreConfig?.y,
+                    w: restoreConfig?.w,
+                    h: restoreConfig?.h,
+                    isMinimized: restoreConfig?.isMinimized,
+                    isMaximized: restoreConfig?.isMaximized,
+                    isPip: restoreConfig?.isPip,
+                    prevRect: restoreConfig?.prevRect,
+                    zIndex: restoreConfig?.zIndex,
+                    initialToolData: restoreConfig?.toolData || {},
+                    contentRenderFn: (container, winState) => {
+                        let tasks = Array.isArray(list.tasks) ? list.tasks.slice() : [];
+
+                        const save = async () => {
+                            try {
+                                const latest = await window.HomescreenWorkspace.getTaskList(listId);
+                                await window.HomescreenWorkspace.putTaskList({
+                                    ...latest,
+                                    name: winState.title,
+                                    tasks
+                                });
+                                window.dispatchEvent(new CustomEvent('homescreen:workspace-change'));
+                            } catch (error) {
+                                console.error('No se pudo guardar la lista de tareas.', error);
+                            }
+                        };
 
                         const renderList = () => {
                             const listEl = container.querySelector('.task-list');
                             if (!listEl) return;
-                            listEl.innerHTML = '';
-
+                            listEl.replaceChildren();
                             tasks.forEach(task => {
                                 const row = document.createElement('div');
                                 row.className = 'task-row';
-                                row.innerHTML = `
-                                    <div class="task-left">
-                                        <div class="task-checkbox ${task.done ? 'done' : ''}" onclick="taskEngine.toggle(${task.id}, this)">
-                                            ${task.done ? '<i data-lucide="check" size="11" style="color:#000"></i>' : ''}
-                                        </div>
-                                        <span class="task-text ${task.done ? 'done' : ''}">${escapeHtml(task.text)}</span>
-                                    </div>
-                                    <button class="task-del-btn" onclick="taskEngine.remove(${task.id}, this)">
-                                        <i data-lucide="trash-2" size="13"></i>
-                                    </button>
-                                `;
+                                const left = document.createElement('div');
+                                left.className = 'task-left';
+                                const checkbox = document.createElement('button');
+                                checkbox.type = 'button';
+                                checkbox.className = `task-checkbox${task.done ? ' done' : ''}`;
+                                checkbox.setAttribute('aria-label', task.done ? 'Marcar como pendiente' : 'Marcar como hecha');
+                                checkbox.addEventListener('click', () => {
+                                    task.done = !task.done;
+                                    renderList();
+                                    save();
+                                });
+                                if (task.done) {
+                                    const check = document.createElement('i');
+                                    check.setAttribute('data-lucide', 'check');
+                                    check.setAttribute('size', '11');
+                                    checkbox.appendChild(check);
+                                }
+                                const text = document.createElement('span');
+                                text.className = `task-text${task.done ? ' done' : ''}`;
+                                text.textContent = task.text;
+                                left.append(checkbox, text);
+                                const remove = document.createElement('button');
+                                remove.type = 'button';
+                                remove.className = 'task-del-btn';
+                                remove.setAttribute('aria-label', 'Eliminar tarea');
+                                remove.appendChild(document.createElement('i'));
+                                remove.firstElementChild.setAttribute('data-lucide', 'trash-2');
+                                remove.firstElementChild.setAttribute('size', '13');
+                                remove.addEventListener('click', () => {
+                                    tasks = tasks.filter(item => item.id !== task.id);
+                                    renderList();
+                                    save();
+                                });
+                                row.append(left, remove);
                                 listEl.appendChild(row);
                             });
                             window.homescreenCreateIcons();
                         };
 
-                        container.innerHTML = `
-                            <div class="task-container">
-                                <div class="task-input-bar">
-                                    <input type="text" class="task-input" placeholder="Nueva tarea..." onkeydown="if(event.key==='Enter') taskEngine.add(this)">
-                                    <button class="task-add-btn" onclick="taskEngine.add(this)"><i data-lucide="plus" size="15"></i></button>
-                                </div>
-                                <div class="task-list"></div>
-                            </div>
-                        `;
-
-                        container.taskState = tasks;
-                        container.renderList = renderList;
+                        const shell = document.createElement('div');
+                        shell.className = 'task-container';
+                        const inputBar = document.createElement('div');
+                        inputBar.className = 'task-input-bar';
+                        const input = document.createElement('input');
+                        input.type = 'text';
+                        input.className = 'task-input';
+                        input.placeholder = 'Nueva tarea...';
+                        const add = document.createElement('button');
+                        add.type = 'button';
+                        add.className = 'task-add-btn';
+                        add.setAttribute('aria-label', 'Añadir tarea');
+                        const plus = document.createElement('i');
+                        plus.setAttribute('data-lucide', 'plus');
+                        plus.setAttribute('size', '15');
+                        add.appendChild(plus);
+                        const addTask = () => {
+                            const text = input.value.trim();
+                            if (!text) return;
+                            tasks.push({ id: window.HomescreenWorkspace.uid('task'), text, done: false, createdAt: new Date().toISOString() });
+                            input.value = '';
+                            renderList();
+                            save();
+                        };
+                        input.addEventListener('keydown', event => {
+                            if (event.key === 'Enter') addTask();
+                        });
+                        add.addEventListener('click', addTask);
+                        inputBar.append(input, add);
+                        const taskList = document.createElement('div');
+                        taskList.className = 'task-list';
+                        shell.append(inputBar, taskList);
+                        container.appendChild(shell);
                         renderList();
                     }
                 });
             },
 
-            openPomodoro: () => {
+            openPomodoro: (restoreConfig) => {
                 wm.createWindow({
+                    stableId: restoreConfig?.id,
                     title: 'Pomodoro',
                     icon: 'timer',
+                    toolType: 'pomodoro',
                     width: 320,
                     height: 260,
+                    x: restoreConfig?.x,
+                    y: restoreConfig?.y,
+                    w: restoreConfig?.w,
+                    h: restoreConfig?.h,
+                    isMinimized: restoreConfig?.isMinimized,
+                    isMaximized: restoreConfig?.isMaximized,
+                    isPip: restoreConfig?.isPip,
+                    prevRect: restoreConfig?.prevRect,
+                    zIndex: restoreConfig?.zIndex,
                     supportsPip: true,
+                    initialToolData: restoreConfig?.toolData || {},
                     contentRenderFn: (container, winState) => {
                         const totalSecs = 25 * 60;
-                        let remainingSecs = totalSecs;
-                        let isRunning = false;
+                        let remainingSecs = Number.isFinite(winState.toolData.remainingSecs) ? winState.toolData.remainingSecs : totalSecs;
+                        let isRunning = !!winState.toolData.isRunning;
                         let lastTimestamp = null;
                         let timerInterval = null;
+                        if (isRunning && Number.isFinite(winState.toolData.runningSince)) {
+                            remainingSecs = Math.max(0, remainingSecs - ((Date.now() - winState.toolData.runningSince) / 1000));
+                        }
 
                         const formatTime = (secs) => {
                             const m = Math.floor(secs / 60).toString().padStart(2, '0');
@@ -753,6 +1034,10 @@
 
                             remainingSecs = Math.max(0, remainingSecs - elapsed);
                             updateUI();
+                            winState.toolData.remainingSecs = remainingSecs;
+                            winState.toolData.isRunning = isRunning;
+                            winState.toolData.runningSince = Date.now();
+                            wm.saveSessionDebounced();
 
                             if (remainingSecs <= 0) {
                                 isRunning = false;
@@ -768,11 +1053,16 @@
                             if (isRunning) {
                                 lastTimestamp = Date.now();
                                 timerInterval = setInterval(tick, 200);
+                                winState.toolData.runningSince = lastTimestamp;
                                 if (startBtn) startBtn.innerHTML = '<i data-lucide="pause" size="14"></i> <span>Pausar</span>';
                             } else {
                                 clearInterval(timerInterval);
+                                winState.toolData.runningSince = null;
                                 if (startBtn) startBtn.innerHTML = '<i data-lucide="play" size="14"></i> <span>Iniciar</span>';
                             }
+                            winState.toolData.remainingSecs = remainingSecs;
+                            winState.toolData.isRunning = isRunning;
+                            wm.saveSession();
                             window.homescreenCreateIcons();
                         };
 
@@ -780,10 +1070,14 @@
                             isRunning = false;
                             clearInterval(timerInterval);
                             remainingSecs = totalSecs;
+                            winState.toolData.remainingSecs = remainingSecs;
+                            winState.toolData.isRunning = false;
+                            winState.toolData.runningSince = null;
                             const startBtn = container.querySelector(`#pomo_start_${winState.id}`);
                             if (startBtn) startBtn.innerHTML = '<i data-lucide="play" size="14"></i> <span>Iniciar</span>';
                             updateUI();
                             window.homescreenCreateIcons();
+                            wm.saveSession();
                         };
 
                         container.querySelector(`#pomo_start_${winState.id}`).addEventListener('click', toggleStart);
@@ -791,22 +1085,43 @@
 
                         winState.toolData.stopFn = () => clearInterval(timerInterval);
                         updateUI();
+                        if (isRunning) {
+                            lastTimestamp = Date.now();
+                            timerInterval = setInterval(tick, 200);
+                            const startBtn = container.querySelector(`#pomo_start_${winState.id}`);
+                            if (startBtn) startBtn.innerHTML = '<i data-lucide="pause" size="14"></i> <span>Pausar</span>';
+                        }
                     }
                 });
             },
 
-            openStopwatch: () => {
+            openStopwatch: (restoreConfig) => {
                 wm.createWindow({
+                    stableId: restoreConfig?.id,
                     title: 'Cronómetro',
                     icon: 'watch',
+                    toolType: 'stopwatch',
                     width: 320,
                     height: 260,
+                    x: restoreConfig?.x,
+                    y: restoreConfig?.y,
+                    w: restoreConfig?.w,
+                    h: restoreConfig?.h,
+                    isMinimized: restoreConfig?.isMinimized,
+                    isMaximized: restoreConfig?.isMaximized,
+                    isPip: restoreConfig?.isPip,
+                    prevRect: restoreConfig?.prevRect,
+                    zIndex: restoreConfig?.zIndex,
                     supportsPip: true,
+                    initialToolData: restoreConfig?.toolData || {},
                     contentRenderFn: (container, winState) => {
-                        let elapsedMs = 0;
-                        let isRunning = false;
+                        let elapsedMs = Number.isFinite(winState.toolData.elapsedMs) ? winState.toolData.elapsedMs : 0;
+                        let isRunning = !!winState.toolData.isRunning;
                         let startTime = null;
                         let timerInterval = null;
+                        if (isRunning && Number.isFinite(winState.toolData.runningSince)) {
+                            elapsedMs += Date.now() - winState.toolData.runningSince;
+                        }
 
                         const formatTime = (ms) => {
                             const totalSecs = Math.floor(ms / 1000);
@@ -839,23 +1154,32 @@
 
                         const tick = () => {
                             if (!isRunning) return;
-                            const now = performance.now();
+                            const now = Date.now();
                             elapsedMs += (now - startTime);
                             startTime = now;
                             updateUI();
+                            winState.toolData.elapsedMs = elapsedMs;
+                            winState.toolData.isRunning = isRunning;
+                            winState.toolData.runningSince = startTime;
+                            wm.saveSessionDebounced();
                         };
 
                         const toggleStart = () => {
                             isRunning = !isRunning;
                             const startBtn = container.querySelector(`#sw_start_${winState.id}`);
                             if (isRunning) {
-                                startTime = performance.now();
+                                startTime = Date.now();
                                 timerInterval = setInterval(tick, 80);
+                                winState.toolData.runningSince = startTime;
                                 if (startBtn) startBtn.innerHTML = '<i data-lucide="pause" size="14"></i> <span>Pausar</span>';
                             } else {
                                 clearInterval(timerInterval);
+                                winState.toolData.runningSince = null;
                                 if (startBtn) startBtn.innerHTML = '<i data-lucide="play" size="14"></i> <span>Iniciar</span>';
                             }
+                            winState.toolData.elapsedMs = elapsedMs;
+                            winState.toolData.isRunning = isRunning;
+                            wm.saveSession();
                             window.homescreenCreateIcons();
                         };
 
@@ -863,10 +1187,14 @@
                             isRunning = false;
                             clearInterval(timerInterval);
                             elapsedMs = 0;
+                            winState.toolData.elapsedMs = 0;
+                            winState.toolData.isRunning = false;
+                            winState.toolData.runningSince = null;
                             const startBtn = container.querySelector(`#sw_start_${winState.id}`);
                             if (startBtn) startBtn.innerHTML = '<i data-lucide="play" size="14"></i> <span>Iniciar</span>';
                             updateUI();
                             window.homescreenCreateIcons();
+                            wm.saveSession();
                         };
 
                         container.querySelector(`#sw_start_${winState.id}`).addEventListener('click', toggleStart);
@@ -874,12 +1202,51 @@
 
                         winState.toolData.stopFn = () => clearInterval(timerInterval);
                         updateUI();
+                        if (isRunning) {
+                            startTime = Date.now();
+                            timerInterval = setInterval(tick, 80);
+                            const startBtn = container.querySelector(`#sw_start_${winState.id}`);
+                            if (startBtn) startBtn.innerHTML = '<i data-lucide="pause" size="14"></i> <span>Pausar</span>';
+                        }
                     }
                 });
             }
         };
 
         window.homescreenNativeTools = appLauncher;
+        appLauncher.restoreWorkspaceSession = async () => {
+            if (!window.HomescreenWorkspace) return;
+            try {
+                const session = await window.HomescreenWorkspace.getSession();
+                const records = Array.isArray(session?.windows) ? session.windows : [];
+                records.sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0));
+                for (const record of records) {
+                    if (!record || typeof record.id !== 'string') continue;
+                    if (wm.windows.has(record.id)) continue;
+                    try {
+                        if (record.toolType === 'note' && record.documentId) {
+                            await appLauncher.openDocumentNote(record.documentId, record);
+                        } else if (record.toolType === 'tasks' && record.documentId) {
+                            await appLauncher.openTaskList(record.documentId, record);
+                        } else if (record.toolType === 'calculator') {
+                            appLauncher.openCalc(record);
+                        } else if (record.toolType === 'pomodoro') {
+                            appLauncher.openPomodoro(record);
+                        } else if (record.toolType === 'stopwatch') {
+                            appLauncher.openStopwatch(record);
+                        }
+                    } catch (error) {
+                        console.error('No se pudo restaurar una ventana del Workspace.', error);
+                    }
+                }
+            } catch (error) {
+                console.error('No se pudo restaurar la sesión del Workspace.', error);
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            window.setTimeout(() => appLauncher.restoreWorkspaceSession(), 80);
+        });
 
         window.calcEngine = {
             getDisplay: (btn) => btn.closest('.calc-container').querySelector('.calc-display'),

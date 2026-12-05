@@ -791,10 +791,23 @@
                 list.appendChild(makeToolButton(tool, () => {
                     const launcher = window.homescreenNativeTools;
                     if (!launcher || typeof launcher[tool.open] !== 'function') {
-                        notify('La herramienta todavía no está disponible.');
+                        window.setTimeout(() => {
+                            const retryLauncher = window.homescreenNativeTools;
+                            if (!retryLauncher || typeof retryLauncher[tool.open] !== 'function') {
+                                notify('La herramienta todavía no está disponible.');
+                                return;
+                            }
+                            Promise.resolve(retryLauncher[tool.open]()).catch(error => {
+                                notify(error?.message || 'No se pudo abrir la herramienta.');
+                            });
+                            closeMenu();
+                        }, 120);
+                        closeMenu();
                         return;
                     }
-                    launcher[tool.open]();
+                    Promise.resolve(launcher[tool.open]()).catch(error => {
+                        notify(error?.message || 'No se pudo abrir la herramienta.');
+                    });
                     closeMenu();
                 }));
             });

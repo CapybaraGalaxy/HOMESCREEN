@@ -71,7 +71,7 @@
         <div><strong>VERSIÓN LOCAL</strong> <span>· Ir a web</span></div>
     </a>
 
-    <div class="version-tag" id="versionTag" role="button" tabindex="0" aria-label="Versión actual. Pulsa para ver el registro de cambios o mantén pulsado para abrir las carpetas ocultas">1.8.1 TEST</div>
+    <div class="version-tag" id="versionTag" role="button" tabindex="0" aria-label="Versión actual. Pulsa para ver el registro de cambios o mantén pulsado para abrir las carpetas ocultas">1.8.1 PERFORMANCE BOOST TEST 1</div>
 
     <div class="ui-layer">
         <header class="header">
@@ -1374,6 +1374,7 @@ function appIconMarkup(app) {
             if (window.lucide) lucide.createIcons();
         }
 
+        let persistentSearchDOMBuilt = false;
         function buildPersistentSearchDOM() {
             const resultsArea = document.getElementById('resultsArea') || document.querySelector('.results-area');
             if (!resultsArea) return;
@@ -1381,6 +1382,7 @@ function appIconMarkup(app) {
             let searchOrder = 0;
             getVisibleApps(getAllAppEntries()).forEach(app => createSearchItemElement(resultsArea, app, searchOrder++));
             hiddenApps.forEach(app => createSearchItemElement(resultsArea, app, searchOrder++));
+            persistentSearchDOMBuilt = true;
             if (window.lucide) lucide.createIcons();
         }
 
@@ -1762,7 +1764,6 @@ function appIconMarkup(app) {
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            buildPersistentSearchDOM();
             initSearchEngineDropdown();
             initWelcomeAnimationDropdown();
             initFolderAnimationDropdown();
@@ -3271,6 +3272,7 @@ function appIconMarkup(app) {
                 body.classList.add('search-open');
                 history.pushState({ searchOpen: true }, "");
                 setTimeout(() => searchInput.focus(), 200);
+                if (!persistentSearchDOMBuilt) buildPersistentSearchDOM();
                 if(typeof filterSearchPersistent === 'function') filterSearchPersistent("");
             } else {
                 clearGlobalShortcutBuffer();
@@ -3497,9 +3499,19 @@ function appIconMarkup(app) {
 
         /* --- FONDO ANIMADO DE PARTÍCULAS --- */
         let particles = [], animationId, canvas = document.getElementById('bgCanvas'), ctx = canvas.getContext('2d');
+        let particlesInitialized = false;
         function initParticles() {
-            window.addEventListener('resize', () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; createParticles(); });
-            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+            if (!particlesInitialized) {
+                particlesInitialized = true;
+                window.addEventListener('resize', () => {
+                    canvas.width = window.innerWidth;
+                    canvas.height = window.innerHeight;
+                    createParticles();
+                }, { passive: true });
+            }
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            if (animationId) cancelAnimationFrame(animationId);
             createParticles(); animate();
         }
         class Particle {
@@ -3507,7 +3519,12 @@ function appIconMarkup(app) {
             update() { this.x += this.speedX; this.y += this.speedY; if (this.x > canvas.width) this.x = 0; if (this.y > canvas.height) this.y = 0; }
             draw() { ctx.fillStyle = 'rgba(255, 255, 255, 0.4)'; ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fill(); }
         }
-        function createParticles() { particles = []; for (let i = 0; i < 80; i++) particles.push(new Particle()); }
+        function createParticles() {
+            particles = [];
+            const cores = navigator.hardwareConcurrency || 4;
+            const count = window.innerWidth < 600 ? 18 : cores <= 4 ? 28 : 36;
+            for (let i = 0; i < count; i++) particles.push(new Particle());
+        }
         function animate() {
             if(!body.classList.contains('bg-active')) return;
             ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -3517,7 +3534,7 @@ function appIconMarkup(app) {
         }
         function connect() {
             for (let a = 0; a < particles.length; a++) {
-                for (let b = a; b < particles.length; b++) {
+                for (let b = a + 1; b < particles.length; b++) {
                     let dist = Math.sqrt((particles[a].x - particles[b].x)**2 + (particles[a].y - particles[b].y)**2);
                     if (dist < 150) {
                         ctx.strokeStyle = `rgba(255,255,255,${(1 - dist/150) * 0.1})`;
@@ -4034,6 +4051,14 @@ function appIconMarkup(app) {
             bindIconFields('custom');
             document.getElementById('appsFilterInput')?.addEventListener('input', renderAppsSettings);
             initAppDropdown('appsStatusFilter', renderAppsSettings);
+        }
+
+        let settingsDeferredInitialized = false;
+        function ensureSettingsInitialized() {
+            if (settingsDeferredInitialized) return;
+            settingsDeferredInitialized = true;
+            renderAppsSettings();
+            setupCustomAppForm();
             if (!getCustomDropdownValue('appsStatusFilter')) setCustomDropdownValue('appsStatusFilter', 'all');
 
             document.getElementById('addCustomAppBtn')?.addEventListener('click', () => {
@@ -4074,8 +4099,6 @@ function appIconMarkup(app) {
             updateWelcomeMessage();
             if(window.hasHubError) return;
             renderMainGrid();
-            renderAppsSettings();
-            setupCustomAppForm();
             
             // Configurar Nombre de Usuario desde Ajustes
             const usernameInput = document.getElementById('usernameInput');
@@ -4313,6 +4336,7 @@ function appIconMarkup(app) {
                     const willOpen = !setPanel.classList.contains('active');
                     if (willOpen) {
                         clearGlobalShortcutBuffer();
+                        ensureSettingsInitialized();
                         setPanel.classList.add('active');
                         overlay.classList.add('active');
                         history.pushState({ panel: 'settings' }, "");
@@ -4428,6 +4452,7 @@ function appIconMarkup(app) {
                 const config = getSettingsConfig();
                 if (!window.HomescreenCustomTools) throw new Error('El gestor de herramientas no está disponible.');
                 config._homescreenCustomTools = await window.HomescreenCustomTools.exportBackup();
+                if (window.HomescreenWorkspace) config._homescreenWorkspace = await window.HomescreenWorkspace.exportBackup();
                 return config;
             }
 
@@ -4496,6 +4521,11 @@ function appIconMarkup(app) {
                         if (!window.HomescreenCustomTools) throw new Error('El gestor de herramientas no está disponible.');
                         window.HomescreenCustomTools.validateBackup(source._homescreenCustomTools);
                         await window.HomescreenCustomTools.importBackup(source._homescreenCustomTools);
+                    }
+                    if (Object.prototype.hasOwnProperty.call(source, '_homescreenWorkspace')) {
+                        if (!window.HomescreenWorkspace) throw new Error('El Workspace no está disponible.');
+                        window.HomescreenWorkspace.validateBackup(source._homescreenWorkspace);
+                        await window.HomescreenWorkspace.importBackup(source._homescreenWorkspace);
                     }
                     Object.entries(config).forEach(([key, value]) => localStorage.setItem(key, value));
                     markSetupComplete('import');
@@ -5162,6 +5192,7 @@ function appIconMarkup(app) {
     </script>
     <script src="update-manager.js"></script>
     <script src="notifications.js"></script>
+    <script src="js/workspace-storage.js"></script>
     <script src="js/window-manager.js"></script>
     <script src="js/custom-tools.js"></script>
     <script src="js/tools.js"></script>
