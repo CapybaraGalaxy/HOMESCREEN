@@ -1,0 +1,1758 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Homescreen — Bandeja de Entrada Rápida</title>
+    <meta name="og:type" content="website">
+    <meta name="og:title" content="Homescreen - Homescreen NEO">
+    <meta name="og:description" content="Guarda, organiza y consulta ideas, enlaces, imágenes y archivos al instante.">
+    <meta name="og:image" content="https://github.com/CapybaraGalaxy/HOMESCREEN/blob/main/Media/og.png?raw=true">
+    <meta name="og:url" content="https://capybaragalaxy.github.io/HOMESCREEN/Apps/paste.html">
+    <meta name="og:locale" content="es_ES">
+    <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Homescreen%22%2C%22short_name%22%3A%22Homescreen%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230B0B0E%22%2C%22theme_color%22%3A%22%230B0B0E%22%7D">
+    <meta name="theme-color" content="#0B0B0E">
+    
+    <!-- Tipografías Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        canvas: '#0B0B0E',
+                        surface: '#131318',
+                        surfaceHover: '#1A1A22',
+                        elevated: '#1E1E28',
+                        accent: {
+                            DEFAULT: '#8B5CF6',
+                            light: '#A78BFA',
+                            glow: 'rgba(139, 92, 246, 0.25)'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estilos personalizados y utilidades avanzadas */
+        :root {
+            color-scheme: dark;
+        }
+
+        body {
+            background-color: #0B0B0E;
+            color: #F4F4F6;
+            font-family: 'Inter', system-ui, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* Scrollbars minimalistas estilo Linear */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        /* Masonry Grid real mediante CSS Columns */
+        .masonry-grid {
+            column-count: 1;
+            column-gap: 1rem;
+        }
+        @media (min-width: 640px) {
+            .masonry-grid { column-count: 2; }
+        }
+        @media (min-width: 1024px) {
+            .masonry-grid { column-count: 3; }
+        }
+        @media (min-width: 1440px) {
+            .masonry-grid { column-count: 4; }
+        }
+
+        .masonry-item {
+            break-inside: avoid;
+            margin-bottom: 1rem;
+            display: inline-block;
+            width: 100%;
+        }
+
+        /* Animaciones sutiles */
+        @keyframes cardAppear {
+            from { opacity: 0; transform: translateY(8px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-card {
+            animation: cardAppear 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes pulseBorder {
+            0%, 100% { border-color: rgba(139, 92, 246, 0.5); }
+            50% { border-color: rgba(167, 139, 250, 1); }
+        }
+        .drop-active {
+            animation: pulseBorder 1.5s infinite;
+        }
+
+        /* Permitir selección de texto dentro de editores y tarjetas */
+        .selectable {
+            user-select: text;
+        }
+
+        /* Efecto cristal */
+        .glass {
+            background: rgba(19, 19, 24, 0.78);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col md:flex-row overflow-hidden selection:bg-violet-500/30 selection:text-violet-200">
+
+    <!-- ===================================================================== -->
+    <!-- BARRA LATERAL (ESCRITORIO)                                            -->
+    <!-- ===================================================================== -->
+    <aside id="sidebar" class="hidden md:flex flex-col w-64 bg-surface border-r border-white/[0.07] flex-shrink-0 z-20">
+        <!-- Marca / Logo -->
+        <div class="h-16 px-5 flex items-center justify-between border-b border-white/[0.06]">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-violet-500/20">
+                    <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+                    </svg>
+                </div>
+                <div class="flex flex-col">
+                    <span class="font-semibold text-sm tracking-tight text-white leading-none">Homescreen</span>
+                    <span class="text-[10px] font-mono text-zinc-500 mt-1">NEO WORKSPACE</span>
+                </div>
+            </div>
+            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/[0.05] text-zinc-400 border border-white/[0.06]">v2.0</span>
+        </div>
+
+        <!-- Navegación Principal -->
+        <div class="p-3 space-y-1">
+            <button data-nav="inbox" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition-all bg-white/[0.08] text-white">
+                <div class="flex items-center gap-2.5">
+                    <svg class="w-4 h-4 text-violet-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+                    <span>Inbox</span>
+                </div>
+                <span id="badge-inbox" class="text-xs font-mono text-zinc-400 bg-white/[0.05] px-2 py-0.5 rounded-full">0</span>
+            </button>
+
+            <button data-nav="pinned" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04] transition-all">
+                <div class="flex items-center gap-2.5">
+                    <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    <span>Fijados</span>
+                </div>
+                <span id="badge-pinned" class="text-xs font-mono text-zinc-500">0</span>
+            </button>
+
+            <button data-nav="all" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04] transition-all">
+                <div class="flex items-center gap-2.5">
+                    <svg class="w-4 h-4 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+                    <span>Todo el archivo</span>
+                </div>
+                <span id="badge-all" class="text-xs font-mono text-zinc-500">0</span>
+            </button>
+        </div>
+
+        <!-- Sección de Proyectos / Espacios -->
+        <div class="px-4 pt-3 pb-1.5 flex items-center justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Proyectos</span>
+            <button id="btn-open-new-project" title="Crear nuevo proyecto" class="p-1 rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.08] transition-colors">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+        </div>
+
+        <div id="projects-sidebar-list" class="flex-1 overflow-y-auto px-3 space-y-1">
+            <!-- Proyectos renderizados dinámicamente -->
+        </div>
+
+        <!-- Footer Sidebar: Atajos y Respaldo -->
+        <div class="p-3 border-t border-white/[0.06] space-y-1">
+            <button id="btn-open-settings" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm text-zinc-400 hover:text-white hover:bg-white/[0.05] transition-all">
+                <div class="flex items-center gap-2.5">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <span>Respaldo y Datos</span>
+                </div>
+            </button>
+            <div class="px-3 py-1.5 flex items-center justify-between text-[11px] text-zinc-500">
+                <span>Pegar rápido</span>
+                <kbd class="font-mono bg-white/[0.06] px-1.5 py-0.5 rounded border border-white/[0.08] text-zinc-400">Ctrl + V</kbd>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ===================================================================== -->
+    <!-- ÁREA PRINCIPAL                                                        -->
+    <!-- ===================================================================== -->
+    <main id="main-area" class="flex-1 flex flex-col h-full overflow-hidden relative bg-canvas">
+        
+        <!-- Header Superior con Búsqueda Global -->
+        <header class="h-16 px-4 md:px-8 border-b border-white/[0.06] flex items-center justify-between gap-4 flex-shrink-0 glass z-10">
+            <div class="flex items-center gap-3 min-w-0">
+                <!-- Botón selector de proyectos en móvil -->
+                <button id="btn-mobile-projects" class="md:hidden p-2 -ml-2 rounded-xl text-zinc-400 hover:text-white hover:bg-white/[0.06]">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                </button>
+                <div id="view-header-dot" class="w-2.5 h-2.5 rounded-full bg-violet-500 flex-shrink-0"></div>
+                <h1 id="view-title" class="text-lg md:text-xl font-semibold tracking-tight text-white truncate">Inbox</h1>
+                <button id="btn-edit-current-project" class="hidden p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.06]" title="Editar proyecto">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                </button>
+            </div>
+
+            <!-- Barra de Búsqueda estilo Raycast -->
+            <div class="flex items-center gap-2 flex-1 max-w-md justify-end">
+                <div class="relative w-full max-w-xs">
+                    <svg class="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    <input type="text" id="global-search" placeholder="Buscar notas, enlaces, archivos..." autocomplete="off"
+                        class="w-full bg-surface border border-white/[0.08] focus:border-violet-500/60 focus:ring-2 focus:ring-violet-500/20 rounded-xl pl-9 pr-14 py-1.5 text-sm text-white placeholder-zinc-500 outline-none transition-all">
+                    <kbd id="search-shortcut-hint" class="hidden sm:inline-block absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-zinc-500 bg-white/[0.05] px-1.5 py-0.5 rounded border border-white/[0.07]">⌘K</kbd>
+                    <button id="btn-clear-search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                </div>
+
+                <button id="btn-mobile-settings" class="md:hidden p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-white/[0.06]" title="Ajustes">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Contenedor con Scroll Principal -->
+        <div id="scroll-container" class="flex-1 overflow-y-auto px-4 md:px-8 pt-5 pb-24 md:pb-12">
+            
+            <!-- BARRA DE CAPTURA RÁPIDA (Quick Capture Bar) -->
+            <div class="max-w-3xl mx-auto mb-6">
+                <div id="quick-capture-box" class="bg-surface border border-white/[0.09] focus-within:border-violet-500/60 focus-within:shadow-[0_0_25px_rgba(139,92,246,0.12)] rounded-2xl p-2.5 transition-all">
+                    <div class="flex items-start gap-2">
+                        <textarea id="quick-input" rows="1" placeholder="Escribe una nota, pega un enlace o código, o suelta archivos aquí..." 
+                            class="w-full bg-transparent text-sm text-white placeholder-zinc-500 resize-none outline-none py-1.5 px-2 max-h-40 leading-relaxed selectable"></textarea>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 mt-1 border-t border-white/[0.05]">
+                        <div class="flex items-center gap-1">
+                            <button id="btn-trigger-file" type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors" title="Subir archivo o imagen">
+                                <svg class="w-4 h-4 text-violet-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                                <span>Adjuntar</span>
+                            </button>
+                            <button id="btn-paste-clipboard" type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors" title="Pegar desde el portapapeles">
+                                <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+                                <span>Pegar</span>
+                            </button>
+                            <input type="file" id="hidden-file-input" multiple class="hidden">
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="hidden sm:inline text-[11px] text-zinc-500">Enter para guardar</span>
+                            <button id="btn-save-quick" type="button" class="px-3.5 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 active:scale-95 text-white text-xs font-medium shadow-md shadow-violet-600/20 transition-all flex items-center gap-1.5">
+                                <span>Guardar</span>
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BARRA DE FILTROS INSTANTÁNEOS POR TIPO -->
+            <div class="flex items-center justify-between gap-3 mb-5 overflow-x-auto pb-1 no-scrollbar">
+                <div id="type-filters" class="flex items-center gap-1.5">
+                    <button data-filter="all" class="filter-chip active px-3 py-1.5 rounded-xl text-xs font-medium bg-white/[0.1] text-white border border-white/[0.1] transition-all flex items-center gap-1.5 whitespace-nowrap">
+                        <span>Todos</span>
+                        <span id="count-all" class="font-mono text-[11px] text-zinc-300">0</span>
+                    </button>
+                    <button data-filter="text" class="filter-chip px-3 py-1.5 rounded-xl text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/[0.05] border border-transparent transition-all flex items-center gap-1.5 whitespace-nowrap">
+                        <span class="w-1.5 h-1.5 rounded-full bg-violet-400"></span>
+                        <span>Notas</span>
+                        <span id="count-text" class="font-mono text-[11px] text-zinc-500">0</span>
+                    </button>
+                    <button data-filter="url" class="filter-chip px-3 py-1.5 rounded-xl text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/[0.05] border border-transparent transition-all flex items-center gap-1.5 whitespace-nowrap">
+                        <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+                        <span>Enlaces</span>
+                        <span id="count-url" class="font-mono text-[11px] text-zinc-500">0</span>
+                    </button>
+                    <button data-filter="image" class="filter-chip px-3 py-1.5 rounded-xl text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/[0.05] border border-transparent transition-all flex items-center gap-1.5 whitespace-nowrap">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                        <span>Imágenes</span>
+                        <span id="count-image" class="font-mono text-[11px] text-zinc-500">0</span>
+                    </button>
+                    <button data-filter="file" class="filter-chip px-3 py-1.5 rounded-xl text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/[0.05] border border-transparent transition-all flex items-center gap-1.5 whitespace-nowrap">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                        <span>Archivos</span>
+                        <span id="count-file" class="font-mono text-[11px] text-zinc-500">0</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- SECCIÓN FIJADOS (Si existen en esta vista) -->
+            <div id="pinned-section" class="hidden mb-8">
+                <div class="flex items-center gap-2 mb-3 text-xs font-semibold uppercase tracking-wider text-amber-400/90">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    <span>Destacados</span>
+                </div>
+                <div id="pinned-grid" class="masonry-grid"></div>
+                <div class="border-b border-white/[0.06] mt-4"></div>
+            </div>
+
+            <!-- GRID PRINCIPAL MASONRY -->
+            <div id="items-grid" class="masonry-grid"></div>
+
+            <!-- ESTADO VACÍO -->
+            <div id="empty-state" class="hidden flex-col items-center justify-center py-20 text-center max-w-sm mx-auto">
+                <div class="w-14 h-14 rounded-2xl bg-surface border border-white/[0.07] flex items-center justify-center mb-4 text-zinc-500">
+                    <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+                </div>
+                <h3 class="text-base font-medium text-zinc-200 mb-1">Bandeja despejada</h3>
+                <p class="text-xs text-zinc-500 leading-relaxed">Escribe arriba, arrastra cualquier archivo aquí o pulsa <kbd class="font-mono bg-white/[0.06] px-1.5 py-0.5 rounded text-zinc-300">Ctrl+V</kbd> en cualquier momento para capturar ideas.</p>
+            </div>
+        </div>
+
+        <!-- OVERLAY DE DRAG & DROP GLOBAL -->
+        <div id="drop-overlay" class="hidden absolute inset-3 rounded-2xl bg-canvas/90 backdrop-blur-md border-2 border-dashed border-violet-500 drop-active z-50 flex flex-col items-center justify-center pointer-events-none">
+            <div class="w-16 h-16 rounded-2xl bg-violet-500/20 flex items-center justify-center text-violet-400 mb-4">
+                <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </div>
+            <p class="text-lg font-semibold text-white">Suelta para guardar al instante</p>
+            <p class="text-xs text-zinc-400 mt-1">Se guardará en <span id="drop-target-label" class="text-violet-400 font-medium">Inbox</span></p>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- PANEL LATERAL DE DETALLE Y EDICIÓN                                    -->
+    <!-- ===================================================================== -->
+    <aside id="detail-panel" class="hidden fixed md:static inset-0 md:inset-auto w-full md:w-[380px] bg-surface border-l border-white/[0.08] flex-col z-40 flex-shrink-0">
+        <!-- Cabecera Detalle -->
+        <div class="h-16 px-5 border-b border-white/[0.06] flex items-center justify-between flex-shrink-0">
+            <div class="flex items-center gap-2">
+                <span id="detail-type-badge" class="text-xs font-mono px-2 py-0.5 rounded-md bg-white/[0.06] text-zinc-300 uppercase">NOTA</span>
+                <span id="detail-date" class="text-xs text-zinc-500">Hoy</span>
+            </div>
+            <div class="flex items-center gap-1">
+                <button id="btn-detail-pin" title="Fijar / Destacar" class="p-2 rounded-xl text-zinc-400 hover:text-amber-400 hover:bg-white/[0.06] transition-colors">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                </button>
+                <button id="btn-close-detail" title="Cerrar (Esc)" class="p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Cuerpo Editable del Detalle -->
+        <div id="detail-body" class="flex-1 overflow-y-auto p-5 space-y-5">
+            <!-- Renderizado dinámicamente -->
+        </div>
+
+        <!-- Selector rápido de Proyecto y Acciones -->
+        <div class="p-4 border-t border-white/[0.06] bg-canvas/40 space-y-3 flex-shrink-0">
+            <div class="flex items-center justify-between gap-2">
+                <label for="detail-project-select" class="text-xs text-zinc-400">Ubicación:</label>
+                <select id="detail-project-select" class="bg-elevated border border-white/[0.09] rounded-xl px-3 py-1.5 text-xs text-white outline-none focus:border-violet-500 max-w-[200px]">
+                    <option value="inbox">Inbox</option>
+                </select>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+                <button id="btn-detail-copy" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.11] text-xs font-medium text-white transition-colors">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                    <span>Copiar</span>
+                </button>
+                <button id="btn-detail-download" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.11] text-xs font-medium text-white transition-colors">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Descargar</span>
+                </button>
+                <button id="btn-detail-delete" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-xs font-medium text-red-400 transition-colors">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    <span>Eliminar</span>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ===================================================================== -->
+    <!-- BARRA DE NAVEGACIÓN INFERIOR (MÓVIL)                                  -->
+    <!-- ===================================================================== -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 h-16 glass border-t border-white/[0.08] flex items-center justify-around px-2 z-30">
+        <button data-nav="inbox" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 text-violet-400 py-1 px-3">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+            <span class="text-[10px] font-medium">Inbox</span>
+        </button>
+        <button data-nav="pinned" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 text-zinc-400 py-1 px-3">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <span class="text-[10px] font-medium">Fijados</span>
+        </button>
+        <button id="btn-mobile-fab" class="w-11 h-11 -mt-4 rounded-2xl bg-violet-600 text-white shadow-lg shadow-violet-600/30 flex items-center justify-center active:scale-95 transition-transform">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <button data-nav="all" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 text-zinc-400 py-1 px-3">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+            <span class="text-[10px] font-medium">Todo</span>
+        </button>
+        <button id="btn-mobile-drawer-open" class="flex flex-col items-center justify-center gap-1 text-zinc-400 py-1 px-3">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            <span class="text-[10px] font-medium">Proyectos</span>
+        </button>
+    </nav>
+
+    <!-- ===================================================================== -->
+    <!-- MODALES Y LIGHTBOX                                                    -->
+    <!-- ===================================================================== -->
+    <div id="modal-backdrop" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-end md:items-center justify-center p-0 md:p-4">
+        
+        <!-- Modal Crear / Editar Proyecto -->
+        <div id="modal-project" class="hidden w-full md:max-w-md bg-surface border-t md:border border-white/[0.1] rounded-t-3xl md:rounded-2xl p-6 shadow-2xl">
+            <h3 id="modal-project-heading" class="text-base font-semibold text-white mb-4">Nuevo Proyecto</h3>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs text-zinc-400 mb-1.5">Nombre del espacio</label>
+                    <input type="text" id="project-name-input" placeholder="Ej. Diseño Web, Inspiración, Lecturas..." autocomplete="off"
+                        class="w-full bg-elevated border border-white/[0.1] focus:border-violet-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs text-zinc-400 mb-2">Color identificador</label>
+                    <div id="project-color-picker" class="flex items-center gap-2.5">
+                        <button type="button" data-color="#8B5CF6" class="color-swatch w-7 h-7 rounded-full bg-[#8B5CF6] ring-2 ring-offset-2 ring-offset-surface ring-white"></button>
+                        <button type="button" data-color="#3B82F6" class="color-swatch w-7 h-7 rounded-full bg-[#3B82F6] opacity-70 hover:opacity-100"></button>
+                        <button type="button" data-color="#10B981" class="color-swatch w-7 h-7 rounded-full bg-[#10B981] opacity-70 hover:opacity-100"></button>
+                        <button type="button" data-color="#F59E0B" class="color-swatch w-7 h-7 rounded-full bg-[#F59E0B] opacity-70 hover:opacity-100"></button>
+                        <button type="button" data-color="#EC4899" class="color-swatch w-7 h-7 rounded-full bg-[#EC4899] opacity-70 hover:opacity-100"></button>
+                        <button type="button" data-color="#06B6D4" class="color-swatch w-7 h-7 rounded-full bg-[#06B6D4] opacity-70 hover:opacity-100"></button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between mt-6 pt-4 border-t border-white/[0.06]">
+                <button type="button" id="btn-delete-project" class="hidden text-xs font-medium text-red-400 hover:text-red-300 px-2 py-1.5">
+                    Eliminar proyecto
+                </button>
+                <div class="flex items-center gap-2 ml-auto">
+                    <button type="button" class="btn-close-modal px-4 py-2 rounded-xl text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/[0.06]">Cancelar</button>
+                    <button type="button" id="btn-confirm-project" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-medium text-white">Guardar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Ajustes y Respaldo -->
+        <div id="modal-settings" class="hidden w-full md:max-w-md bg-surface border-t md:border border-white/[0.1] rounded-t-3xl md:rounded-2xl p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-semibold text-white">Respaldo y Almacenamiento</h3>
+                <button class="btn-close-modal p-1.5 rounded-lg text-zinc-400 hover:text-white">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            
+            <p class="text-xs text-zinc-400 leading-relaxed mb-5">
+                Todos tus datos, notas, imágenes y archivos se almacenan localmente en tu navegador mediante IndexedDB con velocidad instantánea y privacidad total.
+            </p>
+
+            <div class="space-y-2.5">
+                <button id="btn-export-json" class="w-full flex items-center justify-between p-3.5 rounded-xl bg-elevated hover:bg-white/[0.08] border border-white/[0.07] transition-all">
+                    <div class="flex items-center gap-3 text-left">
+                        <div class="w-9 h-9 rounded-lg bg-violet-500/15 text-violet-400 flex items-center justify-center">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        </div>
+                        <div>
+                            <div class="text-sm font-medium text-white">Exportar copia de seguridad</div>
+                            <div class="text-[11px] text-zinc-500">Descarga un archivo .JSON con todos tus elementos</div>
+                        </div>
+                    </div>
+                </button>
+
+                <button id="btn-import-json" class="w-full flex items-center justify-between p-3.5 rounded-xl bg-elevated hover:bg-white/[0.08] border border-white/[0.07] transition-all">
+                    <div class="flex items-center gap-3 text-left">
+                        <div class="w-9 h-9 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                        </div>
+                        <div>
+                            <div class="text-sm font-medium text-white">Restaurar desde respaldo</div>
+                            <div class="text-[11px] text-zinc-500">Importa proyectos y archivos desde un .JSON</div>
+                        </div>
+                    </div>
+                </button>
+                <input type="file" id="import-json-input" accept=".json" class="hidden">
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-white/[0.06] flex justify-end">
+                <button class="btn-close-modal px-4 py-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.12] text-xs font-medium text-white">Listo</button>
+            </div>
+        </div>
+
+        <!-- Bottom-Sheet Proyectos en Móvil -->
+        <div id="modal-mobile-projects" class="hidden w-full bg-surface border-t border-white/[0.1] rounded-t-3xl p-6 shadow-2xl max-h-[80vh] flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-semibold text-white">Proyectos</h3>
+                <button id="btn-mobile-new-project" class="px-3 py-1.5 rounded-xl bg-violet-600 text-xs font-medium text-white flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    <span>Nuevo</span>
+                </button>
+            </div>
+            <div id="mobile-projects-list" class="overflow-y-auto space-y-1.5 pb-4"></div>
+        </div>
+    </div>
+
+    <!-- LIGHTBOX AMPLIADO PARA IMÁGENES -->
+    <div id="lightbox" class="hidden fixed inset-0 bg-black/95 backdrop-blur-md z-[60] flex flex-col items-center justify-center p-4">
+        <button id="btn-close-lightbox" class="absolute top-4 right-4 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+        <img id="lightbox-img" src="" alt="Vista ampliada" class="max-w-full max-h-[85vh] rounded-xl object-contain shadow-2xl">
+        <p id="lightbox-caption" class="text-xs font-mono text-zinc-400 mt-3"></p>
+    </div>
+
+    <!-- CONTENEDOR DE NOTIFICACIONES TOAST -->
+    <div id="toast-container" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[70] flex flex-col items-center gap-2 pointer-events-none"></div>
+
+    <!-- ===================================================================== -->
+    <!-- LÓGICA DE LA APLICACIÓN (MOTOR INDEXEDDB + UI REACTIVA)               -->
+    <!-- ===================================================================== -->
+    <script>
+        /**
+         * Homescreen NEO v2.0
+         * Arquitectura:
+         * - Capa de persistencia IndexedDB robusta usando 'inbox' como clave string válida.
+         * - Caché en memoria de ObjectURLs indexada por ID para evitar parpadeos y fugas de memoria.
+         * - Detección inteligente de contenido (URLs, código fuente, texto enriquecido, imágenes y archivos).
+         */
+
+        const DB_NAME = 'HomescreenDB';
+        const DB_VERSION = 2;
+        const INBOX_ID = 'inbox';
+
+        class StorageEngine {
+            constructor() {
+                this.db = null;
+            }
+
+            async init() {
+                return new Promise((resolve, reject) => {
+                    const req = indexedDB.open(DB_NAME, DB_VERSION);
+                    req.onerror = () => reject(req.error);
+                    req.onsuccess = () => {
+                        this.db = req.result;
+                        resolve();
+                    };
+                    req.onupgradeneeded = (e) => {
+                        const db = e.target.result;
+                        if (!db.objectStoreNames.contains('projects')) {
+                            db.createObjectStore('projects', { keyPath: 'id' });
+                        }
+                        if (!db.objectStoreNames.contains('items')) {
+                            const store = db.createObjectStore('items', { keyPath: 'id' });
+                            store.createIndex('projectId', 'projectId', { unique: false });
+                            store.createIndex('createdAt', 'createdAt', { unique: false });
+                        }
+                    };
+                });
+            }
+
+            async getAllProjects() {
+                return this._tx('projects', 'readonly', store => store.getAll());
+            }
+
+            async saveProject(project) {
+                return this._tx('projects', 'readwrite', store => store.put(project));
+            }
+
+            async deleteProject(id) {
+                return this._tx('projects', 'readwrite', store => store.delete(id));
+            }
+
+            async getAllItems() {
+                const items = await this._tx('items', 'readonly', store => store.getAll());
+                // Normalizar elementos antiguos que tuvieran projectId === null
+                return items.map(item => ({
+                    ...item,
+                    projectId: item.projectId || INBOX_ID
+                })).sort((a, b) => b.createdAt - a.createdAt);
+            }
+
+            async saveItem(item) {
+                const normalized = {
+                    ...item,
+                    projectId: item.projectId || INBOX_ID
+                };
+                return this._tx('items', 'readwrite', store => store.put(normalized));
+            }
+
+            async deleteItem(id) {
+                return this._tx('items', 'readwrite', store => store.delete(id));
+            }
+
+            _tx(storeName, mode, operation) {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction(storeName, mode);
+                    const store = tx.objectStore(storeName);
+                    const req = operation(store);
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => reject(req.error);
+                });
+            }
+        }
+
+        const storage = new StorageEngine();
+
+        // Estado global centralizado
+        const state = {
+            nav: 'inbox', // 'inbox' | 'pinned' | 'all' | 'project'
+            activeProjectId: INBOX_ID,
+            filterType: 'all', // 'all' | 'text' | 'url' | 'image' | 'file'
+            searchQuery: '',
+            projects: [],
+            items: [],
+            selectedItemId: null,
+            editingProjectId: null,
+            selectedProjectColor: '#8B5CF6',
+            urlCache: new Map() // itemId -> objectURL (sin revocaciones prematuras)
+        };
+
+        // Utilidades
+        const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now() + '-' + Math.random().toString(36).slice(2));
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function formatBytes(bytes = 0) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        }
+
+        function formatRelativeTime(ts) {
+            const diff = Math.floor((Date.now() - ts) / 1000);
+            if (diff < 60) return 'Ahora mismo';
+            if (diff < 3600) return `Hace ${Math.floor(diff / 60)} min`;
+            if (diff < 86400) return `Hace ${Math.floor(diff / 3600)} h`;
+            return new Date(ts).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+        }
+
+        function isUrl(text) {
+            const trimmed = text.trim();
+            if (trimmed.includes('\n') || trimmed.includes(' ')) return false;
+            try {
+                const u = new URL(trimmed);
+                return u.protocol === 'http:' || u.protocol === 'https:';
+            } catch {
+                return false;
+            }
+        }
+
+        function looksLikeCode(text) {
+            const codePatterns = [
+                /^(import|export|const|let|var|function|class|def|public|private|#include|SELECT|CREATE)\b/m,
+                /[{};]\s*$/m,
+                /=>/,
+                /<\/?[a-z][\s\S]*>/i
+            ];
+            return text.includes('\n') && codePatterns.some(rx => rx.test(text));
+        }
+
+        function getObjectUrl(item) {
+            if (!item.blob) return '';
+            if (!state.urlCache.has(item.id)) {
+                state.urlCache.set(item.id, URL.createObjectURL(item.blob));
+            }
+            return state.urlCache.get(item.id);
+        }
+
+        function revokeObjectUrl(itemId) {
+            if (state.urlCache.has(itemId)) {
+                URL.revokeObjectURL(state.urlCache.get(itemId));
+                state.urlCache.delete(itemId);
+            }
+        }
+
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const accent = type === 'error' ? 'border-red-500/40 text-red-200' : 'border-white/15 text-white';
+            toast.className = `px-4 py-2.5 rounded-xl bg-elevated/95 backdrop-blur-md border ${accent} shadow-2xl text-xs font-medium flex items-center gap-2 animate-card`;
+            toast.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${type === 'error' ? 'bg-red-400' : 'bg-violet-400'}"></span><span>${escapeHtml(msg)}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(6px)';
+                toast.style.transition = 'all 0.2s ease';
+                setTimeout(() => toast.remove(), 220);
+            }, 2600);
+        }
+
+        // =====================================================================
+        // INICIALIZACIÓN Y DATOS DE BIENVENIDA
+        // =====================================================================
+        async function bootstrap() {
+            try {
+                await storage.init();
+                state.projects = await storage.getAllProjects();
+                state.items = await storage.getAllItems();
+
+                // Crear 3 elementos de bienvenida la primera vez
+                if (!localStorage.getItem('homescreen_initialized') && state.items.length === 0) {
+                    const welcomeItems = [
+                        {
+                            id: uid(),
+                            projectId: INBOX_ID,
+                            type: 'text',
+                            content: 'Bienvenido a Homescreen NEO ✨\n\nTu espacio ultrarrápido para capturar notas, enlaces, fragmentos de código, imágenes y archivos.\n\n• Pulsa Ctrl+V en cualquier parte para pegar al instante.\n• Arrastra archivos directamente sobre la ventana.\n• Usa ⌘K / Ctrl+K para buscar en todo tu archivo.',
+                            note: 'Nota de bienvenida — puedes editarla o eliminarla cuando quieras.',
+                            pinned: true,
+                            metadata: {},
+                            createdAt: Date.now()
+                        },
+                        {
+                            id: uid(),
+                            projectId: INBOX_ID,
+                            type: 'url',
+                            content: 'https://linear.app',
+                            note: 'Inspiración de diseño de interfaz oscura y flujos de teclado.',
+                            pinned: false,
+                            metadata: { domain: 'linear.app', title: 'Linear — Plan and build products' },
+                            createdAt: Date.now() - 1000
+                        },
+                        {
+                            id: uid(),
+                            projectId: INBOX_ID,
+                            type: 'text',
+                            content: `// Atajo rápido de productividad\nconst capturarIdea = async (contenido) => {\n  await homescreen.save({ contenido, timestamp: Date.now() });\n  return 'Guardado al instante ⚡';\n};`,
+                            note: 'Detección automática de bloques de código.',
+                            pinned: false,
+                            metadata: { isCode: true },
+                            createdAt: Date.now() - 2000
+                        }
+                    ];
+                    for (const item of welcomeItems) {
+                        await storage.saveItem(item);
+                    }
+                    localStorage.setItem('homescreen_initialized', 'true');
+                    state.items = await storage.getAllItems();
+                }
+
+                bindEvents();
+                renderAll();
+            } catch (err) {
+                console.error('Error inicializando Homescreen:', err);
+                showToast('Error al abrir la base de datos local', 'error');
+            }
+        }
+
+        // =====================================================================
+        // RENDERIZADO DE INTERFAZ
+        // =====================================================================
+        function renderAll() {
+            renderSidebar();
+            renderHeader();
+            renderGrid();
+            updateCounters();
+        }
+
+        function updateCounters() {
+            const inboxCount = state.items.filter(i => i.projectId === INBOX_ID).length;
+            const pinnedCount = state.items.filter(i => i.pinned).length;
+            document.getElementById('badge-inbox').textContent = inboxCount;
+            document.getElementById('badge-pinned').textContent = pinnedCount;
+            document.getElementById('badge-all').textContent = state.items.length;
+
+            // Contadores de los chips de filtro dentro del contexto actual
+            const contextItems = getContextItems();
+            document.getElementById('count-all').textContent = contextItems.length;
+            document.getElementById('count-text').textContent = contextItems.filter(i => i.type === 'text').length;
+            document.getElementById('count-url').textContent = contextItems.filter(i => i.type === 'url').length;
+            document.getElementById('count-image').textContent = contextItems.filter(i => i.type === 'image').length;
+            document.getElementById('count-file').textContent = contextItems.filter(i => i.type === 'file').length;
+        }
+
+        function renderSidebar() {
+            // Navegación principal
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isMatch = btn.dataset.nav === state.nav;
+                btn.className = isMatch
+                    ? 'nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition-all bg-white/[0.08] text-white'
+                    : 'nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04] transition-all';
+            });
+
+            // Navegación móvil
+            document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+                const isMatch = btn.dataset.nav === state.nav;
+                btn.classList.toggle('text-violet-400', isMatch);
+                btn.classList.toggle('text-zinc-400', !isMatch);
+            });
+
+            // Lista de Proyectos
+            const container = document.getElementById('projects-sidebar-list');
+            container.innerHTML = '';
+
+            if (state.projects.length === 0) {
+                container.innerHTML = `<div class="px-3 py-3 text-xs text-zinc-600">Sin proyectos aún</div>`;
+                return;
+            }
+
+            state.projects.forEach(proj => {
+                const count = state.items.filter(i => i.projectId === proj.id).length;
+                const active = state.nav === 'project' && state.activeProjectId === proj.id;
+                const btn = document.createElement('button');
+                btn.className = active
+                    ? 'w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium bg-white/[0.08] text-white transition-all group'
+                    : 'w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04] transition-all group';
+
+                btn.innerHTML = `
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background-color: ${proj.color || '#8B5CF6'}"></span>
+                        <span class="truncate">${escapeHtml(proj.name)}</span>
+                    </div>
+                    <span class="text-xs font-mono text-zinc-500">${count}</span>
+                `;
+                btn.onclick = () => switchView('project', proj.id);
+                container.appendChild(btn);
+            });
+        }
+
+        function renderHeader() {
+            const titleEl = document.getElementById('view-title');
+            const dotEl = document.getElementById('view-header-dot');
+            const editBtn = document.getElementById('btn-edit-current-project');
+            const dropLabel = document.getElementById('drop-target-label');
+
+            editBtn.classList.add('hidden');
+
+            if (state.nav === 'inbox') {
+                titleEl.textContent = 'Inbox';
+                dotEl.style.backgroundColor = '#8B5CF6';
+                dropLabel.textContent = 'Inbox';
+            } else if (state.nav === 'pinned') {
+                titleEl.textContent = 'Elementos Fijados';
+                dotEl.style.backgroundColor = '#F59E0B';
+                dropLabel.textContent = 'Inbox (Fijados)';
+            } else if (state.nav === 'all') {
+                titleEl.textContent = 'Todo el Archivo';
+                dotEl.style.backgroundColor = '#A1A1AA';
+                dropLabel.textContent = 'Inbox';
+            } else if (state.nav === 'project') {
+                const proj = state.projects.find(p => p.id === state.activeProjectId);
+                if (proj) {
+                    titleEl.textContent = proj.name;
+                    dotEl.style.backgroundColor = proj.color || '#8B5CF6';
+                    dropLabel.textContent = proj.name;
+                    editBtn.classList.remove('hidden');
+                }
+            }
+        }
+
+        function getContextItems() {
+            let list = state.items;
+            if (state.nav === 'inbox') {
+                list = list.filter(i => i.projectId === INBOX_ID);
+            } else if (state.nav === 'pinned') {
+                list = list.filter(i => i.pinned);
+            } else if (state.nav === 'project') {
+                list = list.filter(i => i.projectId === state.activeProjectId);
+            }
+
+            // Búsqueda global si hay texto escrito
+            if (state.searchQuery.trim()) {
+                const q = state.searchQuery.toLowerCase();
+                // Si el usuario busca, buscamos en todo el archivo para máxima utilidad
+                list = state.items.filter(i => {
+                    const inContent = (i.content || '').toLowerCase().includes(q);
+                    const inNote = (i.note || '').toLowerCase().includes(q);
+                    const inName = (i.metadata?.name || '').toLowerCase().includes(q);
+                    const inDomain = (i.metadata?.domain || '').toLowerCase().includes(q);
+                    const inTitle = (i.metadata?.title || '').toLowerCase().includes(q);
+                    return inContent || inNote || inName || inDomain || inTitle;
+                });
+            }
+            return list;
+        }
+
+        function renderGrid() {
+            const contextItems = getContextItems();
+            const filtered = state.filterType === 'all'
+                ? contextItems
+                : contextItems.filter(i => i.type === state.filterType);
+
+            const pinnedItems = state.nav !== 'pinned' ? filtered.filter(i => i.pinned) : [];
+            const regularItems = state.nav !== 'pinned' ? filtered.filter(i => !i.pinned) : filtered;
+
+            const pinnedSection = document.getElementById('pinned-section');
+            const pinnedGrid = document.getElementById('pinned-grid');
+            const mainGrid = document.getElementById('items-grid');
+            const emptyState = document.getElementById('empty-state');
+
+            pinnedGrid.innerHTML = '';
+            mainGrid.innerHTML = '';
+
+            if (filtered.length === 0) {
+                pinnedSection.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('flex');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            emptyState.classList.remove('flex');
+
+            if (pinnedItems.length > 0) {
+                pinnedSection.classList.remove('hidden');
+                pinnedItems.forEach(item => pinnedGrid.appendChild(createCardElement(item)));
+            } else {
+                pinnedSection.classList.add('hidden');
+            }
+
+            regularItems.forEach(item => mainGrid.appendChild(createCardElement(item)));
+        }
+
+        function createCardElement(item) {
+            const card = document.createElement('article');
+            const isSelected = state.selectedItemId === item.id;
+            card.className = `masonry-item group relative bg-surface hover:bg-surfaceHover border ${isSelected ? 'border-violet-500 ring-2 ring-violet-500/20' : 'border-white/[0.08] hover:border-white/[0.18]'} rounded-2xl overflow-hidden cursor-pointer transition-all duration-200 animate-card`;
+            card.dataset.id = item.id;
+
+            // Botones rápidos flotantes en hover (Copiar & Fijar)
+            const quickActions = `
+                <div class="absolute top-2.5 right-2.5 z-10 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                    <button type="button" data-action="copy" title="Copiar al portapapeles" class="p-1.5 rounded-lg bg-canvas/85 backdrop-blur-md border border-white/10 text-zinc-300 hover:text-white hover:bg-violet-600 transition-colors">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                    </button>
+                    <button type="button" data-action="pin" title="${item.pinned ? 'Quitar destacado' : 'Fijar arriba'}" class="p-1.5 rounded-lg bg-canvas/85 backdrop-blur-md border border-white/10 ${item.pinned ? 'text-amber-400' : 'text-zinc-300 hover:text-amber-400'} transition-colors">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="${item.pinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    </button>
+                </div>
+            `;
+
+            // Etiqueta de proyecto si estamos en "Todo el archivo" o buscando
+            let projectBadge = '';
+            if ((state.nav === 'all' || state.nav === 'pinned' || state.searchQuery) && item.projectId !== INBOX_ID) {
+                const proj = state.projects.find(p => p.id === item.projectId);
+                if (proj) {
+                    projectBadge = `<span class="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-md bg-white/[0.06] text-zinc-300"><span class="w-1.5 h-1.5 rounded-full" style="background:${proj.color}"></span>${escapeHtml(proj.name)}</span>`;
+                }
+            }
+
+            let innerHtml = '';
+
+            if (item.type === 'text') {
+                const isCode = item.metadata?.isCode || looksLikeCode(item.content);
+                innerHtml = `
+                    ${quickActions}
+                    <div class="p-4">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="text-[10px] font-mono uppercase tracking-wider text-violet-400 bg-violet-500/10 px-2 py-0.5 rounded-md">${isCode ? 'CÓDIGO' : 'NOTA'}</span>
+                            ${projectBadge}
+                        </div>
+                        ${isCode
+                            ? `<pre class="font-mono text-xs text-zinc-200 bg-canvas/80 p-3 rounded-xl border border-white/[0.06] overflow-x-auto max-h-56 leading-relaxed selectable"><code>${escapeHtml(item.content)}</code></pre>`
+                            : `<p class="text-sm text-zinc-200 whitespace-pre-wrap break-words line-clamp-[10] leading-relaxed selectable">${escapeHtml(item.content)}</p>`
+                        }
+                        ${item.note ? `<p class="mt-2.5 pt-2 border-t border-white/[0.06] text-xs text-zinc-500 line-clamp-2">${escapeHtml(item.note)}</p>` : ''}
+                    </div>
+                `;
+            } else if (item.type === 'url') {
+                const domain = item.metadata?.domain || 'enlace';
+                const favicon = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
+                innerHtml = `
+                    ${quickActions}
+                    <div class="p-4">
+                        <div class="flex items-center gap-2.5 mb-2.5">
+                            <img src="${favicon}" alt="" class="w-5 h-5 rounded-md bg-white/10 p-0.5 flex-shrink-0" onerror="this.style.display='none'">
+                            <span class="text-xs font-medium text-sky-400 truncate">${escapeHtml(domain)}</span>
+                            ${projectBadge}
+                        </div>
+                        <div class="text-sm font-medium text-white mb-1 line-clamp-2 break-words">${escapeHtml(item.metadata?.title || domain)}</div>
+                        <a href="${escapeHtml(item.content)}" target="_blank" rel="noopener noreferrer" data-action="external"
+                           class="inline-flex items-center gap-1 text-xs text-zinc-400 hover:text-sky-300 break-all line-clamp-2 transition-colors">
+                            <span>${escapeHtml(item.content)}</span>
+                            <svg class="w-3 h-3 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                        </a>
+                        ${item.note ? `<p class="mt-2.5 pt-2 border-t border-white/[0.06] text-xs text-zinc-400">${escapeHtml(item.note)}</p>` : ''}
+                    </div>
+                `;
+            } else if (item.type === 'image') {
+                const imgUrl = getObjectUrl(item);
+                innerHtml = `
+                    ${quickActions}
+                    <div class="relative bg-black/40">
+                        <img src="${imgUrl}" alt="${escapeHtml(item.metadata?.name || 'Imagen')}" loading="lazy" class="w-full h-auto max-h-80 object-cover block">
+                    </div>
+                    <div class="px-3.5 py-2.5 flex items-center justify-between gap-2 border-t border-white/[0.06]">
+                        <span class="text-xs text-zinc-300 truncate">${escapeHtml(item.metadata?.name || 'Imagen')}</span>
+                        <div class="flex items-center gap-1.5 flex-shrink-0">
+                            ${projectBadge}
+                            <span class="text-[10px] font-mono text-zinc-500">${formatBytes(item.metadata?.size)}</span>
+                        </div>
+                    </div>
+                `;
+            } else if (item.type === 'file') {
+                const ext = (item.metadata?.name || '').split('.').pop()?.toUpperCase() || 'FILE';
+                innerHtml = `
+                    ${quickActions}
+                    <div class="p-4 flex items-start gap-3.5">
+                        <div class="w-11 h-11 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex flex-col items-center justify-center flex-shrink-0">
+                            <span class="text-[10px] font-mono font-bold tracking-tight">${escapeHtml(ext.slice(0, 4))}</span>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="text-sm font-medium text-white truncate mb-0.5">${escapeHtml(item.metadata?.name || 'Archivo')}</div>
+                            <div class="flex items-center gap-2 text-[11px] font-mono text-zinc-500">
+                                <span>${formatBytes(item.metadata?.size)}</span>
+                                ${projectBadge}
+                            </div>
+                            ${item.note ? `<p class="mt-2 text-xs text-zinc-400 line-clamp-2">${escapeHtml(item.note)}</p>` : ''}
+                        </div>
+                    </div>
+                `;
+            }
+
+            card.innerHTML = innerHtml;
+
+            // Delegación de eventos en la tarjeta
+            card.addEventListener('click', (e) => {
+                const actionBtn = e.target.closest('[data-action]');
+                if (actionBtn) {
+                    const action = actionBtn.dataset.action;
+                    if (action === 'external') {
+                        e.stopPropagation();
+                        return;
+                    }
+                    e.stopPropagation();
+                    if (action === 'copy') copyItem(item);
+                    if (action === 'pin') togglePinItem(item.id);
+                    return;
+                }
+                openDetailPanel(item.id);
+            });
+
+            return card;
+        }
+
+        // =====================================================================
+        // PANEL DE DETALLE Y EDICIÓN EN VIVO
+        // =====================================================================
+        function openDetailPanel(itemId) {
+            const item = state.items.find(i => i.id === itemId);
+            if (!item) return;
+
+            state.selectedItemId = itemId;
+            renderGrid(); // Resaltar tarjeta activa
+
+            const panel = document.getElementById('detail-panel');
+            const body = document.getElementById('detail-body');
+            const badge = document.getElementById('detail-type-badge');
+            const dateEl = document.getElementById('detail-date');
+            const pinBtn = document.getElementById('btn-detail-pin');
+            const downloadBtn = document.getElementById('btn-detail-download');
+            const selectEl = document.getElementById('detail-project-select');
+
+            const typeLabels = { text: 'Nota / Texto', url: 'Enlace Web', image: 'Imagen', file: 'Archivo' };
+            badge.textContent = typeLabels[item.type] || item.type;
+            dateEl.textContent = formatRelativeTime(item.createdAt);
+
+            pinBtn.classList.toggle('text-amber-400', !!item.pinned);
+            pinBtn.querySelector('svg').setAttribute('fill', item.pinned ? 'currentColor' : 'none');
+
+            // Botón descargar visible para imágenes, archivos o notas de texto
+            downloadBtn.classList.remove('hidden');
+
+            // Poblar selector de proyectos
+            selectEl.innerHTML = `<option value="${INBOX_ID}">Inbox</option>` +
+                state.projects.map(p => `<option value="${p.id}" ${p.id === item.projectId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('');
+            selectEl.value = item.projectId || INBOX_ID;
+
+            // Contenido específico editable
+            if (item.type === 'text') {
+                body.innerHTML = `
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-2">Contenido (editable)</label>
+                        <textarea id="detail-edit-content" rows="10"
+                            class="w-full bg-canvas border border-white/[0.09] focus:border-violet-500 rounded-xl p-3.5 text-sm text-zinc-100 leading-relaxed outline-none resize-y selectable">${escapeHtml(item.content)}</textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1.5">Anotación personal</label>
+                        <input type="text" id="detail-edit-note" value="${escapeHtml(item.note || '')}" placeholder="Añadir contexto o etiquetas..."
+                            class="w-full bg-canvas border border-white/[0.09] focus:border-violet-500 rounded-xl px-3.5 py-2 text-xs text-zinc-200 outline-none selectable">
+                    </div>
+                `;
+            } else if (item.type === 'url') {
+                body.innerHTML = `
+                    <div class="p-3.5 rounded-xl bg-canvas border border-white/[0.07] space-y-2">
+                        <div class="text-xs text-zinc-500">URL guardada</div>
+                        <a href="${escapeHtml(item.content)}" target="_blank" rel="noopener noreferrer" class="text-sm text-sky-400 hover:underline break-all block selectable">${escapeHtml(item.content)}</a>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1.5">Título personalizado</label>
+                        <input type="text" id="detail-edit-title" value="${escapeHtml(item.metadata?.title || item.metadata?.domain || '')}"
+                            class="w-full bg-canvas border border-white/[0.09] focus:border-violet-500 rounded-xl px-3.5 py-2 text-sm text-white outline-none selectable">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1.5">Notas sobre este enlace</label>
+                        <textarea id="detail-edit-note" rows="4" placeholder="Escribe tus ideas o resumen..."
+                            class="w-full bg-canvas border border-white/[0.09] focus:border-violet-500 rounded-xl p-3 text-xs text-zinc-200 outline-none resize-y selectable">${escapeHtml(item.note || '')}</textarea>
+                    </div>
+                `;
+            } else if (item.type === 'image') {
+                const url = getObjectUrl(item);
+                body.innerHTML = `
+                    <div class="relative group rounded-xl overflow-hidden bg-black/50 border border-white/[0.08] cursor-zoom-in" id="detail-image-trigger">
+                        <img src="${url}" alt="" class="w-full max-h-72 object-contain mx-auto">
+                        <div class="absolute bottom-2 right-2 px-2.5 py-1 rounded-lg bg-black/75 text-[11px] text-white opacity-0 group-hover:opacity-100 transition-opacity">Ampliar</div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <div class="p-2.5 rounded-xl bg-canvas border border-white/[0.06]">
+                            <span class="text-zinc-500 block text-[10px]">Archivo</span>
+                            <span class="text-zinc-200 truncate block mt-0.5">${escapeHtml(item.metadata?.name || 'imagen.png')}</span>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-canvas border border-white/[0.06]">
+                            <span class="text-zinc-500 block text-[10px]">Tamaño</span>
+                            <span class="text-zinc-200 font-mono block mt-0.5">${formatBytes(item.metadata?.size)}</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1.5">Descripción / Notas</label>
+                        <textarea id="detail-edit-note" rows="3" placeholder="Añade una nota sobre esta imagen..."
+                            class="w-full bg-canvas border border-white/[0.09] focus:border-violet-500 rounded-xl p-3 text-xs text-zinc-200 outline-none resize-y selectable">${escapeHtml(item.note || '')}</textarea>
+                    </div>
+                `;
+                document.getElementById('detail-image-trigger').onclick = () => openLightbox(url, item.metadata?.name);
+            } else if (item.type === 'file') {
+                body.innerHTML = `
+                    <div class="p-5 rounded-2xl bg-canvas border border-white/[0.07] flex flex-col items-center text-center">
+                        <div class="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-400 flex items-center justify-center mb-3">
+                            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+                        </div>
+                        <div class="text-sm font-medium text-white break-all">${escapeHtml(item.metadata?.name)}</div>
+                        <div class="text-xs font-mono text-zinc-500 mt-1">${formatBytes(item.metadata?.size)} • ${escapeHtml(item.metadata?.mimeType || 'Binario')}</div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1.5">Notas del archivo</label>
+                        <textarea id="detail-edit-note" rows="4" placeholder="Añade notas o descripción..."
+                            class="w-full bg-canvas border border-white/[0.09] focus:border-violet-500 rounded-xl p-3 text-xs text-zinc-200 outline-none resize-y selectable">${escapeHtml(item.note || '')}</textarea>
+                    </div>
+                `;
+            }
+
+            // Autoguardado fluido en edición
+            const saveEdits = async () => {
+                const current = state.items.find(i => i.id === item.id);
+                if (!current) return;
+                const contentEl = document.getElementById('detail-edit-content');
+                const noteEl = document.getElementById('detail-edit-note');
+                const titleEl = document.getElementById('detail-edit-title');
+
+                if (contentEl) {
+                    current.content = contentEl.value;
+                    current.metadata = { ...current.metadata, isCode: looksLikeCode(current.content) };
+                }
+                if (noteEl) current.note = noteEl.value;
+                if (titleEl) current.metadata = { ...current.metadata, title: titleEl.value };
+
+                await storage.saveItem(current);
+                renderGrid();
+            };
+
+            body.querySelectorAll('input, textarea').forEach(el => {
+                el.addEventListener('input', saveEdits);
+            });
+
+            panel.classList.remove('hidden');
+            panel.classList.add('flex');
+        }
+
+        function closeDetailPanel() {
+            state.selectedItemId = null;
+            const panel = document.getElementById('detail-panel');
+            panel.classList.add('hidden');
+            panel.classList.remove('flex');
+            renderGrid();
+        }
+
+        // =====================================================================
+        // ACCIONES DE CAPTURA Y GESTIÓN DE ÍTEMS
+        // =====================================================================
+        async function captureTextOrUrl(rawText) {
+            const text = rawText.trim();
+            if (!text) return;
+
+            const targetProjectId = state.nav === 'project' ? state.activeProjectId : INBOX_ID;
+            const urlDetected = isUrl(text);
+
+            let metadata = {};
+            if (urlDetected) {
+                try {
+                    const u = new URL(text);
+                    metadata = { domain: u.hostname.replace(/^www\./, ''), title: u.hostname.replace(/^www\./, '') };
+                } catch {}
+            } else {
+                metadata = { isCode: looksLikeCode(text) };
+            }
+
+            const newItem = {
+                id: uid(),
+                projectId: targetProjectId,
+                type: urlDetected ? 'url' : 'text',
+                content: text,
+                note: '',
+                pinned: state.nav === 'pinned',
+                metadata,
+                createdAt: Date.now()
+            };
+
+            await storage.saveItem(newItem);
+            state.items.unshift(newItem);
+            renderAll();
+            showToast(urlDetected ? 'Enlace guardado' : 'Nota guardada');
+        }
+
+        async function captureFiles(fileList) {
+            if (!fileList || fileList.length === 0) return;
+            const targetProjectId = state.nav === 'project' ? state.activeProjectId : INBOX_ID;
+
+            for (const file of fileList) {
+                const isImage = file.type.startsWith('image/');
+                const newItem = {
+                    id: uid(),
+                    projectId: targetProjectId,
+                    type: isImage ? 'image' : 'file',
+                    blob: file,
+                    note: '',
+                    pinned: state.nav === 'pinned',
+                    metadata: {
+                        name: file.name || (isImage ? 'captura.png' : 'archivo'),
+                        size: file.size,
+                        mimeType: file.type
+                    },
+                    createdAt: Date.now()
+                };
+                await storage.saveItem(newItem);
+                state.items.unshift(newItem);
+            }
+
+            renderAll();
+            showToast(fileList.length > 1 ? `${fileList.length} archivos guardados` : 'Archivo guardado');
+        }
+
+        async function togglePinItem(itemId) {
+            const item = state.items.find(i => i.id === itemId);
+            if (!item) return;
+            item.pinned = !item.pinned;
+            await storage.saveItem(item);
+            renderAll();
+            if (state.selectedItemId === itemId) openDetailPanel(itemId);
+            showToast(item.pinned ? 'Fijado arriba' : 'Quitado de destacados');
+        }
+
+        async function copyItem(item) {
+            try {
+                if (item.type === 'text' || item.type === 'url') {
+                    await navigator.clipboard.writeText(item.content);
+                    showToast('Copiado al portapapeles');
+                } else if (item.type === 'image' && item.blob) {
+                    const clip = new ClipboardItem({ [item.blob.type]: item.blob });
+                    await navigator.clipboard.write([clip]);
+                    showToast('Imagen copiada');
+                } else {
+                    downloadItem(item);
+                }
+            } catch {
+                // Fallback seguro para entornos con restricciones de iframe
+                if (item.content) {
+                    const ta = document.createElement('textarea');
+                    ta.value = item.content;
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    ta.remove();
+                    showToast('Copiado al portapapeles');
+                } else {
+                    showToast('Descargando archivo...');
+                    downloadItem(item);
+                }
+            }
+        }
+
+        function downloadItem(item) {
+            let url, filename;
+            if (item.blob) {
+                url = getObjectUrl(item);
+                filename = item.metadata?.name || 'descarga';
+            } else {
+                const blob = new Blob([item.content || ''], { type: 'text/plain;charset=utf-8' });
+                url = URL.createObjectURL(blob);
+                filename = item.type === 'url' ? 'enlace.txt' : 'nota.txt';
+            }
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+        }
+
+        async function deleteItem(itemId) {
+            await storage.deleteItem(itemId);
+            revokeObjectUrl(itemId);
+            state.items = state.items.filter(i => i.id !== itemId);
+            if (state.selectedItemId === itemId) closeDetailPanel();
+            renderAll();
+            showToast('Elemento eliminado');
+        }
+
+        // =====================================================================
+        // NAVEGACIÓN Y GESTIÓN DE PROYECTOS
+        // =====================================================================
+        function switchView(nav, projectId = INBOX_ID) {
+            state.nav = nav;
+            state.activeProjectId = nav === 'project' ? projectId : INBOX_ID;
+            closeModals();
+            renderAll();
+        }
+
+        function openProjectModal(project = null) {
+            state.editingProjectId = project ? project.id : null;
+            state.selectedProjectColor = project ? (project.color || '#8B5CF6') : '#8B5CF6';
+
+            document.getElementById('modal-project-heading').textContent = project ? 'Editar Proyecto' : 'Nuevo Proyecto';
+            document.getElementById('project-name-input').value = project ? project.name : '';
+            document.getElementById('btn-delete-project').classList.toggle('hidden', !project);
+
+            updateColorSwatches();
+            openModal('modal-project');
+            setTimeout(() => document.getElementById('project-name-input').focus(), 50);
+        }
+
+        function updateColorSwatches() {
+            document.querySelectorAll('.color-swatch').forEach(btn => {
+                const isSelected = btn.dataset.color === state.selectedProjectColor;
+                btn.classList.toggle('ring-2', isSelected);
+                btn.classList.toggle('ring-offset-2', isSelected);
+                btn.classList.toggle('ring-offset-surface', isSelected);
+                btn.classList.toggle('ring-white', isSelected);
+                btn.classList.toggle('opacity-100', isSelected);
+                btn.classList.toggle('opacity-60', !isSelected);
+            });
+        }
+
+        async function saveProjectFromModal() {
+            const name = document.getElementById('project-name-input').value.trim();
+            if (!name) return;
+
+            if (state.editingProjectId) {
+                const proj = state.projects.find(p => p.id === state.editingProjectId);
+                if (proj) {
+                    proj.name = name;
+                    proj.color = state.selectedProjectColor;
+                    await storage.saveProject(proj);
+                    showToast('Proyecto actualizado');
+                }
+            } else {
+                const newProj = {
+                    id: uid(),
+                    name,
+                    color: state.selectedProjectColor,
+                    createdAt: Date.now()
+                };
+                await storage.saveProject(newProj);
+                state.projects.push(newProj);
+                state.nav = 'project';
+                state.activeProjectId = newProj.id;
+                showToast('Proyecto creado');
+            }
+
+            closeModals();
+            renderAll();
+        }
+
+        async function deleteCurrentProject() {
+            if (!state.editingProjectId) return;
+            const projId = state.editingProjectId;
+
+            // Mover todos sus elementos a Inbox para proteger los datos
+            const affected = state.items.filter(i => i.projectId === projId);
+            for (const item of affected) {
+                item.projectId = INBOX_ID;
+                await storage.saveItem(item);
+            }
+
+            await storage.deleteProject(projId);
+            state.projects = state.projects.filter(p => p.id !== projId);
+            closeModals();
+            switchView('inbox');
+            showToast('Proyecto eliminado (elementos movidos a Inbox)');
+        }
+
+        // =====================================================================
+        // MODALES, LIGHTBOX Y RESPALDO JSON (BLOB STREAMING)
+        // =====================================================================
+        function openModal(modalId) {
+            document.getElementById('modal-backdrop').classList.remove('hidden');
+            ['modal-project', 'modal-settings', 'modal-mobile-projects'].forEach(id => {
+                document.getElementById(id).classList.toggle('hidden', id !== modalId);
+            });
+        }
+
+        function closeModals() {
+            document.getElementById('modal-backdrop').classList.add('hidden');
+        }
+
+        function openLightbox(src, caption = '') {
+            document.getElementById('lightbox-img').src = src;
+            document.getElementById('lightbox-caption').textContent = caption;
+            document.getElementById('lightbox').classList.remove('hidden');
+        }
+
+        async function exportBackup() {
+            showToast('Preparando archivo de respaldo...');
+            try {
+                const serializedItems = await Promise.all(state.items.map(async item => {
+                    const copy = { ...item };
+                    if (item.blob) {
+                        copy.blobBase64 = await new Promise((res, rej) => {
+                            const r = new FileReader();
+                            r.onloadend = () => res(r.result);
+                            r.onerror = rej;
+                            r.readAsDataURL(item.blob);
+                        });
+                        delete copy.blob;
+                    }
+                    return copy;
+                }));
+
+                const payload = JSON.stringify({
+                    app: 'Homescreen NEO',
+                    version: 2,
+                    exportedAt: new Date().toISOString(),
+                    projects: state.projects,
+                    items: serializedItems
+                });
+
+                const blob = new Blob([payload], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `homescreen-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 5000);
+                showToast('Respaldo descargado correctamente');
+            } catch (err) {
+                console.error(err);
+                showToast('Error al generar respaldo', 'error');
+            }
+        }
+
+        async function importBackup(file) {
+            if (!file) return;
+            try {
+                const text = await file.text();
+                const data = JSON.parse(text);
+
+                if (Array.isArray(data.projects)) {
+                    for (const p of data.projects) {
+                        await storage.saveProject(p);
+                    }
+                }
+                if (Array.isArray(data.items)) {
+                    for (const item of data.items) {
+                        if (item.blobBase64) {
+                            const res = await fetch(item.blobBase64);
+                            item.blob = await res.blob();
+                            delete item.blobBase64;
+                        }
+                        item.projectId = item.projectId || INBOX_ID;
+                        await storage.saveItem(item);
+                    }
+                }
+
+                state.projects = await storage.getAllProjects();
+                state.items = await storage.getAllItems();
+                closeModals();
+                renderAll();
+                showToast('Datos restaurados con éxito');
+            } catch (err) {
+                console.error(err);
+                showToast('El archivo de respaldo no es válido', 'error');
+            }
+        }
+
+        // =====================================================================
+        // EVENTOS DE TECLADO, PORTAPAPELES Y DOM
+        // =====================================================================
+        function bindEvents() {
+            // Navegación escritorio y móvil
+            document.querySelectorAll('[data-nav]').forEach(btn => {
+                btn.addEventListener('click', () => switchView(btn.dataset.nav));
+            });
+
+            // Quick Capture Bar
+            const quickInput = document.getElementById('quick-input');
+            quickInput.addEventListener('input', () => {
+                quickInput.style.height = 'auto';
+                quickInput.style.height = Math.min(quickInput.scrollHeight, 160) + 'px';
+            });
+            quickInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    captureTextOrUrl(quickInput.value);
+                    quickInput.value = '';
+                    quickInput.style.height = 'auto';
+                }
+            });
+
+            document.getElementById('btn-save-quick').addEventListener('click', () => {
+                captureTextOrUrl(quickInput.value);
+                quickInput.value = '';
+                quickInput.style.height = 'auto';
+            });
+
+            // Adjuntar archivos
+            const fileInput = document.getElementById('hidden-file-input');
+            document.getElementById('btn-trigger-file').addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', (e) => {
+                captureFiles(e.target.files);
+                fileInput.value = '';
+            });
+
+            // Botón Pegar explícito
+            document.getElementById('btn-paste-clipboard').addEventListener('click', async () => {
+                try {
+                    const text = await navigator.clipboard.readText();
+                    if (text) captureTextOrUrl(text);
+                    else showToast('El portapapeles de texto está vacío');
+                } catch {
+                    quickInput.focus();
+                    showToast('Pulsa Ctrl+V para pegar desde tu navegador');
+                }
+            });
+
+            // Pegado global Ctrl+V en cualquier parte
+            document.addEventListener('paste', async (e) => {
+                const active = document.activeElement;
+                if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) return;
+
+                const cd = e.clipboardData;
+                if (!cd) return;
+
+                if (cd.files && cd.files.length > 0) {
+                    e.preventDefault();
+                    await captureFiles(cd.files);
+                } else {
+                    const text = cd.getData('text/plain');
+                    if (text && text.trim()) {
+                        e.preventDefault();
+                        await captureTextOrUrl(text);
+                    }
+                }
+            });
+
+            // Drag & Drop global
+            let dragCounter = 0;
+            const dropOverlay = document.getElementById('drop-overlay');
+            window.addEventListener('dragenter', (e) => {
+                e.preventDefault();
+                if (e.dataTransfer?.types?.includes('Files')) {
+                    dragCounter++;
+                    dropOverlay.classList.remove('hidden');
+                }
+            });
+            window.addEventListener('dragleave', (e) => {
+                e.preventDefault();
+                dragCounter--;
+                if (dragCounter <= 0) {
+                    dragCounter = 0;
+                    dropOverlay.classList.add('hidden');
+                }
+            });
+            window.addEventListener('dragover', (e) => e.preventDefault());
+            window.addEventListener('drop', async (e) => {
+                e.preventDefault();
+                dragCounter = 0;
+                dropOverlay.classList.add('hidden');
+                if (e.dataTransfer?.files?.length > 0) {
+                    await captureFiles(e.dataTransfer.files);
+                }
+            });
+
+            // Filtros por tipo
+            document.querySelectorAll('.filter-chip').forEach(chip => {
+                chip.addEventListener('click', () => {
+                    state.filterType = chip.dataset.filter;
+                    document.querySelectorAll('.filter-chip').forEach(c => {
+                        const active = c === chip;
+                        c.className = active
+                            ? 'filter-chip active px-3 py-1.5 rounded-xl text-xs font-medium bg-white/[0.1] text-white border border-white/[0.1] transition-all flex items-center gap-1.5 whitespace-nowrap'
+                            : 'filter-chip px-3 py-1.5 rounded-xl text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/[0.05] border border-transparent transition-all flex items-center gap-1.5 whitespace-nowrap';
+                    });
+                    renderGrid();
+                });
+            });
+
+            // Búsqueda instantánea
+            const searchInput = document.getElementById('global-search');
+            const clearSearchBtn = document.getElementById('btn-clear-search');
+            const shortcutHint = document.getElementById('search-shortcut-hint');
+
+            searchInput.addEventListener('input', () => {
+                state.searchQuery = searchInput.value;
+                const hasText = state.searchQuery.length > 0;
+                clearSearchBtn.classList.toggle('hidden', !hasText);
+                shortcutHint.classList.toggle('sm:inline-block', !hasText);
+                shortcutHint.classList.toggle('hidden', hasText);
+                renderGrid();
+            });
+
+            clearSearchBtn.addEventListener('click', () => {
+                searchInput.value = '';
+                state.searchQuery = '';
+                clearSearchBtn.classList.add('hidden');
+                shortcutHint.classList.add('sm:inline-block');
+                renderGrid();
+            });
+
+            // Atajos de teclado globales (Cmd/Ctrl+K y Escape)
+            document.addEventListener('keydown', (e) => {
+                if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+                    e.preventDefault();
+                    searchInput.focus();
+                    searchInput.select();
+                } else if (e.key === 'Escape') {
+                    if (!document.getElementById('lightbox').classList.contains('hidden')) {
+                        document.getElementById('lightbox').classList.add('hidden');
+                    } else if (!document.getElementById('modal-backdrop').classList.contains('hidden')) {
+                        closeModals();
+                    } else if (state.selectedItemId) {
+                        closeDetailPanel();
+                    }
+                }
+            });
+
+            // Panel de Detalle
+            document.getElementById('btn-close-detail').addEventListener('click', closeDetailPanel);
+            document.getElementById('btn-detail-pin').addEventListener('click', () => {
+                if (state.selectedItemId) togglePinItem(state.selectedItemId);
+            });
+            document.getElementById('btn-detail-copy').addEventListener('click', () => {
+                const item = state.items.find(i => i.id === state.selectedItemId);
+                if (item) copyItem(item);
+            });
+            document.getElementById('btn-detail-download').addEventListener('click', () => {
+                const item = state.items.find(i => i.id === state.selectedItemId);
+                if (item) downloadItem(item);
+            });
+            document.getElementById('btn-detail-delete').addEventListener('click', () => {
+                if (state.selectedItemId) deleteItem(state.selectedItemId);
+            });
+            document.getElementById('detail-project-select').addEventListener('change', async (e) => {
+                const item = state.items.find(i => i.id === state.selectedItemId);
+                if (!item) return;
+                item.projectId = e.target.value;
+                await storage.saveItem(item);
+                renderAll();
+                showToast('Elemento movido');
+            });
+
+            // Proyectos
+            document.getElementById('btn-open-new-project').addEventListener('click', () => openProjectModal(null));
+            document.getElementById('btn-edit-current-project').addEventListener('click', () => {
+                const proj = state.projects.find(p => p.id === state.activeProjectId);
+                if (proj) openProjectModal(proj);
+            });
+            document.querySelectorAll('.color-swatch').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.selectedProjectColor = btn.dataset.color;
+                    updateColorSwatches();
+                });
+            });
+            document.getElementById('btn-confirm-project').addEventListener('click', saveProjectFromModal);
+            document.getElementById('project-name-input').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') saveProjectFromModal();
+            });
+            document.getElementById('btn-delete-project').addEventListener('click', deleteCurrentProject);
+
+            // Móvil: FAB y Drawer de proyectos
+            document.getElementById('btn-mobile-fab').addEventListener('click', () => {
+                quickInput.focus();
+                document.getElementById('scroll-container').scrollTo({ top: 0, behavior: 'smooth' });
+            });
+
+            const openMobileProjects = () => {
+                const list = document.getElementById('mobile-projects-list');
+                list.innerHTML = '';
+                state.projects.forEach(p => {
+                    const count = state.items.filter(i => i.projectId === p.id).length;
+                    const row = document.createElement('button');
+                    row.className = 'w-full flex items-center justify-between p-3 rounded-xl bg-elevated text-sm text-white';
+                    row.innerHTML = `
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-3 h-3 rounded-full" style="background:${p.color}"></span>
+                            <span>${escapeHtml(p.name)}</span>
+                        </div>
+                        <span class="text-xs font-mono text-zinc-400">${count}</span>
+                    `;
+                    row.onclick = () => switchView('project', p.id);
+                    list.appendChild(row);
+                });
+                if (state.projects.length === 0) {
+                    list.innerHTML = `<p class="text-xs text-zinc-500 text-center py-6">Aún no has creado proyectos</p>`;
+                }
+                openModal('modal-mobile-projects');
+            };
+
+            document.getElementById('btn-mobile-projects').addEventListener('click', openMobileProjects);
+            document.getElementById('btn-mobile-drawer-open').addEventListener('click', openMobileProjects);
+            document.getElementById('btn-mobile-new-project').addEventListener('click', () => openProjectModal(null));
+
+            // Ajustes y Respaldo
+            document.getElementById('btn-open-settings').addEventListener('click', () => openModal('modal-settings'));
+            document.getElementById('btn-mobile-settings').addEventListener('click', () => openModal('modal-settings'));
+            document.getElementById('btn-export-json').addEventListener('click', exportBackup);
+            const importInput = document.getElementById('import-json-input');
+            document.getElementById('btn-import-json').addEventListener('click', () => importInput.click());
+            importInput.addEventListener('change', (e) => {
+                importBackup(e.target.files[0]);
+                importInput.value = '';
+            });
+
+            // Cierre de modales y lightbox
+            document.querySelectorAll('.btn-close-modal').forEach(btn => btn.addEventListener('click', closeModals));
+            document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+                if (e.target.id === 'modal-backdrop') closeModals();
+            });
+            document.getElementById('btn-close-lightbox').addEventListener('click', () => {
+                document.getElementById('lightbox').classList.add('hidden');
+            });
+            document.getElementById('lightbox').addEventListener('click', (e) => {
+                if (e.target.id === 'lightbox') document.getElementById('lightbox').classList.add('hidden');
+            });
+        }
+
+        // Arrancar aplicación
+        bootstrap();
+    </script>
+</body>
+</html>

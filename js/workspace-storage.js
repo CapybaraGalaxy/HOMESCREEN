@@ -3,6 +3,7 @@
 
     const DB_NAME = 'HomescreenWorkspace';
     const DB_VERSION = 1;
+    const NOTE_COLORS = ['yellow', 'green', 'pink', 'purple', 'blue', 'slate'];
     let dbPromise = null;
 
     function openDatabase() {
@@ -89,6 +90,7 @@
             type: 'note',
             name: typeof document.name === 'string' && document.name.trim() ? document.name.trim().slice(0, 80) : 'Nota sin título',
             content: typeof document.content === 'string' ? document.content : '',
+            color: NOTE_COLORS.includes(document.color) ? document.color : 'slate',
             createdAt: document.createdAt || now(),
             updatedAt: now()
         };
@@ -195,6 +197,7 @@
                 type: 'note',
                 name: document.name,
                 content: document.content,
+                color: NOTE_COLORS.includes(document.color) ? document.color : 'slate',
                 createdAt: validDate(document.createdAt) ? document.createdAt : now(),
                 updatedAt: validDate(document.updatedAt) ? document.updatedAt : now()
             };

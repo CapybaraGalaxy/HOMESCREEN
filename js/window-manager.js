@@ -34,6 +34,10 @@
                 const winElem = document.createElement('div');
                 winElem.className = 'window';
                 winElem.id = id;
+                const isNoteWindow = config.toolType === 'note';
+                const isNoteListWindow = config.toolType === 'note-list';
+                if (isNoteWindow) winElem.classList.add('note-window');
+                if (isNoteListWindow) winElem.classList.add('note-list-window');
 
                 const isMobile = window.innerWidth <= 600;
                 const defaultWidth = isMobile ? Math.min(340, window.innerWidth - 24) : (config.width || 350);
@@ -66,6 +70,10 @@
                     bubY: Number.isFinite(config.bubY) ? config.bubY : null,
                     toolData: config.initialToolData || {}
                 };
+                if (isMobile && (isNoteWindow || isNoteListWindow)) {
+                    state.w = Math.max(state.minW, Math.min(state.w, window.innerWidth - 24));
+                    state.h = Math.max(state.minH, Math.min(state.h, window.innerHeight - 80));
+                }
                 if (state.isMaximized) {
                     state.x = 0;
                     state.y = 0;
@@ -79,11 +87,14 @@
                 // Build HTML Frame
                 winElem.innerHTML = `
                     <div class="window-header">
+                        ${isNoteWindow ? '<div class="note-header-tools"><button class="win-btn note-create-btn" type="button" title="Nueva nota" aria-label="Nueva nota"><i data-lucide="plus" size="16"></i></button><span class="note-save-indicator" data-state="saved" role="status" aria-label="Guardado" title="Guardado"></span></div>' : ''}
+                        ${isNoteListWindow ? '<div class="note-list-header-tools"><button class="win-btn note-list-create-btn" type="button" title="Nueva nota" aria-label="Nueva nota"><i data-lucide="plus" size="16"></i></button><button class="win-btn note-list-settings-btn" type="button" title="Configuración de lista" aria-label="Configuración de lista" aria-expanded="false"><i data-lucide="settings" size="15"></i></button></div>' : ''}
                         <div class="window-title">
-                            <i data-lucide="${state.icon}" size="15"></i>
+                            ${isNoteWindow ? '' : `<i data-lucide="${state.icon}" size="15"></i>`}
                             <span></span>
                         </div>
                         <div class="window-controls">
+                            ${isNoteWindow ? '<button class="win-btn note-menu-btn" type="button" title="Opciones de nota" aria-label="Opciones de nota" aria-expanded="false"><i data-lucide="ellipsis" size="17"></i></button>' : ''}
                             ${state.supportsPip ? '<button class="win-btn pip-btn" title="Convertir en Burbuja PiP"><i data-lucide="picture-in-picture-2" size="13"></i></button>' : ''}
                             <button class="win-btn min-btn" title="Minimizar"><i data-lucide="minus" size="13"></i></button>
                             <button class="win-btn max-btn" title="Maximizar"><i data-lucide="maximize-2" size="13"></i></button>
@@ -629,6 +640,18 @@
                         return;
                     }
                     let changed = false;
+                    if (window.innerWidth <= 600 && (state.toolType === 'note' || state.toolType === 'note-list')) {
+                        const maxWidth = Math.max(state.minW, window.innerWidth - 24);
+                        const maxHeight = Math.max(state.minH, window.innerHeight - 80);
+                        if (state.w > maxWidth) {
+                            state.w = maxWidth;
+                            changed = true;
+                        }
+                        if (state.h > maxHeight) {
+                            state.h = maxHeight;
+                            changed = true;
+                        }
+                    }
                     if (state.x + state.w > window.innerWidth) {
                         state.x = Math.max(10, window.innerWidth - state.w - 10);
                         changed = true;
@@ -680,17 +703,447 @@
             window.dispatchEvent(new CustomEvent('homescreen:tool-notify', { detail: { message } }));
         }
 
+        const noteColorOptions = [
+            { value: 'yellow', label: 'Amarillo' },
+            { value: 'green', label: 'Verde' },
+            { value: 'pink', label: 'Rosa' },
+            { value: 'purple', label: 'Morado' },
+            { value: 'blue', label: 'Azul' },
+            { value: 'slate', label: 'Gris oscuro' }
+        ];
+        const noteSaveQueues = new Map();
+
+        function getNoteSaveQueue(documentId) {
+            if (!noteSaveQueues.has(documentId)) {
+                noteSaveQueues.set(documentId, {
+                    pending: null,
+                    timer: null,
+                    flushing: null,
+                    status: 'saved',
+                    statusListeners: new Set(),
+                    snapshotListeners: new Set()
+                });
+            }
+            return noteSaveQueues.get(documentId);
+        }
+
+        function updateNoteSaveStatus(queue, status) {
+            queue.status = status;
+            queue.statusListeners.forEach(listener => listener(status));
+        }
+
+        function queueNoteSave(queue, snapshot) {
+            queue.pending = { ...snapshot };
+            updateNoteSaveStatus(queue, 'saving');
+            window.clearTimeout(queue.timer);
+            queue.timer = window.setTimeout(() => {
+                flushNoteSave(queue).catch(error => {
+                    console.error('No se pudo guardar la nota.', error);
+                    notifyWorkspace('No se pudo guardar la nota.');
+                });
+            }, 400);
+        }
+
+        async function flushNoteSave(queue) {
+            window.clearTimeout(queue.timer);
+            queue.timer = null;
+            if (queue.flushing) return queue.flushing;
+            if (!queue.pending) return;
+
+            let failed = false;
+            queue.flushing = (async () => {
+                while (queue.pending) {
+                    const snapshot = queue.pending;
+                    queue.pending = null;
+                    try {
+                        const saved = await window.HomescreenWorkspace.putDocument(snapshot);
+                        queue.snapshotListeners.forEach(listener => listener(saved));
+                        window.dispatchEvent(new CustomEvent('homescreen:workspace-change'));
+                        if (!queue.pending) updateNoteSaveStatus(queue, 'saved');
+                    } catch (error) {
+                        queue.pending = queue.pending || snapshot;
+                        updateNoteSaveStatus(queue, 'error');
+                        failed = true;
+                        throw error;
+                    }
+                }
+            })().finally(() => {
+                queue.flushing = null;
+                if (queue.pending && !queue.timer && !failed) {
+                    queue.timer = window.setTimeout(() => {
+                        flushNoteSave(queue).catch(error => {
+                            console.error('No se pudo guardar la nota.', error);
+                            notifyWorkspace('No se pudo guardar la nota.');
+                        });
+                    }, 0);
+                }
+            });
+            return queue.flushing;
+        }
+
+        function flushPendingNoteSaves() {
+            noteSaveQueues.forEach(queue => {
+                flushNoteSave(queue).catch(error => {
+                    console.error('No se pudo completar el guardado pendiente de una nota.', error);
+                });
+            });
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') flushPendingNoteSaves();
+        });
+        window.addEventListener('pagehide', flushPendingNoteSaves);
+        window.addEventListener('beforeunload', flushPendingNoteSaves);
+
+        function showNoteManagementDialog({ title, message, value, confirmLabel, danger = false, onConfirm }) {
+            return new Promise(resolve => {
+                const backdrop = document.createElement('div');
+                backdrop.className = 'note-management-backdrop';
+                const modal = document.createElement('section');
+                modal.className = 'custom-modal note-management-modal';
+                modal.setAttribute('role', 'dialog');
+                modal.setAttribute('aria-modal', 'true');
+                modal.setAttribute('aria-label', title);
+
+                const heading = document.createElement('div');
+                heading.className = 'modal-title';
+                heading.textContent = title;
+                const description = document.createElement('p');
+                description.className = 'modal-text';
+                description.textContent = message;
+                modal.append(heading, description);
+
+                let input = null;
+                if (typeof value === 'string') {
+                    input = document.createElement('input');
+                    input.type = 'text';
+                    input.className = 'note-management-input';
+                    input.value = value;
+                    input.maxLength = 80;
+                    input.setAttribute('aria-label', 'Nombre de la nota');
+                    modal.appendChild(input);
+                }
+
+                const errorMessage = document.createElement('p');
+                errorMessage.className = 'note-management-error';
+                errorMessage.setAttribute('role', 'alert');
+                errorMessage.hidden = true;
+                modal.appendChild(errorMessage);
+
+                const buttons = document.createElement('div');
+                buttons.className = 'modal-buttons';
+                const cancelButton = document.createElement('button');
+                cancelButton.type = 'button';
+                cancelButton.className = 'modal-btn secondary';
+                cancelButton.textContent = 'Cancelar';
+                const confirmButton = document.createElement('button');
+                confirmButton.type = 'button';
+                confirmButton.className = `modal-btn ${danger ? 'primary' : 'secondary'}`;
+                confirmButton.textContent = confirmLabel;
+                buttons.append(cancelButton, confirmButton);
+                modal.appendChild(buttons);
+
+                let isClosed = false;
+                const close = result => {
+                    if (isClosed) return;
+                    isClosed = true;
+                    document.removeEventListener('keydown', onKeyDown);
+                    backdrop.remove();
+                    modal.remove();
+                    resolve(result);
+                };
+                const onKeyDown = event => {
+                    if (event.key === 'Escape') close(false);
+                    if (event.key === 'Enter' && input && document.activeElement === input) confirmButton.click();
+                };
+                backdrop.addEventListener('click', event => {
+                    if (event.target === backdrop) close(false);
+                });
+                cancelButton.addEventListener('click', () => close(false));
+                confirmButton.addEventListener('click', async () => {
+                    const name = input ? input.value.trim() : undefined;
+                    if (input && !name) {
+                        errorMessage.textContent = 'Escribe un nombre para la nota.';
+                        errorMessage.hidden = false;
+                        input.focus();
+                        return;
+                    }
+                    confirmButton.disabled = true;
+                    try {
+                        await onConfirm(name);
+                        close(true);
+                    } catch (error) {
+                        console.error('No se pudo completar la acción de la nota.', error);
+                        errorMessage.textContent = error.message || 'No se pudo completar la acción. Inténtalo de nuevo.';
+                        errorMessage.hidden = false;
+                        confirmButton.disabled = false;
+                    }
+                });
+                document.addEventListener('keydown', onKeyDown);
+                document.body.append(backdrop, modal);
+                requestAnimationFrame(() => modal.classList.add('active'));
+                window.homescreenCreateIcons();
+                if (input) input.focus();
+            });
+        }
+
         const appLauncher = {
             openNote: async () => {
                 if (!window.HomescreenWorkspace) throw new Error('El Workspace todavía no está disponible.');
-                const openNotes = Array.from(wm.windows.values()).filter(state => state.toolType === 'note');
-                if (!openNotes.length) {
-                    const documents = await window.HomescreenWorkspace.getAllDocuments();
-                    const latest = documents.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))[0];
-                    if (latest) return appLauncher.openDocumentNote(latest.id);
+                const documents = await window.HomescreenWorkspace.getAllDocuments();
+                documents.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+                if (documents[0]) return appLauncher.openDocumentNote(documents[0].id);
+                return appLauncher.createNote();
+            },
+
+            createNote: async () => {
+                if (!window.HomescreenWorkspace) throw new Error('El Workspace todavía no está disponible.');
+                const noteDocument = await window.HomescreenWorkspace.createDocument('Nota nueva');
+                window.dispatchEvent(new CustomEvent('homescreen:workspace-change'));
+                return appLauncher.openDocumentNote(noteDocument.id);
+            },
+
+            openNoteList: async (restoreConfig) => {
+                if (!window.HomescreenWorkspace) throw new Error('El Workspace todavía no está disponible.');
+                const existing = Array.from(wm.windows.values()).find(state => state.toolType === 'note-list');
+                if (existing) {
+                    wm.restoreWindow(existing.id);
+                    wm.focusWindow(existing.id);
+                    return existing;
                 }
-                const document = await window.HomescreenWorkspace.createDocument('Nota nueva');
-                return appLauncher.openDocumentNote(document.id);
+
+                const listWindow = wm.createWindow({
+                    stableId: restoreConfig?.id || 'note-list-window',
+                    title: 'Lista de notas',
+                    icon: 'notebook-tabs',
+                    toolType: 'note-list',
+                    width: restoreConfig?.w || 360,
+                    height: restoreConfig?.h || 440,
+                    x: restoreConfig?.x,
+                    y: restoreConfig?.y,
+                    w: restoreConfig?.w,
+                    h: restoreConfig?.h,
+                    isMinimized: restoreConfig?.isMinimized,
+                    isMaximized: restoreConfig?.isMaximized,
+                    prevRect: restoreConfig?.prevRect,
+                    zIndex: restoreConfig?.zIndex,
+                    contentRenderFn: (container, winState) => {
+                        container.className = 'note-list-window-content';
+                        const searchWrap = document.createElement('div');
+                        searchWrap.className = 'note-list-search-wrap';
+                        const searchIcon = document.createElement('i');
+                        searchIcon.dataset.lucide = 'search';
+                        searchIcon.setAttribute('aria-hidden', 'true');
+                        const search = document.createElement('input');
+                        search.type = 'search';
+                        search.className = 'note-list-search';
+                        search.placeholder = 'Buscar notas...';
+                        search.setAttribute('aria-label', 'Buscar notas');
+                        const clearSearch = document.createElement('button');
+                        clearSearch.type = 'button';
+                        clearSearch.className = 'note-list-clear-search';
+                        clearSearch.setAttribute('aria-label', 'Limpiar búsqueda');
+                        clearSearch.title = 'Limpiar búsqueda';
+                        clearSearch.hidden = true;
+                        const clearIcon = document.createElement('i');
+                        clearIcon.dataset.lucide = 'x';
+                        clearIcon.setAttribute('aria-hidden', 'true');
+                        clearSearch.appendChild(clearIcon);
+                        searchWrap.append(searchIcon, search, clearSearch);
+
+                        const list = document.createElement('div');
+                        list.className = 'note-list-cards';
+                        container.append(searchWrap, list);
+
+                        const createButton = winState.elem.querySelector('.note-list-create-btn');
+                        const settingsButton = winState.elem.querySelector('.note-list-settings-btn');
+                        const settingsMenu = document.createElement('div');
+                        settingsMenu.className = 'app-context-menu note-list-settings-menu';
+                        settingsMenu.setAttribute('role', 'menu');
+                        settingsMenu.setAttribute('aria-label', 'Configuración de lista');
+                        settingsMenu.hidden = true;
+                        const sortOptions = [
+                            { value: 'recent', label: 'Más recientes' },
+                            { value: 'name', label: 'Nombre' }
+                        ];
+                        let sortBy = winState.toolData.sortBy === 'name' ? 'name' : 'recent';
+                        const sortButtons = sortOptions.map(option => {
+                            const button = document.createElement('button');
+                            button.type = 'button';
+                            button.className = 'app-context-menu-item note-list-sort-option';
+                            button.setAttribute('role', 'menuitemradio');
+                            button.dataset.sortBy = option.value;
+                            const icon = document.createElement('i');
+                            icon.dataset.lucide = 'check';
+                            icon.setAttribute('aria-hidden', 'true');
+                            const label = document.createElement('span');
+                            label.textContent = option.label;
+                            button.append(icon, label);
+                            button.addEventListener('click', () => {
+                                sortBy = option.value;
+                                winState.toolData.sortBy = sortBy;
+                                updateSortSelection();
+                                settingsMenu.hidden = true;
+                                settingsButton.setAttribute('aria-expanded', 'false');
+                                wm.saveSessionDebounced();
+                                renderNotes();
+                            });
+                            settingsMenu.appendChild(button);
+                            return button;
+                        });
+                        const updateSortSelection = () => {
+                            sortButtons.forEach(button => {
+                                const selected = button.dataset.sortBy === sortBy;
+                                button.setAttribute('aria-checked', String(selected));
+                                button.classList.toggle('active', selected);
+                            });
+                        };
+                        updateSortSelection();
+                        winState.elem.appendChild(settingsMenu);
+
+                        const createNoteFromList = () => {
+                            appLauncher.createNote().catch(error => {
+                                console.error('No se pudo crear una nota.', error);
+                                notifyWorkspace(error.message || 'No se pudo crear una nota.');
+                            });
+                        };
+                        createButton.addEventListener('click', createNoteFromList);
+
+                        let renderRevision = 0;
+                        const renderNotes = async () => {
+                            const revision = ++renderRevision;
+                            try {
+                                const documents = await window.HomescreenWorkspace.getAllDocuments();
+                                documents.sort((a, b) => sortBy === 'name'
+                                    ? a.name.localeCompare(b.name, 'es')
+                                    : (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+                                const query = search.value.trim().toLocaleLowerCase();
+                                const filtered = documents.filter(item =>
+                                    item.name.toLocaleLowerCase().includes(query) ||
+                                    item.content.toLocaleLowerCase().includes(query)
+                                );
+                                if (revision !== renderRevision) return;
+                                list.replaceChildren();
+                                if (!filtered.length) {
+                                    const empty = document.createElement('div');
+                                    empty.className = 'note-list-empty';
+                                    const message = document.createElement('p');
+                                    message.textContent = query ? 'No hay notas que coincidan.' : 'Todavía no hay notas guardadas.';
+                                    empty.appendChild(message);
+                                    if (!query) {
+                                        const createEmptyButton = document.createElement('button');
+                                        createEmptyButton.type = 'button';
+                                        createEmptyButton.className = 'note-list-empty-create';
+                                        createEmptyButton.textContent = 'Crear nota';
+                                        createEmptyButton.addEventListener('click', createNoteFromList);
+                                        empty.appendChild(createEmptyButton);
+                                    }
+                                    list.appendChild(empty);
+                                    return;
+                                }
+                                filtered.forEach((item, index) => {
+                                    const card = document.createElement('article');
+                                    card.className = 'note-list-card';
+                                    card.dataset.noteColor = item.color || 'slate';
+                                    card.style.setProperty('--note-card-index', String(Math.min(index, 6)));
+                                    const openButton = document.createElement('button');
+                                    openButton.type = 'button';
+                                    openButton.className = 'note-list-card-open';
+                                    openButton.setAttribute('aria-label', `Abrir ${item.name}`);
+                                    const name = document.createElement('strong');
+                                    name.textContent = item.name;
+                                    openButton.appendChild(name);
+                                    const firstLine = item.content.trim().split(/\r?\n/, 1)[0].trim();
+                                    if (firstLine) {
+                                        const excerpt = document.createElement('span');
+                                        excerpt.className = 'note-list-excerpt';
+                                        excerpt.textContent = firstLine.replace(/\s+/g, ' ').slice(0, 120);
+                                        openButton.appendChild(excerpt);
+                                    }
+                                    const date = document.createElement('time');
+                                    date.className = 'note-list-date';
+                                    const timestamp = Date.parse(item.updatedAt || item.createdAt || '');
+                                    date.textContent = Number.isNaN(timestamp)
+                                        ? 'Sin fecha'
+                                        : new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' }).format(timestamp);
+                                    openButton.appendChild(date);
+                                    openButton.addEventListener('click', () => {
+                                        appLauncher.openDocumentNote(item.id).catch(error => {
+                                            console.error('No se pudo abrir la nota.', error);
+                                            notifyWorkspace(error.message || 'No se pudo abrir la nota.');
+                                        });
+                                    });
+                                    const deleteButton = document.createElement('button');
+                                    deleteButton.type = 'button';
+                                    deleteButton.className = 'note-list-card-delete';
+                                    deleteButton.setAttribute('aria-label', `Eliminar ${item.name}`);
+                                    deleteButton.title = 'Eliminar nota';
+                                    const deleteIcon = document.createElement('i');
+                                    deleteIcon.dataset.lucide = 'trash-2';
+                                    deleteIcon.setAttribute('aria-hidden', 'true');
+                                    deleteButton.appendChild(deleteIcon);
+                                    deleteButton.addEventListener('click', () => {
+                                        showNoteManagementDialog({
+                                            title: 'Eliminar nota',
+                                            message: `¿Quieres eliminar «${item.name}»? Esta acción no se puede deshacer.`,
+                                            confirmLabel: 'Eliminar',
+                                            danger: true,
+                                            onConfirm: async () => {
+                                                await flushNoteSave(getNoteSaveQueue(item.id));
+                                                const openWindows = Array.from(wm.windows.values())
+                                                    .filter(state => state.toolType === 'note' && state.documentId === item.id);
+                                                openWindows.forEach(state => wm.closeWindow(state.id));
+                                                await window.HomescreenWorkspace.deleteDocument(item.id);
+                                                window.dispatchEvent(new CustomEvent('homescreen:workspace-change'));
+                                            }
+                                        });
+                                    });
+                                    card.append(openButton, deleteButton);
+                                    list.appendChild(card);
+                                });
+                                window.homescreenCreateIcons();
+                            } catch (error) {
+                                console.error('No se pudo cargar la lista de notas.', error);
+                                notifyWorkspace(error.message || 'No se pudo cargar la lista de notas.');
+                            }
+                        };
+                        const onWorkspaceChange = () => renderNotes();
+                        const onSearchInput = () => {
+                            clearSearch.hidden = !search.value;
+                            renderNotes();
+                        };
+                        const onSettingsButton = event => {
+                            event.stopPropagation();
+                            settingsMenu.hidden = !settingsMenu.hidden;
+                            settingsButton.setAttribute('aria-expanded', String(!settingsMenu.hidden));
+                        };
+                        const closeSettingsOnOutside = event => {
+                            if (settingsMenu.hidden || settingsMenu.contains(event.target) || settingsButton.contains(event.target)) return;
+                            settingsMenu.hidden = true;
+                            settingsButton.setAttribute('aria-expanded', 'false');
+                        };
+                        const onWindowClose = event => {
+                            if (event.detail?.id !== winState.id) return;
+                            document.removeEventListener('pointerdown', closeSettingsOnOutside);
+                            window.removeEventListener('homescreen:workspace-change', onWorkspaceChange);
+                            window.removeEventListener('homescreen:window-closed', onWindowClose);
+                        };
+                        settingsButton.addEventListener('click', onSettingsButton);
+                        clearSearch.addEventListener('click', () => {
+                            search.value = '';
+                            clearSearch.hidden = true;
+                            renderNotes();
+                            search.focus();
+                        });
+                        search.addEventListener('input', onSearchInput);
+                        document.addEventListener('pointerdown', closeSettingsOnOutside);
+                        window.addEventListener('homescreen:workspace-change', onWorkspaceChange);
+                        window.addEventListener('homescreen:window-closed', onWindowClose);
+                        renderNotes();
+                    }
+                });
+                wm.focusWindow(listWindow.id);
+                return listWindow;
             },
 
             openDocumentNote: async (documentId, restoreConfig) => {
@@ -723,62 +1176,251 @@
                     initialToolData: restoreConfig?.toolData || {},
                     contentRenderFn: (container, winState) => {
                         container.className = 'note-window-content';
-                        const toolbar = globalThis.document.createElement('div');
-                        toolbar.className = 'note-document-toolbar';
-                        const select = globalThis.document.createElement('select');
-                        select.className = 'note-document-select';
-                        select.setAttribute('aria-label', 'Abrir una nota anterior');
-                        const refreshSelect = async () => {
-                            try {
-                                const documents = await window.HomescreenWorkspace.getAllDocuments();
-                                documents.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
-                                const options = [new Option('Notas anteriores...', '')];
-                                documents.forEach(item => options.push(new Option(item.name, item.id)));
-                                select.replaceChildren(...options);
-                                select.value = noteDocument.id;
-                            } catch (error) {
-                                console.error('No se pudieron cargar las notas.', error);
-                            }
-                        };
-                        select.addEventListener('change', () => {
-                            if (!select.value) return;
-                            appLauncher.openDocumentNote(select.value).catch(error => notifyWorkspace(error.message));
-                            refreshSelect();
-                        });
-                        const newButton = globalThis.document.createElement('button');
-                        newButton.type = 'button';
-                        newButton.className = 'note-document-new';
-                        newButton.setAttribute('aria-label', 'Crear nota nueva');
-                        const plus = globalThis.document.createElement('i');
-                        plus.setAttribute('data-lucide', 'plus');
-                        plus.setAttribute('size', '13');
-                        newButton.appendChild(plus);
-                        newButton.addEventListener('click', () => appLauncher.openNote().catch(error => notifyWorkspace(error.message)));
-                        toolbar.append(select, newButton);
-                        const textarea = globalThis.document.createElement('textarea');
+                        winState.elem.dataset.noteColor = noteDocument.color || 'slate';
+                        const noteQueue = getNoteSaveQueue(documentId);
+                        let documentSnapshot = { ...noteDocument, color: noteDocument.color || 'slate' };
+                        const textarea = document.createElement('textarea');
                         textarea.className = 'note-editor';
-                        textarea.placeholder = 'Escribe tus notas aquí...';
+                        textarea.placeholder = 'Escribe una nota...';
                         textarea.value = noteDocument.content;
-                        let saveTimer = null;
-                        textarea.addEventListener('input', () => {
-                            window.clearTimeout(saveTimer);
-                            saveTimer = window.setTimeout(async () => {
-                                try {
-                                    const latest = await window.HomescreenWorkspace.getDocument(documentId);
-                                    if (!latest) return;
-                                    await window.HomescreenWorkspace.putDocument({
-                                        ...latest,
-                                        name: winState.title,
-                                        content: textarea.value
-                                    });
-                                    window.dispatchEvent(new CustomEvent('homescreen:workspace-change'));
-                                } catch (error) {
-                                    console.error('No se pudo guardar la nota.', error);
+                        const formatToolbar = document.createElement('div');
+                        formatToolbar.className = 'note-format-toolbar';
+                        formatToolbar.setAttribute('role', 'toolbar');
+                        formatToolbar.setAttribute('aria-label', 'Formato de nota');
+                        const formatActions = [
+                            { key: 'bold', label: 'Negrita', text: 'B', before: '**', after: '**' },
+                            { key: 'italic', label: 'Cursiva', text: 'I', before: '*', after: '*' },
+                            { key: 'underline', label: 'Subrayado', text: 'U', before: '<u>', after: '</u>' },
+                            { key: 'strike', label: 'Tachado', text: 'ab', before: '~~', after: '~~' },
+                            { key: 'list', label: 'Lista con viñetas', icon: 'list' }
+                        ];
+                        formatActions.forEach(action => {
+                            const button = document.createElement('button');
+                            button.type = 'button';
+                            button.className = `note-format-action note-format-${action.key}`;
+                            button.setAttribute('aria-label', action.label);
+                            button.title = action.label;
+                            if (action.icon) {
+                                const icon = document.createElement('i');
+                                icon.dataset.lucide = action.icon;
+                                icon.setAttribute('aria-hidden', 'true');
+                                button.appendChild(icon);
+                            } else {
+                                button.textContent = action.text;
+                            }
+                            button.addEventListener('mousedown', event => event.preventDefault());
+                            button.addEventListener('click', () => {
+                                if (action.key === 'list') {
+                                    formatList();
+                                } else {
+                                    formatSelection(action.before, action.after);
                                 }
-                            }, 400);
+                            });
+                            formatToolbar.appendChild(button);
                         });
-                        container.append(toolbar, textarea);
-                        refreshSelect();
+
+                        const notifyEditorInput = () => textarea.dispatchEvent(new Event('input', { bubbles: true }));
+                        const formatSelection = (before, after) => {
+                            const start = textarea.selectionStart;
+                            const end = textarea.selectionEnd;
+                            const selected = textarea.value.slice(start, end);
+                            const isWrapped = selected.length >= before.length + after.length &&
+                                selected.startsWith(before) && selected.endsWith(after);
+                            if (isWrapped) {
+                                const unwrapped = selected.slice(before.length, selected.length - after.length);
+                                textarea.setRangeText(unwrapped, start, end, 'select');
+                            } else {
+                                textarea.setRangeText(`${before}${selected}${after}`, start, end, selected ? 'select' : 'end');
+                                if (!selected) textarea.setSelectionRange(start + before.length, start + before.length);
+                            }
+                            textarea.focus();
+                            notifyEditorInput();
+                        };
+                        const formatList = () => {
+                            const value = textarea.value;
+                            const start = textarea.selectionStart;
+                            const end = textarea.selectionEnd;
+                            if (start === end) {
+                                const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+                                const alreadyBulleted = value.slice(lineStart, lineStart + 2) === '- ';
+                                const marker = alreadyBulleted ? '' : '- ';
+                                textarea.setRangeText(marker, lineStart, lineStart + (alreadyBulleted ? 2 : 0), 'end');
+                                const cursor = start + (alreadyBulleted ? -2 : 2);
+                                textarea.setSelectionRange(cursor, cursor);
+                            } else {
+                                const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+                                const lineBreak = value.indexOf('\n', end);
+                                const lineEnd = lineBreak === -1 ? value.length : lineBreak;
+                                const lines = value.slice(lineStart, lineEnd).split('\n');
+                                const removeMarkers = lines.every(line => !line.trim() || line.startsWith('- '));
+                                const formatted = lines.map(line => {
+                                    if (removeMarkers) return line.startsWith('- ') ? line.slice(2) : line;
+                                    return line.trim() ? `- ${line}` : line;
+                                }).join('\n');
+                                textarea.setRangeText(formatted, lineStart, lineEnd, 'select');
+                            }
+                            textarea.focus();
+                            notifyEditorInput();
+                        };
+                        const onEditorKeydown = event => {
+                            if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+                            const key = event.key.toLowerCase();
+                            let action;
+                            if (key === 'b') action = formatActions[0];
+                            else if (key === 'i') action = formatActions[1];
+                            else if (key === 'u') action = formatActions[2];
+                            else if (event.shiftKey && key === 'x') action = formatActions[3];
+                            else if (event.shiftKey && event.code === 'Digit8') action = formatActions[4];
+                            if (!action) return;
+                            event.preventDefault();
+                            if (action.key === 'list') formatList();
+                            else formatSelection(action.before, action.after);
+                        };
+                        textarea.addEventListener('keydown', onEditorKeydown);
+
+                        const createButton = winState.elem.querySelector('.note-create-btn');
+                        createButton.addEventListener('click', () => {
+                            appLauncher.createNote().catch(error => {
+                                console.error('No se pudo crear una nota.', error);
+                                notifyWorkspace(error.message || 'No se pudo crear una nota.');
+                            });
+                        });
+
+                        const saveIndicator = winState.elem.querySelector('.note-save-indicator');
+                        const updateSaveStatus = status => {
+                            const labels = { saving: 'Guardando', saved: 'Guardado', error: 'Error al guardar' };
+                            saveIndicator.dataset.state = status;
+                            saveIndicator.title = labels[status];
+                            saveIndicator.setAttribute('aria-label', labels[status]);
+                        };
+                        noteQueue.statusListeners.add(updateSaveStatus);
+                        updateSaveStatus(noteQueue.status);
+                        const updateSnapshot = saved => { documentSnapshot = { ...saved }; };
+                        noteQueue.snapshotListeners.add(updateSnapshot);
+
+                        const menuButton = winState.elem.querySelector('.note-menu-btn');
+                        const menu = document.createElement('div');
+                        menu.className = 'app-context-menu note-options-menu';
+                        menu.setAttribute('role', 'menu');
+                        menu.setAttribute('aria-label', 'Opciones de nota');
+                        menu.hidden = true;
+
+                        const palette = document.createElement('div');
+                        palette.className = 'note-color-palette';
+                        palette.setAttribute('role', 'group');
+                        palette.setAttribute('aria-label', 'Color de nota');
+                        const renderPaletteSelection = () => {
+                            palette.querySelectorAll('.note-color-swatch').forEach(button => {
+                                const selected = button.dataset.color === documentSnapshot.color;
+                                button.classList.toggle('selected', selected);
+                                button.setAttribute('aria-pressed', String(selected));
+                            });
+                        };
+                        noteColorOptions.forEach(option => {
+                            const button = document.createElement('button');
+                            button.type = 'button';
+                            button.className = 'note-color-swatch';
+                            button.dataset.color = option.value;
+                            button.setAttribute('aria-label', option.label);
+                            button.title = option.label;
+                            button.addEventListener('click', () => {
+                                documentSnapshot.color = option.value;
+                                winState.elem.dataset.noteColor = option.value;
+                                renderPaletteSelection();
+                                queueNoteSave(noteQueue, documentSnapshot);
+                            });
+                            palette.appendChild(button);
+                        });
+                        renderPaletteSelection();
+                        menu.appendChild(palette);
+
+                        const addMenuAction = (icon, label, action, danger = false) => {
+                            const button = document.createElement('button');
+                            button.type = 'button';
+                            button.className = `app-context-menu-item${danger ? ' note-menu-danger' : ''}`;
+                            button.setAttribute('role', 'menuitem');
+                            button.innerHTML = `<i data-lucide="${icon}" aria-hidden="true"></i><span>${label}</span>`;
+                            button.addEventListener('click', () => {
+                                menu.hidden = true;
+                                menuButton.setAttribute('aria-expanded', 'false');
+                                action();
+                            });
+                            menu.appendChild(button);
+                        };
+                        const addSeparator = () => {
+                            const separator = document.createElement('div');
+                            separator.className = 'app-context-menu-separator';
+                            separator.setAttribute('role', 'separator');
+                            menu.appendChild(separator);
+                        };
+                        addMenuAction('notebook-tabs', 'Lista de notas', () => {
+                            appLauncher.openNoteList().catch(error => {
+                                console.error('No se pudo abrir la lista de notas.', error);
+                                notifyWorkspace(error.message || 'No se pudo abrir la lista de notas.');
+                            });
+                        });
+                        addMenuAction('pencil', 'Renombrar nota', () => {
+                            showNoteManagementDialog({
+                                title: 'Renombrar nota',
+                                message: 'El nuevo nombre actualizará también el título de esta ventana.',
+                                value: documentSnapshot.name,
+                                confirmLabel: 'Guardar',
+                                onConfirm: async newName => {
+                                    await flushNoteSave(noteQueue);
+                                    const latest = await window.HomescreenWorkspace.getDocument(documentId);
+                                    if (!latest) throw new Error('La nota ya no existe.');
+                                    queueNoteSave(noteQueue, { ...latest, name: newName, color: documentSnapshot.color });
+                                    await flushNoteSave(noteQueue);
+                                    Array.from(wm.windows.values())
+                                        .filter(state => state.toolType === 'note' && state.documentId === documentId)
+                                        .forEach(state => wm.setWindowTitle(state.id, newName));
+                                }
+                            });
+                        });
+                        addSeparator();
+                        addMenuAction('trash-2', 'Eliminar nota', () => {
+                            showNoteManagementDialog({
+                                title: 'Eliminar nota',
+                                message: `¿Quieres eliminar «${documentSnapshot.name}»? Esta acción no se puede deshacer.`,
+                                confirmLabel: 'Eliminar',
+                                danger: true,
+                                onConfirm: async () => {
+                                    await flushNoteSave(noteQueue);
+                                    await window.HomescreenWorkspace.deleteDocument(documentId);
+                                    window.dispatchEvent(new CustomEvent('homescreen:workspace-change'));
+                                    wm.closeWindow(winState.id);
+                                }
+                            });
+                        }, true);
+                        winState.elem.appendChild(menu);
+
+                        menuButton.addEventListener('click', event => {
+                            event.stopPropagation();
+                            menu.hidden = !menu.hidden;
+                            menuButton.setAttribute('aria-expanded', String(!menu.hidden));
+                        });
+                        const closeMenuOnOutside = event => {
+                            if (menu.hidden || menu.contains(event.target) || menuButton.contains(event.target)) return;
+                            menu.hidden = true;
+                            menuButton.setAttribute('aria-expanded', 'false');
+                        };
+                        document.addEventListener('pointerdown', closeMenuOnOutside);
+
+                        textarea.addEventListener('input', () => {
+                            documentSnapshot.content = textarea.value;
+                            queueNoteSave(noteQueue, documentSnapshot);
+                        });
+                        const flushOnWindowClose = event => {
+                            if (event.detail?.id !== winState.id) return;
+                            flushNoteSave(noteQueue).catch(error => console.error('No se pudo guardar la nota al cerrar su ventana.', error));
+                            noteQueue.statusListeners.delete(updateSaveStatus);
+                            noteQueue.snapshotListeners.delete(updateSnapshot);
+                            document.removeEventListener('pointerdown', closeMenuOnOutside);
+                            window.removeEventListener('homescreen:window-closed', flushOnWindowClose);
+                        };
+                        window.addEventListener('homescreen:window-closed', flushOnWindowClose);
+                        container.append(textarea, formatToolbar);
+                        window.homescreenCreateIcons();
                     }
                 };
                 return wm.createWindow(config);
@@ -1226,6 +1868,8 @@
                     try {
                         if (record.toolType === 'note' && record.documentId) {
                             await appLauncher.openDocumentNote(record.documentId, record);
+                        } else if (record.toolType === 'note-list') {
+                            await appLauncher.openNoteList(record);
                         } else if (record.toolType === 'tasks' && record.documentId) {
                             await appLauncher.openTaskList(record.documentId, record);
                         } else if (record.toolType === 'calculator') {
