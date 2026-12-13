@@ -15,6 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600;700&display=swap" rel="stylesheet" />
   <script src="../lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     :root {
       /* Paleta Cromática Orgánica y Oscura */
@@ -25,7 +26,7 @@
       /* Configuración Neo-Glass Pure */
       --glass: rgba(15, 15, 15, 0.6);
       --glass-border: rgba(255, 255, 255, 0.08);
-      --blur-val: 30px;
+      --blur-val: 20px;
 
       /* Jerarquía Textual */
       --text-main: #FFFFFF;
@@ -41,6 +42,7 @@
       /* Físicas de Animación Progresivas */
       --bezier: cubic-bezier(0.16, 1, 0.3, 1);
       --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --dropdown-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 
     * {
@@ -57,6 +59,10 @@
       height: 100dvh;
       overflow: hidden;
       user-select: none;
+    }
+
+    body.no-blur {
+      --blur-val: 0px;
     }
 
     .app-container {
@@ -76,49 +82,271 @@
       pointer-events: none;
     }
 
+    body.no-blur .app-container.backgrounded {
+      filter: none;
+      opacity: 0.45;
+    }
+
     header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       padding: 24px 0 16px 0;
       border-bottom: 1px solid var(--glass-border);
+      gap: 12px;
+      position: relative;
+      z-index: 40;
+    }
+
+    header:has(.dropdown-container.open) {
+      z-index: 9998;
     }
 
     .header-left {
       display: flex;
       align-items: center;
-      gap: 16px;
+      gap: 14px;
+      min-width: 0;
     }
 
     .app-icon-badge {
       width: 44px;
       height: 44px;
       border-radius: 14px;
-      background: radial-gradient(circle at center, rgba(255,255,255,0.1) 0%, rgba(0,0,0,0) 100%);
+      background: radial-gradient(circle at center, rgba(255,255,255,0.12) 0%, rgba(0,0,0,0) 100%);
       border: 1px solid var(--glass-border);
       display: flex;
       align-items: center;
       justify-content: center;
       box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+      flex-shrink: 0;
+      transition: transform 0.35s var(--spring), border-color 0.25s;
+    }
+
+    .app-icon-badge:hover {
+      transform: scale(1.06) rotate(-3deg);
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
     h1 {
-      font-size: 1.4rem;
+      font-size: 1.35rem;
       font-weight: 600;
       letter-spacing: -0.02em;
       line-height: 1.2;
     }
 
+    /* =========================================================================
+       DROPDOWNS PERSONALIZADOS ESTILIZADOS (Sin <select> nativos)
+       ========================================================================= */
+    .dropdown-container {
+      position: relative;
+      display: inline-block;
+      min-width: 150px;
+      z-index: 30;
+    }
+
+    .dropdown-container.auto-width {
+      min-width: auto;
+    }
+
+    .dropdown-container.full-width {
+      width: 100%;
+      min-width: 100%;
+    }
+
+    .dropdown-container.open {
+      z-index: 9999;
+    }
+
+    .dropdown-container.open .dropdown-options {
+      z-index: 10000;
+    }
+
+    .dropdown-select {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 8px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s var(--dropdown-ease);
+      white-space: nowrap;
+    }
+
+    .dropdown-select:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .dropdown-select:active {
+      transform: scale(0.985);
+    }
+
+    .dropdown-select.profile-trigger {
+      color: var(--accent-cyan);
+      padding: 6px 11px;
+    }
+
+    .dropdown-select.icon-only-trigger {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border-radius: 50%;
+      justify-content: center;
+      gap: 0;
+    }
+
+    .dropdown-select.form-trigger {
+      padding: 13px 16px;
+      border-radius: 14px;
+      font-size: 0.92rem;
+      font-weight: 400;
+    }
+
+    .dropdown-chevron {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      transition: transform 0.28s var(--dropdown-ease), color 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .dropdown-container.open .dropdown-chevron {
+      transform: rotate(180deg);
+      color: var(--text-main);
+    }
+
+    .dropdown-options {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      width: 100%;
+      min-width: 175px;
+      background: rgba(30, 30, 30, 0.85);
+      backdrop-filter: blur(var(--blur-val));
+      -webkit-backdrop-filter: blur(var(--blur-val));
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      z-index: 170;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-8px) scale(0.96);
+      transform-origin: top center;
+      transition: opacity 0.28s var(--dropdown-ease), transform 0.28s var(--dropdown-ease);
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    body.no-blur .dropdown-options {
+      background: #1a1a1c;
+    }
+
+    .dropdown-options.align-right {
+      left: auto;
+      right: 0;
+      transform-origin: top right;
+    }
+
+    .dropdown-options.wide {
+      min-width: 220px;
+    }
+
+    .dropdown-container.open .dropdown-options {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+
+    .dropdown-option {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 400;
+      padding: 10px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      width: 100%;
+      transition: background 0.18s ease, color 0.18s ease, transform 0.18s var(--dropdown-ease);
+    }
+
+    .dropdown-option:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+    }
+
+    .dropdown-option:active {
+      transform: scale(0.98);
+    }
+
+    .dropdown-option.selected {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.05);
+      font-weight: 500;
+    }
+
+    .dropdown-option.danger {
+      color: var(--accent-danger);
+    }
+
+    .dropdown-option.danger:hover {
+      background: rgba(255, 69, 58, 0.12);
+      color: var(--accent-danger);
+    }
+
+    .dropdown-divider {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.08);
+      margin: 3px 4px;
+    }
+
+    .dropdown-option-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ========================================================================= */
+
     .subtitle {
       font-size: 0.85rem;
       color: var(--text-muted);
       font-variant-numeric: tabular-nums;
-      transition: transform 0.3s var(--spring);
+      transition: transform 0.3s var(--spring), color 0.25s;
+      margin-top: 2px;
     }
 
     .toolbox {
       display: flex;
-      gap: 8px;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
     .btn-icon {
@@ -132,12 +360,17 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: background 0.3s var(--bezier), color 0.3s var(--bezier);
+      transition: background 0.25s var(--bezier), color 0.25s var(--bezier), transform 0.25s var(--spring);
     }
 
     .btn-icon:hover {
       background: var(--surface-hover);
       color: var(--text-main);
+      transform: translateY(-1px);
+    }
+
+    .btn-icon:active {
+      transform: scale(0.92);
     }
     
     .btn-icon.accent-cyan:hover {
@@ -151,15 +384,23 @@
     }
 
     .compatibility-banner {
-      margin: 16px 0;
-      padding: 16px;
+      margin: 16px 0 12px 0;
+      padding: 15px 16px;
       border-radius: 16px;
       background: var(--surface);
       border: 1px solid var(--glass-border);
       font-size: 0.9rem;
       font-weight: 500;
       text-align: center;
-      transition: all 0.3s var(--bezier);
+      transition: transform 0.3s var(--spring), border-color 0.25s ease, background 0.25s ease;
+      animation: bannerEnter 0.45s var(--bezier) both;
+      position: relative;
+      z-index: 10;
+    }
+
+    @keyframes bannerEnter {
+      from { opacity: 0; transform: translateY(-6px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
     .compatibility-banner.clickable {
@@ -169,6 +410,109 @@
     .compatibility-banner.clickable:hover {
       border-color: rgba(255, 255, 255, 0.15);
       background: var(--surface-hover);
+      transform: translateY(-1px);
+    }
+
+    .compatibility-banner.clickable:active {
+      transform: scale(0.99);
+    }
+
+    /* BARRA DE BÚSQUEDA Y VISTA SIMPLIFICADA */
+    .list-controls {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      align-items: center;
+      position: relative;
+      z-index: 25;
+    }
+
+    .search-box-wrap {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-box-wrap svg, .search-box-wrap i {
+      position: absolute;
+      left: 12px;
+      color: var(--text-muted);
+      pointer-events: none;
+      transition: color 0.2s ease;
+    }
+
+    .control-search {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 9px 12px 9px 36px;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.86rem;
+      outline: none;
+      transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.25s ease;
+    }
+
+    .control-search:focus {
+      border-color: rgba(100, 210, 255, 0.35);
+      background: var(--surface-hover);
+      box-shadow: 0 0 0 3px rgba(100, 210, 255, 0.08);
+    }
+
+    .search-box-wrap:focus-within i,
+    .search-box-wrap:focus-within svg {
+      color: var(--accent-cyan);
+    }
+
+    /* BANNER DE ALERTAS DE CONFLICTOS / DEPENDENCIAS */
+    .alerts-strip {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+      position: relative;
+      z-index: 10;
+    }
+
+    .alert-item {
+      background: rgba(255, 159, 10, 0.08);
+      border: 1px solid rgba(255, 159, 10, 0.25);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      color: var(--accent-warning);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      animation: cardAppear 0.35s var(--bezier) both;
+    }
+
+    .alert-item.conflict {
+      background: rgba(255, 69, 58, 0.08);
+      border-color: rgba(255, 69, 58, 0.25);
+      color: var(--accent-danger);
+    }
+
+    .alert-action-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: var(--text-main);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.2s, transform 0.2s var(--spring);
+    }
+
+    .alert-action-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+      transform: translateY(-1px);
     }
 
     .main-content {
@@ -176,6 +520,8 @@
       overflow-y: auto;
       padding-bottom: 100px;
       scrollbar-width: none;
+      position: relative;
+      z-index: 5;
     }
     .main-content::-webkit-scrollbar { display: none; }
 
@@ -191,6 +537,43 @@
       }
     }
 
+    /* MODO COMPACTO */
+    .added-mods-grid.compact-mode {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .added-mods-grid.compact-mode .mod-card {
+      padding: 12px 16px;
+      border-radius: 14px;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .added-mods-grid.compact-mode .mod-card-header {
+      padding-right: 0;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .added-mods-grid.compact-mode .versions-clamp,
+    .added-mods-grid.compact-mode .btn-toggle-expand {
+      display: none;
+    }
+
+    .added-mods-grid.compact-mode .compact-latest {
+      display: inline-block;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-right: 68px;
+      white-space: nowrap;
+    }
+
+    .compact-latest {
+      display: none;
+    }
+
     .mod-card {
       background: var(--surface);
       border: 1px solid var(--glass-border);
@@ -200,27 +583,54 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
-      animation: cardAppear 0.4s var(--bezier) both;
-      transition: border-color 0.3s var(--bezier), background 0.3s var(--bezier);
+      animation: cardAppear 0.42s var(--bezier) both;
+      transition: transform 0.32s var(--spring), border-color 0.25s var(--bezier), background 0.25s var(--bezier), box-shadow 0.3s ease;
     }
 
     .mod-card:hover {
-      border-color: rgba(255,255,255,0.15);
+      border-color: rgba(255,255,255,0.16);
       background: var(--surface-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
     }
 
     .mod-card-header {
       display: flex;
       align-items: center;
       gap: 10px;
-      padding-right: 32px;
+      padding-right: 64px;
       flex-wrap: wrap;
+    }
+
+    .mod-card-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      object-fit: cover;
+      background: #000;
+      border: 1px solid var(--glass-border);
+      flex-shrink: 0;
+      transition: transform 0.25s var(--spring);
+    }
+
+    .mod-card:hover .mod-card-icon {
+      transform: scale(1.06);
     }
 
     .mod-card-title {
       font-weight: 600;
       font-size: 1.05rem;
       letter-spacing: -0.01em;
+      color: var(--text-main);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: color 0.2s ease;
+    }
+
+    a.mod-card-title:hover {
+      color: var(--accent-cyan);
     }
 
     /* BADGES DE SALUD/COMPATIBILIDAD */
@@ -250,6 +660,11 @@
       color: var(--accent-success);
       border: 1px solid rgba(52, 199, 89, 0.25);
     }
+    .badge-loader {
+      background: rgba(191, 90, 242, 0.12);
+      color: var(--accent-purple);
+      border: 1px solid rgba(191, 90, 242, 0.25);
+    }
 
     .versions-clamp {
       font-size: 0.85rem;
@@ -266,6 +681,7 @@
       display: block;
       overflow: visible;
       -webkit-line-clamp: unset;
+      animation: cardAppear 0.25s var(--bezier);
     }
 
     .btn-toggle-expand {
@@ -280,12 +696,146 @@
       gap: 4px;
       width: fit-content;
       margin-top: auto;
+      transition: transform 0.2s var(--spring), opacity 0.2s;
     }
 
-    .card-remove-btn {
+    .btn-toggle-expand:hover {
+      opacity: 0.85;
+      transform: translateX(2px);
+    }
+
+    .card-actions {
       position: absolute;
-      top: 14px;
-      right: 14px;
+      top: 12px;
+      right: 12px;
+      display: flex;
+      gap: 2px;
+    }
+
+    .card-actions .btn-icon {
+      width: 30px;
+      height: 30px;
+    }
+
+    /* VISTA DE MATRIZ COMPARATIVA */
+    .matrix-wrapper {
+      background: var(--surface);
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+      overflow: auto;
+      max-height: 100%;
+      animation: cardAppear 0.35s var(--bezier);
+    }
+
+    .matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    .matrix-table th, .matrix-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--glass-border);
+      border-right: 1px solid var(--glass-border);
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .matrix-table th:first-child, .matrix-table td:first-child {
+      position: sticky;
+      left: 0;
+      background: var(--surface);
+      text-align: left;
+      font-weight: 600;
+      z-index: 2;
+    }
+
+    .matrix-table thead th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-hover);
+      color: var(--text-main);
+      z-index: 3;
+    }
+
+    .matrix-table thead th:first-child {
+      z-index: 4;
+    }
+
+    .matrix-dot-ok {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent-success);
+      box-shadow: 0 0 8px rgba(52, 199, 89, 0.45);
+    }
+
+    .matrix-dot-no {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(255, 69, 58, 0.35);
+    }
+
+    /* TOAST DESHACER Y NOTIFICACIONES */
+    .toast-container {
+      position: fixed;
+      bottom: calc(env(safe-area-inset-bottom) + 24px);
+      left: 24px;
+      right: 92px;
+      z-index: 220;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      max-width: 440px;
+    }
+
+    .toast-item {
+      background: rgba(28, 28, 30, 0.92);
+      backdrop-filter: blur(var(--blur-val));
+      -webkit-backdrop-filter: blur(var(--blur-val));
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-main);
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-size: 0.88rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+      pointer-events: auto;
+      animation: toastPop 0.35s var(--spring);
+    }
+
+    @keyframes toastPop {
+      from { opacity: 0; transform: translateY(14px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    body.no-blur .toast-item {
+      background: #18181a;
+    }
+
+    .toast-undo-btn {
+      background: var(--accent-cyan);
+      color: #000;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-family: inherit;
+      flex-shrink: 0;
+      transition: transform 0.2s var(--spring);
+    }
+
+    .toast-undo-btn:hover {
+      transform: scale(1.05);
     }
 
     /* BOTÓN DE ACCIÓN FIJO EN LA ESQUINA INFERIOR DERECHA (FAB ESTABLE) */
@@ -305,29 +855,30 @@
       border: none;
       cursor: pointer;
       box-shadow: 0 8px 32px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.1);
-      transition: transform 0.3s var(--spring), background-color 0.3s var(--bezier);
+      transition: transform 0.32s var(--spring), background-color 0.25s var(--bezier), box-shadow 0.25s;
     }
 
     .fab-fixed-btn:hover {
-      transform: scale(1.06);
-      background: #f0f0f0;
+      transform: scale(1.08) rotate(90deg);
+      background: #f2f2f7;
+      box-shadow: 0 12px 36px rgba(255,255,255,0.18);
     }
 
     .fab-fixed-btn:active {
-      transform: scale(0.95);
+      transform: scale(0.94);
     }
 
     /* MODALES MÓVILES / DESKTOP */
     .modal-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(0,0,0,0.4);
+      background: rgba(0,0,0,0.55);
       z-index: 100;
       display: flex;
       align-items: flex-end;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.4s var(--bezier);
+      transition: opacity 0.35s var(--bezier);
     }
 
     @media (min-width: 600px) {
@@ -350,8 +901,8 @@
       max-height: 85dvh;
       display: flex;
       flex-direction: column;
-      transform: translateY(100%);
-      transition: transform 0.4s var(--bezier);
+      transform: translateY(100%) scale(0.98);
+      transition: transform 0.42s var(--bezier);
     }
 
     @media (min-width: 600px) {
@@ -359,18 +910,18 @@
         width: 550px;
         border: 1px solid var(--glass-border);
         border-radius: 24px;
-        max-height: 75dvh;
-        transform: translateY(30px);
+        max-height: 80dvh;
+        transform: translateY(24px) scale(0.96);
         box-shadow: 0 20px 50px rgba(0,0,0,0.8);
       }
     }
 
     .modal-overlay.active .modal-sheet {
-      transform: translateY(0);
+      transform: translateY(0) scale(1);
     }
 
     .modal-header {
-      padding: 24px;
+      padding: 22px 24px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -378,7 +929,7 @@
     }
 
     .modal-title {
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       font-weight: 600;
       letter-spacing: -0.01em;
     }
@@ -399,6 +950,7 @@
       padding: 4px;
       border-radius: 12px;
       margin-bottom: 20px;
+      gap: 2px;
     }
 
     .segment-btn {
@@ -406,22 +958,23 @@
       background: transparent;
       border: none;
       color: var(--text-muted);
-      padding: 10px 5px;
-      font-size: 0.85rem;
+      padding: 10px 4px;
+      font-size: 0.8rem;
       font-weight: 500;
       border-radius: 8px;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 5px;
       font-family: inherit;
-      transition: all 0.2s var(--bezier);
+      transition: all 0.24s var(--bezier);
     }
 
     .segment-btn.active {
       background: var(--surface-hover);
       color: var(--text-main);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
     }
 
     .tab-panel {
@@ -430,7 +983,12 @@
 
     .tab-panel.active {
       display: block;
-      animation: cardAppear 0.3s var(--bezier);
+      animation: panelSlide 0.3s var(--bezier);
+    }
+
+    @keyframes panelSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     /* CAMPOS DE FORMULARIO */
@@ -449,11 +1007,12 @@
       font-family: inherit;
       font-size: 0.95rem;
       outline: none;
-      transition: border-color 0.3s var(--bezier), box-shadow 0.3s var(--bezier);
+      transition: border-color 0.25s var(--bezier), box-shadow 0.25s var(--bezier);
     }
 
     .input-field:focus {
-      border-color: rgba(255,255,255,0.25);
+      border-color: rgba(100, 210, 255, 0.4);
+      box-shadow: 0 0 0 3px rgba(100, 210, 255, 0.08);
     }
 
     textarea.input-field {
@@ -463,9 +1022,28 @@
 
     .search-row {
       display: grid;
-      grid-template-columns: 1fr 110px;
+      grid-template-columns: 1fr auto;
       gap: 10px;
       margin-bottom: 16px;
+      align-items: stretch;
+    }
+
+    /* ZONA DROP ARCHIVOS / MRPACK / JAR */
+    .drop-zone {
+      border: 2px dashed rgba(255, 255, 255, 0.16);
+      border-radius: 16px;
+      padding: 28px 16px;
+      text-align: center;
+      background: var(--bg);
+      cursor: pointer;
+      transition: border-color 0.25s, background 0.25s, transform 0.25s var(--spring);
+      margin-bottom: 14px;
+    }
+
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: var(--accent-cyan);
+      background: rgba(100, 210, 255, 0.05);
+      transform: scale(1.01);
     }
 
     /* CONTENEDOR DE PÍLDORAS */
@@ -490,7 +1068,12 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      transition: all 0.2s var(--bezier);
+      transition: all 0.22s var(--spring);
+    }
+
+    .version-pill:hover {
+      transform: translateY(-1px);
+      border-color: rgba(255,255,255,0.18);
     }
 
     .version-pill input {
@@ -499,8 +1082,9 @@
 
     .version-pill.checked {
       border-color: var(--accent-cyan);
-      background: rgba(100, 210, 255, 0.05);
+      background: rgba(100, 210, 255, 0.08);
       color: var(--accent-cyan);
+      transform: scale(1.03);
     }
 
     .btn-action {
@@ -508,13 +1092,18 @@
       background: var(--text-main);
       color: var(--bg);
       font-weight: 600;
-      padding: 16px;
+      padding: 15px;
       border-radius: 14px;
       border: none;
       cursor: pointer;
       font-family: inherit;
       font-size: 0.95rem;
-      transition: transform 0.2s var(--bezier), opacity 0.2s var(--bezier);
+      transition: transform 0.24s var(--spring), opacity 0.2s var(--bezier), box-shadow 0.2s;
+    }
+
+    .btn-action:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(255,255,255,0.12);
     }
 
     .btn-action:active:not(:disabled) {
@@ -523,6 +1112,30 @@
     
     .btn-action:disabled {
       cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text-main);
+      border: 1px solid var(--glass-border);
+      font-weight: 600;
+      padding: 14px;
+      border-radius: 14px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.92rem;
+      transition: background 0.2s, transform 0.22s var(--spring), border-color 0.2s;
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-hover);
+      border-color: rgba(255,255,255,0.16);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.98);
     }
 
     /* LISTA DE VERSIONES EN POPUP COMPLETO */
@@ -538,6 +1151,7 @@
       border: 1px solid var(--glass-border);
       border-radius: 14px;
       padding: 16px;
+      animation: cardAppear 0.3s var(--bezier) both;
     }
 
     .popup-group-title {
@@ -590,12 +1204,14 @@
       border: 1px solid var(--glass-border);
       border-radius: 14px;
       cursor: pointer;
-      transition: all 0.2s var(--bezier);
+      animation: cardAppear 0.28s var(--bezier) both;
+      transition: all 0.22s var(--spring);
     }
 
     .api-result-item:hover {
       background: var(--surface-hover);
       border-color: var(--accent-purple);
+      transform: translateX(3px);
     }
 
     .api-result-item img {
@@ -634,11 +1250,13 @@
       border-radius: 16px;
       padding: 16px;
       margin-bottom: 12px;
-      transition: border-color 0.3s ease;
+      animation: cardAppear 0.32s var(--bezier) both;
+      transition: border-color 0.25s ease, transform 0.25s var(--spring);
     }
     
     .bottleneck-scenario:hover {
       border-color: rgba(255, 255, 255, 0.2);
+      transform: translateY(-2px);
     }
     
     .scenario-header {
@@ -680,6 +1298,362 @@
       gap: 6px;
     }
 
+    /* EXPORT OPTIONS & SETTINGS ROWS */
+    .settings-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .settings-group-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .setting-card {
+      background: var(--bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s, transform 0.22s var(--spring);
+    }
+
+    .setting-card:hover {
+      border-color: rgba(255, 255, 255, 0.18);
+      background: var(--surface-hover);
+      transform: translateX(2px);
+    }
+
+    /* SWITCH TOGGLE */
+    .switch-pill {
+      width: 44px;
+      height: 26px;
+      background: var(--surface-hover);
+      border: 1px solid var(--glass-border);
+      border-radius: 100px;
+      position: relative;
+      transition: background 0.25s var(--bezier);
+      flex-shrink: 0;
+    }
+
+    .switch-pill::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      transition: transform 0.28s var(--spring), background 0.25s;
+    }
+
+    .switch-pill.on {
+      background: rgba(100, 210, 255, 0.22);
+      border-color: var(--accent-cyan);
+    }
+
+    .switch-pill.on::after {
+      transform: translateX(18px);
+      background: var(--accent-cyan);
+    }
+
+    /* =========================================================================
+       ASISTENTE MINI-ROBOT CUTE (SIN RESALTAR EN BUSCADOR NI OVERLAY BUGGY)
+       ========================================================================= */
+    .robot-guide-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10050;
+      pointer-events: none;
+      display: none;
+    }
+
+    .robot-guide-layer.active {
+      display: block;
+    }
+
+    .robot-mask-piece {
+      position: fixed;
+      background: rgba(0, 0, 0, 0.42);
+      pointer-events: none;
+      z-index: 10050;
+      transition: top 0.35s var(--bezier), left 0.35s var(--bezier), width 0.35s var(--bezier), height 0.35s var(--bezier), opacity 0.22s ease;
+    }
+
+    .robot-spotlight-ring {
+      position: fixed;
+      border-radius: 16px;
+      border: 2px solid var(--accent-cyan);
+      box-shadow: 0 0 18px rgba(100, 210, 255, 0.45);
+      pointer-events: none;
+      transition: top 0.38s var(--spring), left 0.38s var(--spring), width 0.38s var(--spring), height 0.38s var(--spring), opacity 0.22s ease;
+      z-index: 10052;
+    }
+
+    .robot-dock {
+      position: fixed;
+      z-index: 10060;
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+      max-width: min(350px, calc(100vw - 32px));
+      transition: top 0.4s var(--spring), left 0.4s var(--spring), right 0.4s var(--spring), bottom 0.4s var(--spring);
+    }
+
+    .robot-character-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mini-robot-bot {
+      width: 58px;
+      height: 54px;
+      border-radius: 18px;
+      background: linear-gradient(165deg, #242429 0%, #141417 100%);
+      border: 1.5px solid rgba(100, 210, 255, 0.45);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65), 0 0 18px rgba(100, 210, 255, 0.18);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      animation: robotFloat 2.6s ease-in-out infinite;
+      transition: transform 0.25s var(--spring), border-color 0.25s;
+      flex-shrink: 0;
+    }
+
+    .mini-robot-bot:hover {
+      transform: scale(1.07);
+      border-color: var(--accent-cyan);
+    }
+
+    /* Antena adorable */
+    .mini-robot-bot::before {
+      content: '';
+      position: absolute;
+      top: -9px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 2.5px;
+      height: 8px;
+      background: rgba(100, 210, 255, 0.7);
+      border-radius: 4px;
+    }
+
+    .mini-robot-bot::after {
+      content: '';
+      position: absolute;
+      top: -13px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      box-shadow: 0 0 10px var(--accent-cyan);
+      animation: antennaPulse 1.8s ease-in-out infinite;
+    }
+
+    @keyframes antennaPulse {
+      0%, 100% { opacity: 0.75; transform: translateX(-50%) scale(0.95); }
+      50% { opacity: 1; transform: translateX(-50%) scale(1.2); }
+    }
+
+    @keyframes robotFloat {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-5px) rotate(1.5deg); }
+    }
+
+    /* Visor y ojos alargados hacia abajo */
+    .robot-face {
+      width: 44px;
+      height: 32px;
+      border-radius: 12px;
+      background: #08090c;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding-top: 2px;
+    }
+
+    .robot-eye {
+      width: 6px;
+      height: 15px;
+      border-radius: 99px;
+      background: var(--accent-cyan);
+      box-shadow: 0 0 8px rgba(100, 210, 255, 0.7);
+      transform-origin: center;
+      animation: robotBlink 3.8s infinite;
+    }
+
+    .robot-eye.right {
+      animation-delay: 0.08s;
+    }
+
+    @keyframes robotBlink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      95% { transform: scaleY(0.12); }
+      97% { transform: scaleY(1); }
+    }
+
+    .robot-bubble {
+      background: rgba(24, 24, 27, 0.96);
+      backdrop-filter: blur(var(--blur-val));
+      -webkit-backdrop-filter: blur(var(--blur-val));
+      border: 1px solid rgba(100, 210, 255, 0.25);
+      border-radius: 18px;
+      padding: 15px 16px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72);
+      animation: bubblePop 0.34s var(--spring) both;
+      width: 100%;
+    }
+
+    body.no-blur .robot-bubble {
+      background: #17171a;
+    }
+
+    @keyframes bubblePop {
+      from { opacity: 0; transform: translateY(10px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .robot-step-tag {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent-cyan);
+      margin-bottom: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .robot-auto-badge {
+      font-size: 0.65rem;
+      font-weight: 600;
+      color: var(--accent-success);
+      background: rgba(52, 199, 89, 0.12);
+      border: 1px solid rgba(52, 199, 89, 0.28);
+      padding: 2px 7px;
+      border-radius: 99px;
+      margin-bottom: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .robot-msg {
+      font-size: 0.86rem;
+      color: var(--text-main);
+      line-height: 1.48;
+      margin-bottom: 11px;
+    }
+
+    .robot-mod-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .robot-chip-btn {
+      background: rgba(191, 90, 242, 0.16);
+      border: 1px solid rgba(191, 90, 242, 0.4);
+      color: #e9c8ff;
+      border-radius: 99px;
+      padding: 5px 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.2s var(--spring), background 0.2s;
+    }
+
+    .robot-chip-btn:hover {
+      background: rgba(191, 90, 242, 0.28);
+      transform: translateY(-1px);
+    }
+
+    .robot-footer-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .robot-left-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .robot-link-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      cursor: pointer;
+      font-family: inherit;
+      padding: 4px 6px;
+      border-radius: 6px;
+      transition: color 0.2s, background 0.2s;
+    }
+
+    .robot-link-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .robot-link-btn.skip-all {
+      color: var(--accent-warning);
+    }
+
+    .robot-link-btn.skip-all:hover {
+      background: rgba(255, 159, 10, 0.12);
+    }
+
+    .robot-primary-btn {
+      background: var(--accent-cyan);
+      color: #000;
+      border: none;
+      border-radius: 10px;
+      padding: 7px 13px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.2s var(--spring), opacity 0.2s;
+    }
+
+    .robot-primary-btn:hover {
+      transform: scale(1.04);
+    }
+
+    /* MODAL CONFIRMACIÓN PERSONALIZADO */
+    .confirm-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
     /* ANIMACIONES */
     @keyframes cardAppear {
       from { opacity: 0; transform: translateY(8px); }
@@ -707,17 +1681,51 @@
           <i data-lucide="List-Check" size="20" style="color: var(--text-main);"></i>
         </div>
         <div>
-          <h1>Mod Checker</h1>
+          <div class="title-row">
+            <h1>Mod Checker</h1>
+            <!-- DROPDOWN ESTILIZADO DE PERFILES -->
+            <div class="dropdown-container auto-width" id="profileDropdown">
+              <button type="button" class="dropdown-select profile-trigger" onclick="toggleDropdown('profileDropdown', event)">
+                <span id="profileTriggerLabel">Principal</span>
+                <span class="dropdown-chevron"><i data-lucide="chevron-down" size="14"></i></span>
+              </button>
+              <div class="dropdown-options" id="profileDropdownMenu"></div>
+            </div>
+          </div>
           <p class="subtitle" id="globalCounter">0 mods guardados</p>
         </div>
       </div>
+
+      <!-- CABECERA LIMPIA: SOLO 3 CONTROLES CLAROS -->
       <div class="toolbox">
         <button class="btn-icon accent-cyan" onclick="openModal('bottleneck-modal')" title="Análisis de Actualización (Cuellos de botella)">
           <i data-lucide="git-branch" size="18"></i>
         </button>
-        <button class="btn-icon" onclick="exportData()" title="Exportar Copia"><i data-lucide="download" size="18"></i></button>
-        <button class="btn-icon" onclick="triggerImport()" title="Importar Copia"><i data-lucide="upload" size="18"></i></button>
-        <button class="btn-icon danger" onclick="clearMatrix()" title="Eliminar Todo"><i data-lucide="trash-2" size="18"></i></button>
+
+        <div class="dropdown-container auto-width" id="moreMenuDropdown">
+          <button type="button" class="dropdown-select icon-only-trigger" onclick="toggleDropdown('moreMenuDropdown', event)" title="Más opciones">
+            <i data-lucide="more-horizontal" size="18"></i>
+          </button>
+          <div class="dropdown-options align-right wide" id="moreDropdownMenu">
+            <button type="button" class="dropdown-option" onclick="closeAllDropdowns(); refreshAllFromModrinth();">
+              <span class="dropdown-option-left"><i data-lucide="refresh-cw" size="14"></i> Actualizar desde API</span>
+            </button>
+            <button type="button" class="dropdown-option" onclick="closeAllDropdowns(); openModal('export-modal');">
+              <span class="dropdown-option-left"><i data-lucide="download" size="14"></i> Exportar lista</span>
+            </button>
+            <button type="button" class="dropdown-option" onclick="closeAllDropdowns(); triggerImport();">
+              <span class="dropdown-option-left"><i data-lucide="upload" size="14"></i> Importar backup</span>
+            </button>
+            <div class="dropdown-divider"></div>
+            <button type="button" class="dropdown-option danger" onclick="closeAllDropdowns(); clearMatrix();">
+              <span class="dropdown-option-left"><i data-lucide="trash-2" size="14"></i> Vaciar perfil</span>
+            </button>
+          </div>
+        </div>
+
+        <button class="btn-icon" onclick="openModal('settings-modal')" title="Ajustes y Guía">
+          <i data-lucide="settings" size="18"></i>
+        </button>
       </div>
     </header>
 
@@ -725,24 +1733,47 @@
       Actualizando lista...
     </div>
 
-    <main class="main-content">
+    <div class="alerts-strip" id="alertsStrip"></div>
+
+    <!-- CONTROLES DE LISTA SIMPLIFICADOS (Buscador + Dropdown Vista/Filtros) -->
+    <div class="list-controls">
+      <div class="search-box-wrap">
+        <i data-lucide="search" size="15"></i>
+        <input type="text" id="mainSearchInput" class="control-search" placeholder="Buscar mod o versión..." oninput="renderApp()" />
+      </div>
+
+      <div class="dropdown-container auto-width" id="viewOptionsDropdown">
+        <button type="button" class="dropdown-select" onclick="toggleDropdown('viewOptionsDropdown', event)">
+          <span style="display:inline-flex;align-items:center;gap:6px;">
+            <i data-lucide="sliders-horizontal" size="14"></i>
+            <span id="viewOptionsLabel">Vista</span>
+          </span>
+          <span class="dropdown-chevron"><i data-lucide="chevron-down" size="14"></i></span>
+        </button>
+        <div class="dropdown-options align-right wide" id="viewOptionsMenu"></div>
+      </div>
+    </div>
+
+    <main class="main-content" id="mainContentArea">
       <div class="added-mods-grid" id="modList"></div>
     </main>
   </div>
 
-  <button class="fab-fixed-btn" onclick="openModal('add-modal')" title="Añadir Mod">
+  <div class="toast-container" id="toastContainer"></div>
+
+  <button class="fab-fixed-btn" onclick="openAddModal()" title="Añadir Mod">
     <i data-lucide="plus" size="24"></i>
   </button>
 
-  <!-- MODAL AÑADIR MOD -->
+  <!-- MODAL AÑADIR / EDITAR MOD -->
   <div class="modal-overlay" id="add-modal" onclick="closeActiveModalOnOverlay(event)">
     <div class="modal-sheet">
       <div class="modal-header">
-        <span class="modal-title">Añadir Mod</span>
+        <span class="modal-title" id="addModalTitle">Añadir Mod</span>
         <button class="btn-icon" onclick="closeActiveModal('add-modal')"><i data-lucide="x" size="18"></i></button>
       </div>
       <div class="modal-body">
-        <div class="segmented-control">
+        <div class="segmented-control" id="addModalTabs">
           <button class="segment-btn active" id="tab-btn-modrinth" onclick="switchTab('modrinth')">
             <i data-lucide="search" size="14"></i> Buscar
           </button>
@@ -750,20 +1781,27 @@
             <i data-lucide="edit-3" size="14"></i> Manual
           </button>
           <button class="segment-btn" id="tab-btn-markdown" onclick="switchTab('markdown')">
-            <i data-lucide="list" size="14"></i> Importar MD
+            <i data-lucide="list" size="14"></i> MD / URL
+          </button>
+          <button class="segment-btn" id="tab-btn-files" onclick="switchTab('files')">
+            <i data-lucide="folder-up" size="14"></i> Archivos
           </button>
         </div>
 
         <div class="tab-panel active" id="panel-modrinth">
           <div class="search-row">
-            <input type="text" id="modrinthQuery" class="input-field" placeholder="Escribe el nombre del mod..." onkeydown="if(event.key === 'Enter') queryModrinth()"/>
-            <select id="modrinthLoader" class="input-field">
-              <option value="fabric">Fabric</option>
-              <option value="forge">Forge</option>
-            </select>
+            <input type="text" id="modrinthQuery" class="input-field" placeholder="Nombre, URL o colección..." oninput="debouncedQueryModrinth()" onkeydown="if(event.key === 'Enter') queryModrinth()"/>
+            <!-- DROPDOWN ESTILIZADO LOADER BUSCADOR -->
+            <div class="dropdown-container" id="modrinthLoaderDropdown">
+              <button type="button" class="dropdown-select form-trigger" onclick="toggleDropdown('modrinthLoaderDropdown', event)">
+                <span id="modrinthLoaderLabel">Fabric</span>
+                <span class="dropdown-chevron"><i data-lucide="chevron-down" size="15"></i></span>
+              </button>
+              <div class="dropdown-options align-right" id="modrinthLoaderMenu"></div>
+            </div>
           </div>
           <button class="btn-action" style="background: var(--accent-purple); color: #fff;" onclick="queryModrinth()">
-            Buscar en el repositorio
+            Buscar en Modrinth
           </button>
           <div id="modrinthResults"></div>
         </div>
@@ -776,26 +1814,123 @@
             <input type="text" id="versionFilter" class="input-field" placeholder="Filtrar por versión..." oninput="filterPills()" />
           </div>
           <div class="folders-scroll-area" id="versionCheckboxes"></div>
-          <button class="btn-action" onclick="commitManualMod()">Guardar mod</button>
+          <button class="btn-action" id="manualSubmitBtn" onclick="commitManualMod()">Guardar mod</button>
         </div>
 
-        <!-- PANEL DE IMPORTACIÓN MARKDOWN -->
+        <!-- PANEL DE IMPORTACIÓN MARKDOWN / URLS / COLECCIONES -->
         <div class="tab-panel" id="panel-markdown">
           <div class="input-wrapper">
-            <textarea id="markdownInput" class="input-field" placeholder="Pega aquí tu lista de mods en formato markdown...&#10;Ej: [Axiom](https://modrinth.com/mod/axiom)"></textarea>
+            <textarea id="markdownInput" class="input-field" placeholder="Pega enlaces Markdown, URLs directas de Modrinth o una URL de colección...&#10;Ej: [Axiom](https://modrinth.com/mod/axiom)&#10;Ej: https://modrinth.com/mod/sodium&#10;Ej: https://modrinth.com/collection/abc12345"></textarea>
           </div>
           <div class="input-wrapper">
-            <select id="markdownLoader" class="input-field">
-              <option value="fabric">Importar como: Fabric</option>
-              <option value="forge">Importar como: Forge</option>
-            </select>
+            <!-- DROPDOWN ESTILIZADO LOADER IMPORTACIÓN -->
+            <div class="dropdown-container full-width" id="markdownLoaderDropdown">
+              <button type="button" class="dropdown-select form-trigger" onclick="toggleDropdown('markdownLoaderDropdown', event)">
+                <span id="markdownLoaderLabel">Cargador: Fabric</span>
+                <span class="dropdown-chevron"><i data-lucide="chevron-down" size="15"></i></span>
+              </button>
+              <div class="dropdown-options" id="markdownLoaderMenu"></div>
+            </div>
           </div>
           <button class="btn-action" style="background: var(--accent-success); color: #fff;" onclick="importMarkdown()">
-            Importar desde Lista
+            Importar desde Lista / URL
           </button>
           <div id="markdownStatus" class="status-info" style="margin-top: 10px; padding: 12px 0;"></div>
         </div>
 
+        <!-- PANEL DE IMPORTACIÓN DE ARCHIVOS .JAR / .MRPACK / CARPETA -->
+        <div class="tab-panel" id="panel-files">
+          <div class="drop-zone" id="modDropZone" onclick="document.getElementById('modFilesInput').click()">
+            <i data-lucide="package-plus" size="28" style="color: var(--accent-cyan); margin-bottom: 8px;"></i>
+            <p style="font-weight: 500; font-size: 0.95rem;">Arrastra archivos .jar, un .mrpack o haz clic</p>
+            <p style="color: var(--text-muted); font-size: 0.8rem; margin-top: 4px;">Lee metadatos locales y consulta compatibilidad en Modrinth</p>
+          </div>
+          <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+            <button class="btn-secondary" onclick="document.getElementById('modFolderInput').click()">
+              Seleccionar carpeta /mods
+            </button>
+          </div>
+          <div id="filesImportStatus" class="status-info" style="padding: 8px 0;"></div>
+          <input type="file" id="modFilesInput" multiple accept=".jar,.mrpack" style="display:none" onchange="handleModFilesUpload(this.files)" />
+          <input type="file" id="modFolderInput" webkitdirectory directory multiple style="display:none" onchange="handleModFilesUpload(this.files)" />
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL AJUSTES Y GUÍA -->
+  <div class="modal-overlay" id="settings-modal" onclick="closeActiveModalOnOverlay(event)">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <span class="modal-title">Ajustes</span>
+        <button class="btn-icon" onclick="closeActiveModal('settings-modal')"><i data-lucide="x" size="18"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="settings-group">
+          <div class="settings-group-label">Apariencia y Rendimiento</div>
+          <div class="setting-card" onclick="toggleBlurSetting()">
+            <div>
+              <h4 style="font-size: 0.95rem; font-weight: 500;">Efecto desenfoque (Blur)</h4>
+              <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">Desactívalo para mejorar el rendimiento en dispositivos modestos</p>
+            </div>
+            <div class="switch-pill on" id="blurSwitchPill"></div>
+          </div>
+
+          <div class="setting-card" onclick="toggleSnapshots(); renderSettingsUI();">
+            <div>
+              <h4 style="font-size: 0.95rem; font-weight: 500;">Incluir Snapshots y Pre-releases</h4>
+              <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">Muestra versiones experimentales además de las estables</p>
+            </div>
+            <div class="switch-pill" id="snapshotsSwitchPill"></div>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-group-label">Perfiles de Modpack</div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+            <button class="btn-secondary" style="padding: 11px; font-size: 0.84rem;" onclick="closeActiveModal('settings-modal'); openProfilePrompt('create');">
+              + Nuevo
+            </button>
+            <button class="btn-secondary" style="padding: 11px; font-size: 0.84rem;" onclick="closeActiveModal('settings-modal'); openProfilePrompt('rename');">
+              Renombrar
+            </button>
+            <button class="btn-secondary" style="padding: 11px; font-size: 0.84rem; color: var(--accent-danger);" onclick="closeActiveModal('settings-modal'); deleteCurrentProfile();">
+              Eliminar
+            </button>
+          </div>
+        </div>
+
+        <div class="settings-group" style="margin-bottom: 0;">
+          <div class="settings-group-label">Ayuda</div>
+          <div class="setting-card" onclick="closeActiveModal('settings-modal'); openTutorial(0);">
+            <div>
+              <h4 style="font-size: 0.95rem; font-weight: 500;">Iniciar asistente inteligente [BETA]</h4>
+              <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">Asistente de ayuda para navegar por el programa <b>EN FASE DE PRUEBAS, puede contener errores</b></p>
+            </div>
+            <i data-lucide="compass" size="20" style="color: var(--accent-cyan);"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ASISTENTE MINI-ROBOT INTELIGENTE EN PANTALLA -->
+  <div class="robot-guide-layer" id="robotGuideLayer">
+    <div class="robot-mask-piece" id="maskTop" style="opacity: 0;"></div>
+    <div class="robot-mask-piece" id="maskBottom" style="opacity: 0;"></div>
+    <div class="robot-mask-piece" id="maskLeft" style="opacity: 0;"></div>
+    <div class="robot-mask-piece" id="maskRight" style="opacity: 0;"></div>
+    <div class="robot-spotlight-ring" id="robotSpotlightRing" style="opacity: 0;"></div>
+    <div class="robot-dock" id="robotDock" style="bottom: 96px; right: 24px;">
+      <div class="robot-bubble" id="robotBubble"></div>
+      <div class="robot-character-row">
+        <button type="button" class="mini-robot-bot" onclick="handleRobotAvatarClick()" title="Mini-Robot Guía">
+          <div class="robot-face">
+            <span class="robot-eye left"></span>
+            <span class="robot-eye right"></span>
+          </div>
+        </button>
       </div>
     </div>
   </div>
@@ -807,8 +1942,7 @@
         <span class="modal-title">Versiones Compatibles</span>
         <button class="btn-icon" onclick="closeActiveModal('versions-modal')"><i data-lucide="x" size="18"></i></button>
       </div>
-      <div class="modal-body" id="popupVersionsBody">
-        </div>
+      <div class="modal-body" id="popupVersionsBody"></div>
     </div>
   </div>
   
@@ -819,8 +1953,61 @@
         <span class="modal-title">Análisis de Actualización</span>
         <button class="btn-icon" onclick="closeActiveModal('bottleneck-modal')"><i data-lucide="x" size="18"></i></button>
       </div>
-      <div class="modal-body" id="bottleneckBody">
-        <!-- Renderizado dinámico -->
+      <div class="modal-body" id="bottleneckBody"></div>
+    </div>
+  </div>
+
+  <!-- MODAL EXPORTAR ENRIQUECIDO -->
+  <div class="modal-overlay" id="export-modal" onclick="closeActiveModalOnOverlay(event)">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <span class="modal-title">Exportar Modpack</span>
+        <button class="btn-icon" onclick="closeActiveModal('export-modal')"><i data-lucide="x" size="18"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="settings-group" style="margin-bottom: 0;">
+          <div class="setting-card" onclick="exportDataJSON()">
+            <div>
+              <h4 style="font-size: 0.95rem;">Copia de seguridad (JSON)</h4>
+              <p style="font-size: 0.8rem; color: var(--text-muted);">Guarda todos tus perfiles y metadatos para restaurar después</p>
+            </div>
+            <i data-lucide="file-json" size="20" style="color: var(--accent-cyan);"></i>
+          </div>
+          <div class="setting-card" onclick="exportDataMarkdown()">
+            <div>
+              <h4 style="font-size: 0.95rem;">Lista Markdown (.md)</h4>
+              <p style="font-size: 0.8rem; color: var(--text-muted);">Ideal para compartir en Discord, GitHub o documentación</p>
+            </div>
+            <i data-lucide="file-text" size="20" style="color: var(--accent-purple);"></i>
+          </div>
+          <div class="setting-card" onclick="exportDataCSV()">
+            <div>
+              <h4 style="font-size: 0.95rem;">Tabla comparativa (.csv)</h4>
+              <p style="font-size: 0.8rem; color: var(--text-muted);">Abre la matriz de mods y versiones en Excel o Google Sheets</p>
+            </div>
+            <i data-lucide="sheet" size="20" style="color: var(--accent-success);"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CONFIRMACIÓN / INPUT PERSONALIZADO -->
+  <div class="modal-overlay" id="dialog-modal" onclick="closeActiveModalOnOverlay(event)">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <span class="modal-title" id="dialogTitle">Confirmar</span>
+        <button class="btn-icon" onclick="closeActiveModal('dialog-modal')"><i data-lucide="x" size="18"></i></button>
+      </div>
+      <div class="modal-body">
+        <p id="dialogMessage" style="font-size: 0.95rem; color: var(--text-muted); line-height: 1.5;"></p>
+        <div class="input-wrapper" id="dialogInputWrapper" style="display: none; margin-top: 14px;">
+          <input type="text" id="dialogInput" class="input-field" placeholder="Nombre del perfil..." onkeydown="if(event.key === 'Enter') document.getElementById('dialogConfirmBtn').click()" />
+        </div>
+        <div class="confirm-actions">
+          <button class="btn-secondary" onclick="closeActiveModal('dialog-modal')">Cancelar</button>
+          <button class="btn-action" id="dialogConfirmBtn">Aceptar</button>
+        </div>
       </div>
     </div>
   </div>
@@ -828,29 +2015,781 @@
   <input type="file" id="hiddenImport" accept=".json" style="display:none" />
 
   <script>
-    let appData = { mods: [] };
+    /* ESTADO GLOBAL CON SOPORTE MULTI-PERFIL ROBUSTO */
+    const STORAGE_KEY = 'neo_matrix_state_v2';
+    const LEGACY_STORAGE_KEY = 'neo_matrix_mods';
+
+    let store = {
+      activeProfileId: 'default',
+      profiles: {
+        default: {
+          id: 'default',
+          name: 'Principal',
+          mods: []
+        }
+      },
+      preferences: {
+        loader: 'fabric',
+        tab: 'modrinth',
+        includeSnapshots: false,
+        compactMode: false,
+        matrixView: false,
+        badgeFilter: 'all',
+        sortMode: 'added',
+        enableBlur: true,
+        tutorialSeen: false
+      }
+    };
+
     let mcVersionsList = [];
     let activeModalsStack = [];
     let lastCalculatedCommonSet = [];
+    let editingModIndex = null;
+    let searchDebounceTimer = null;
+    let dismissedDependencies = new Set();
+    let currentTutorialStep = 0;
+    let tutorialModCountAtStart = 0;
+    let robotLayoutRaf = null;
+
+    const LOADERS_LIST = [
+      { value: 'fabric', label: 'Fabric' },
+      { value: 'neoforge', label: 'NeoForge' },
+      { value: 'forge', label: 'Forge' },
+      { value: 'quilt', label: 'Quilt' }
+    ];
+
+    /* RECORRIDO GUIADO INTELIGENTE (SIN RESALTAR EN BUSCADOR + AUTO-AVANCE + SKIP ALL) */
+    const GUIDE_STEPS = [
+      {
+        id: 'open-add',
+        tag: 'Paso 1 · Abrir creador',
+        autoHint: 'Avanza solo al pulsar "+"',
+        targetSelector: '.fab-fixed-btn',
+        noHighlight: false,
+        message: 'Pulsa el botón "+" para abrir el panel de mods (o toca "Abrir +" si prefieres que lo abra por ti).',
+        chips: [],
+        primaryLabel: 'Abrir "+"',
+        onPrimary: () => {
+          openAddModal();
+          evaluateTutorialAutoProgress();
+        }
+      },
+      {
+        id: 'add-mod',
+        tag: 'Paso 2 · Añadir dos mods',
+        autoHint: 'Avanza solo al añadir mods',
+        targetSelector: null,
+        noHighlight: true,
+        message: 'Añade dos mods, por ejemplo Sodium y Lithium (puedes usar los ejemplos o buscarlos directamente).',
+        chips: ['Sodium', 'Lithium'],
+        primaryLabel: 'Siguiente',
+        onPrimary: () => {
+          currentTutorialStep = 2;
+          renderRobotBubble();
+          scheduleRobotLayout();
+        }
+      },
+      {
+        id: 'check-compatibility',
+        tag: 'Paso 3 · Compatibilidad común',
+        autoHint: 'Avanza solo al tocar el banner o abrir cuellos',
+        targetSelector: '#compatibilityBox',
+        noHighlight: false,
+        message: 'Aquí ves qué versiones de Minecraft soportan todos tus mods a la vez. Toca este banner o el botón de ramas para verlo.',
+        chips: [],
+        primaryLabel: 'Siguiente',
+        onPrimary: () => {
+          currentTutorialStep = 3;
+          renderRobotBubble();
+          scheduleRobotLayout();
+        }
+      },
+      {
+        id: 'explore-tools',
+        tag: 'Paso 4 · Perfiles, Vista y Ajustes',
+        autoHint: 'Avanza solo al cambiar perfil, vista o ajustes',
+        targetSelector: '.list-controls',
+        noHighlight: false,
+        message: 'Filtra tus mods, cambia entre Tarjetas/Compacta/Matriz o gestiona perfiles y ajustes. Haz cualquier acción o termina aquí.',
+        chips: [],
+        primaryLabel: 'Finalizar',
+        onPrimary: () => {
+          finishTutorial();
+        }
+      }
+    ];
+
+    /* CONFLICTOS CONOCIDOS ENTRE MODS */
+    const KNOWN_CONFLICTS = [
+      { pair: ['sodium', 'optifine'], reason: 'Sodium y OptiFine son incompatibles entre sí (ambos reemplazan el motor de renderizado).' },
+      { pair: ['iris', 'optifine'], reason: 'Iris Shaders y OptiFine entran en conflicto al gestionar shaders.' },
+      { pair: ['lithium', 'canary'], reason: 'Canary es un port de Lithium; usar ambos causa fallos.' },
+      { pair: ['starlight', 'scalablelux'], reason: 'Starlight y ScalableLux modifican el mismo motor de iluminación.' },
+      { pair: ['ferritecore', 'modernfix'], reason: 'ModernFix ya incluye varias optimizaciones de FerriteCore (revisa la configuración si los usas juntos).' }
+    ];
+
+    /* ESCAPE HTML CONTRA XSS */
+    function escapeHTML(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getActiveProfile() {
+      if (!store.profiles[store.activeProfileId]) {
+        const firstKey = Object.keys(store.profiles)[0];
+        if (firstKey) {
+          store.activeProfileId = firstKey;
+        } else {
+          store.profiles.default = { id: 'default', name: 'Principal', mods: [] };
+          store.activeProfileId = 'default';
+        }
+      }
+      return store.profiles[store.activeProfileId];
+    }
+
+    function getActiveMods() {
+      return getActiveProfile().mods;
+    }
+
+    function setActiveMods(newMods) {
+      getActiveProfile().mods = newMods;
+    }
+
+    /* GESTIÓN DE DROPDOWNS PERSONALIZADOS */
+    function toggleDropdown(dropdownId, event) {
+      if (event) event.stopPropagation();
+      const target = document.getElementById(dropdownId);
+      const isOpen = target.classList.contains('open');
+      closeAllDropdowns();
+      if (!isOpen) {
+        target.classList.add('open');
+      }
+      scheduleRobotLayout();
+    }
+
+    function closeAllDropdowns() {
+      document.querySelectorAll('.dropdown-container.open').forEach(d => d.classList.remove('open'));
+      scheduleRobotLayout();
+    }
+
+    window.addEventListener('click', (e) => {
+      if (!e.target.closest('.dropdown-container')) {
+        closeAllDropdowns();
+      }
+    });
 
     window.onload = async () => {
-      const stored = localStorage.getItem('neo_matrix_mods');
-      if (stored) {
-        appData = JSON.parse(stored);
-      } else {
-        appData.mods = [
-          { name: "Sodium", versions: ["1.21", "1.20.4", "1.20.1"] },
-          { name: "Lithium", versions: ["1.21", "1.20.4", "1.19.4"] }
-        ];
-        saveData();
-      }
+      loadStore();
+      applyPreferencesUI();
+      renderProfileDropdown();
+      renderLoaderDropdowns();
+      renderViewOptionsDropdown();
+      setupDropZone();
       await fetchVersionsSpectrum();
       renderApp();
       lucide.createIcons();
+
+<!-- Aquí va el código que abre el asistente la primera vez -->
     };
 
-    function saveData() {
-      localStorage.setItem('neo_matrix_mods', JSON.stringify(appData));
+    function loadStore() {
+      const savedV2 = localStorage.getItem(STORAGE_KEY);
+      if (savedV2) {
+        try {
+          const parsed = JSON.parse(savedV2);
+          if (parsed && parsed.profiles && Object.keys(parsed.profiles).length > 0) {
+            store = {
+              ...store,
+              ...parsed,
+              preferences: { ...store.preferences, ...(parsed.preferences || {}) }
+            };
+            getActiveProfile();
+            return;
+          }
+        } catch (e) {}
+      }
+
+      const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (legacy) {
+        try {
+          const parsedLegacy = JSON.parse(legacy);
+          if (parsedLegacy && Array.isArray(parsedLegacy.mods)) {
+            store.profiles.default.mods = parsedLegacy.mods;
+            saveStore();
+            return;
+          }
+        } catch (e) {}
+      }
+
+      store.profiles.default.mods = [
+        { name: "Sodium", versions: ["1.21", "1.20.4", "1.20.1"] },
+        { name: "Lithium", versions: ["1.21", "1.20.4", "1.19.4"] }
+      ];
+      saveStore();
+    }
+
+    function saveStore() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+    }
+
+    /* DROPDOWN DE PERFILES */
+    function renderProfileDropdown() {
+      const current = getActiveProfile();
+      document.getElementById('profileTriggerLabel').textContent = current.name;
+
+      const menu = document.getElementById('profileDropdownMenu');
+      menu.innerHTML = '';
+
+      Object.values(store.profiles).forEach(prof => {
+        const isSelected = prof.id === store.activeProfileId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `dropdown-option ${isSelected ? 'selected' : ''}`;
+        btn.innerHTML = `
+          <span>${escapeHTML(prof.name)}</span>
+          <span style="font-size:0.75rem; color:var(--text-muted);">${prof.mods.length}</span>
+        `;
+        btn.onclick = () => {
+          closeAllDropdowns();
+          switchProfile(prof.id);
+        };
+        menu.appendChild(btn);
+      });
+
+      const div = document.createElement('div');
+      div.className = 'dropdown-divider';
+      menu.appendChild(div);
+
+      const newBtn = document.createElement('button');
+      newBtn.type = 'button';
+      newBtn.className = 'dropdown-option';
+      newBtn.innerHTML = `<span class="dropdown-option-left"><i data-lucide="plus" size="14"></i> Nuevo perfil</span>`;
+      newBtn.onclick = () => {
+        closeAllDropdowns();
+        openProfilePrompt('create');
+      };
+      menu.appendChild(newBtn);
+
+      lucide.createIcons();
+    }
+
+    function switchProfile(profileId) {
+      if (!store.profiles[profileId]) return;
+      store.activeProfileId = profileId;
+      dismissedDependencies.clear();
+      saveStore();
+      renderProfileDropdown();
+      renderApp();
+      notifyTutorialAction('profile-switched');
+    }
+
+    function openProfilePrompt(mode) {
+      const current = getActiveProfile();
+      const isCreate = mode === 'create';
+      openDialog({
+        title: isCreate ? 'Nuevo perfil de modpack' : 'Renombrar perfil',
+        message: isCreate
+          ? 'Crea una lista independiente para otro servidor o versión de Minecraft.'
+          : `Introduce el nuevo nombre para "${current.name}".`,
+        showInput: true,
+        inputValue: isCreate ? '' : current.name,
+        confirmText: isCreate ? 'Crear perfil' : 'Guardar nombre',
+        onConfirm: (val) => {
+          const cleanName = (val || '').trim();
+          if (!cleanName) {
+            triggerShake('dialogInput');
+            return false;
+          }
+          if (isCreate) {
+            const newId = 'prof_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+            store.profiles[newId] = { id: newId, name: cleanName, mods: [] };
+            store.activeProfileId = newId;
+            dismissedDependencies.clear();
+            showToast(`Perfil "${cleanName}" creado`);
+          } else {
+            current.name = cleanName;
+            showToast(`Perfil renombrado a "${cleanName}"`);
+          }
+          saveStore();
+          renderProfileDropdown();
+          renderApp();
+          notifyTutorialAction('profile-switched');
+          return true;
+        }
+      });
+    }
+
+    function deleteCurrentProfile() {
+      const keys = Object.keys(store.profiles);
+      if (keys.length <= 1) {
+        showToast('Debe existir al menos un perfil activo.');
+        return;
+      }
+      const current = getActiveProfile();
+      openDialog({
+        title: 'Eliminar perfil',
+        message: `¿Seguro que quieres eliminar el perfil "${current.name}" y sus ${current.mods.length} mods?`,
+        danger: true,
+        confirmText: 'Eliminar perfil',
+        onConfirm: () => {
+          delete store.profiles[current.id];
+          store.activeProfileId = Object.keys(store.profiles)[0];
+          dismissedDependencies.clear();
+          saveStore();
+          renderProfileDropdown();
+          renderApp();
+          showToast(`Perfil "${current.name}" eliminado`);
+          return true;
+        }
+      });
+    }
+
+    /* DROPDOWNS DE LOADERS */
+    function renderLoaderDropdowns() {
+      const currentLoader = store.preferences.loader || 'fabric';
+      const currentObj = LOADERS_LIST.find(l => l.value === currentLoader) || LOADERS_LIST[0];
+
+      document.getElementById('modrinthLoaderLabel').textContent = currentObj.label;
+      document.getElementById('markdownLoaderLabel').textContent = `Cargador: ${currentObj.label}`;
+
+      const menu1 = document.getElementById('modrinthLoaderMenu');
+      const menu2 = document.getElementById('markdownLoaderMenu');
+      menu1.innerHTML = '';
+      menu2.innerHTML = '';
+
+      LOADERS_LIST.forEach(item => {
+        const isSel = item.value === currentLoader;
+        const b1 = document.createElement('button');
+        b1.type = 'button';
+        b1.className = `dropdown-option ${isSel ? 'selected' : ''}`;
+        b1.textContent = item.label;
+        b1.onclick = () => {
+          closeAllDropdowns();
+          savePreferredLoader(item.value);
+          if (document.getElementById('modrinthQuery').value.trim()) {
+            queryModrinth();
+          }
+        };
+        menu1.appendChild(b1);
+
+        const b2 = document.createElement('button');
+        b2.type = 'button';
+        b2.className = `dropdown-option ${isSel ? 'selected' : ''}`;
+        b2.textContent = `Cargador: ${item.label}`;
+        b2.onclick = () => {
+          closeAllDropdowns();
+          savePreferredLoader(item.value);
+        };
+        menu2.appendChild(b2);
+      });
+    }
+
+    function savePreferredLoader(loader) {
+      store.preferences.loader = loader;
+      saveStore();
+      renderLoaderDropdowns();
+    }
+
+    /* DROPDOWN UNIFICADO DE VISTA, FILTROS Y ORDEN */
+    function renderViewOptionsDropdown() {
+      const menu = document.getElementById('viewOptionsMenu');
+      const { compactMode, matrixView, badgeFilter, sortMode } = store.preferences;
+
+      const labelEl = document.getElementById('viewOptionsLabel');
+      if (matrixView) labelEl.textContent = 'Matriz';
+      else if (compactMode) labelEl.textContent = 'Compacta';
+      else if (badgeFilter !== 'all') labelEl.textContent = 'Filtrado';
+      else labelEl.textContent = 'Vista';
+
+      menu.innerHTML = `
+        <button type="button" class="dropdown-option ${!compactMode && !matrixView ? 'selected' : ''}" onclick="setViewLayout('cards')">
+          <span class="dropdown-option-left"><i data-lucide="layout-grid" size="14"></i> Tarjetas</span>
+        </button>
+        <button type="button" class="dropdown-option ${compactMode && !matrixView ? 'selected' : ''}" onclick="setViewLayout('compact')">
+          <span class="dropdown-option-left"><i data-lucide="rows-3" size="14"></i> Lista compacta</span>
+        </button>
+        <button type="button" class="dropdown-option ${matrixView ? 'selected' : ''}" onclick="setViewLayout('matrix')">
+          <span class="dropdown-option-left"><i data-lucide="table" size="14"></i> Tabla matriz</span>
+        </button>
+        <div class="dropdown-divider"></div>
+        <button type="button" class="dropdown-option ${badgeFilter === 'all' ? 'selected' : ''}" onclick="setBadgeFilter('all')">
+          <span>Estado: Todos</span>
+        </button>
+        <button type="button" class="dropdown-option ${badgeFilter === 'danger' ? 'selected' : ''}" onclick="setBadgeFilter('danger')">
+          <span style="color:var(--accent-danger);">Solo críticos</span>
+        </button>
+        <button type="button" class="dropdown-option ${badgeFilter === 'warning' ? 'selected' : ''}" onclick="setBadgeFilter('warning')">
+          <span style="color:var(--accent-warning);">Solo moderados</span>
+        </button>
+        <button type="button" class="dropdown-option ${badgeFilter === 'success' ? 'selected' : ''}" onclick="setBadgeFilter('success')">
+          <span style="color:var(--accent-success);">Solo flexibles</span>
+        </button>
+        <div class="dropdown-divider"></div>
+        <button type="button" class="dropdown-option ${sortMode === 'added' ? 'selected' : ''}" onclick="setSortMode('added')">
+          <span>Orden: Añadidos</span>
+        </button>
+        <button type="button" class="dropdown-option ${sortMode === 'alpha' ? 'selected' : ''}" onclick="setSortMode('alpha')">
+          <span>Orden: A - Z</span>
+        </button>
+        <button type="button" class="dropdown-option ${sortMode === 'versions-asc' ? 'selected' : ''}" onclick="setSortMode('versions-asc')">
+          <span>Orden: Menos versiones</span>
+        </button>
+        <button type="button" class="dropdown-option ${sortMode === 'versions-desc' ? 'selected' : ''}" onclick="setSortMode('versions-desc')">
+          <span>Orden: Más versiones</span>
+        </button>
+      `;
+      lucide.createIcons();
+    }
+
+    function setViewLayout(layout) {
+      closeAllDropdowns();
+      store.preferences.compactMode = layout === 'compact';
+      store.preferences.matrixView = layout === 'matrix';
+      saveStore();
+      renderViewOptionsDropdown();
+      renderApp();
+      notifyTutorialAction('view-changed');
+    }
+
+    function setBadgeFilter(filter) {
+      closeAllDropdowns();
+      store.preferences.badgeFilter = filter;
+      saveStore();
+      renderViewOptionsDropdown();
+      renderApp();
+      notifyTutorialAction('view-changed');
+    }
+
+    function setSortMode(sort) {
+      closeAllDropdowns();
+      store.preferences.sortMode = sort;
+      saveStore();
+      renderViewOptionsDropdown();
+      renderApp();
+      notifyTutorialAction('view-changed');
+    }
+
+    /* AJUSTES: BLUR Y SNAPSHOTS */
+    function applyPreferencesUI() {
+      document.body.classList.toggle('no-blur', store.preferences.enableBlur === false);
+      renderSettingsUI();
+    }
+
+    function renderSettingsUI() {
+      const blurPill = document.getElementById('blurSwitchPill');
+      const snapPill = document.getElementById('snapshotsSwitchPill');
+      if (blurPill) blurPill.classList.toggle('on', store.preferences.enableBlur !== false);
+      if (snapPill) snapPill.classList.toggle('on', !!store.preferences.includeSnapshots);
+    }
+
+    function toggleBlurSetting() {
+      store.preferences.enableBlur = store.preferences.enableBlur === false ? true : false;
+      saveStore();
+      applyPreferencesUI();
+      notifyTutorialAction('settings-changed');
+    }
+
+    function toggleSnapshots() {
+      store.preferences.includeSnapshots = !store.preferences.includeSnapshots;
+      saveStore();
+      applyPreferencesUI();
+      renderApp();
+      notifyTutorialAction('settings-changed');
+    }
+
+    /* =========================================================================
+       ASISTENTE MINI-ROBOT INTELIGENTE: AUTO-AVANCE SIN BUGS VISUALES
+       ========================================================================= */
+    function isTutorialActive() {
+      return document.getElementById('robotGuideLayer').classList.contains('active');
+    }
+
+    function openTutorial(stepIndex = 0) {
+      currentTutorialStep = Math.max(0, Math.min(stepIndex, GUIDE_STEPS.length - 1));
+      tutorialModCountAtStart = getActiveMods().length;
+      document.getElementById('robotGuideLayer').classList.add('active');
+      renderRobotBubble();
+      scheduleRobotLayout();
+    }
+
+    function fillAndSearchRobotMod(modName) {
+      if (!document.getElementById('add-modal').classList.contains('active')) {
+        openAddModal();
+      }
+      switchTab('modrinth', false);
+      const input = document.getElementById('modrinthQuery');
+      input.value = modName;
+      input.focus();
+      queryModrinth(false);
+    }
+
+    function notifyTutorialAction(actionType) {
+      if (!isTutorialActive()) return;
+      const step = GUIDE_STEPS[currentTutorialStep];
+      if (!step) return;
+
+      if (step.id === 'open-add' && actionType === 'add-modal-opened') {
+        advanceTutorialTo(1);
+        return;
+      }
+
+      if (step.id === 'add-mod' && actionType === 'mod-added') {
+        advanceTutorialTo(2);
+        return;
+      }
+
+      if (step.id === 'check-compatibility' && (actionType === 'versions-opened' || actionType === 'bottleneck-opened')) {
+        advanceTutorialTo(3);
+        return;
+      }
+
+      if (step.id === 'explore-tools' && (actionType === 'view-changed' || actionType === 'profile-switched' || actionType === 'settings-changed')) {
+        finishTutorial();
+      }
+    }
+
+    function evaluateTutorialAutoProgress() {
+      if (!isTutorialActive()) return;
+      const isAddOpen = document.getElementById('add-modal').classList.contains('active');
+      const currentModsLen = getActiveMods().length;
+
+      if (currentTutorialStep === 0 && isAddOpen) {
+        currentTutorialStep = 1;
+      }
+      if (currentTutorialStep === 1 && currentModsLen > tutorialModCountAtStart) {
+        currentTutorialStep = 2;
+      }
+      renderRobotBubble();
+      scheduleRobotLayout();
+    }
+
+    function advanceTutorialTo(nextIdx) {
+      currentTutorialStep = Math.max(0, Math.min(nextIdx, GUIDE_STEPS.length - 1));
+      renderRobotBubble();
+      scheduleRobotLayout();
+    }
+
+    function handleRobotAvatarClick() {
+      if (currentTutorialStep < GUIDE_STEPS.length - 1) {
+        advanceTutorialTo(currentTutorialStep + 1);
+      } else {
+        finishTutorial();
+      }
+    }
+
+    function renderRobotBubble() {
+      const step = GUIDE_STEPS[currentTutorialStep];
+      const bubble = document.getElementById('robotBubble');
+      if (!step || !bubble) return;
+
+      const chipsHTML = step.chips && step.chips.length > 0
+        ? `<div class="robot-mod-chips">${step.chips.map(name =>
+            `<button type="button" class="robot-chip-btn" onclick="fillAndSearchRobotMod('${escapeHTML(name)}')">Ejemplo: ${escapeHTML(name)}</button>`
+          ).join('')}</div>`
+        : '';
+
+      bubble.innerHTML = `
+        <div class="robot-step-tag">
+          <span>${escapeHTML(step.tag)}</span>
+          <span>${currentTutorialStep + 1}/${GUIDE_STEPS.length}</span>
+        </div>
+        <div class="robot-auto-badge">
+          <i data-lucide="sparkles" size="11"></i> ${escapeHTML(step.autoHint)}
+        </div>
+        <p class="robot-msg">${escapeHTML(step.message)}</p>
+        ${chipsHTML}
+        <div class="robot-footer-actions">
+          <div class="robot-left-actions">
+            <button type="button" class="robot-link-btn skip-all" onclick="skipAllTutorial()">Saltar todo</button>
+          </div>
+          <button type="button" class="robot-primary-btn" id="robotPrimaryActionBtn">${escapeHTML(step.primaryLabel)}</button>
+        </div>
+      `;
+
+      document.getElementById('robotPrimaryActionBtn').onclick = step.onPrimary;
+      lucide.createIcons();
+    }
+
+    function clearHighlightVisuals() {
+      const ring = document.getElementById('robotSpotlightRing');
+      const maskTop = document.getElementById('maskTop');
+      const maskBottom = document.getElementById('maskBottom');
+      const maskLeft = document.getElementById('maskLeft');
+      const maskRight = document.getElementById('maskRight');
+
+      ring.style.opacity = '0';
+      [maskTop, maskBottom, maskLeft, maskRight].forEach(m => {
+        m.style.opacity = '0';
+        m.style.width = '0px';
+        m.style.height = '0px';
+      });
+    }
+
+    function scheduleRobotLayout() {
+      if (!isTutorialActive()) return;
+      if (robotLayoutRaf) cancelAnimationFrame(robotLayoutRaf);
+      robotLayoutRaf = requestAnimationFrame(() => {
+        positionRobotForStep();
+      });
+    }
+
+    function positionRobotForStep() {
+      if (!isTutorialActive()) return;
+
+      const step = GUIDE_STEPS[currentTutorialStep];
+      const dock = document.getElementById('robotDock');
+      const ring = document.getElementById('robotSpotlightRing');
+      const maskTop = document.getElementById('maskTop');
+      const maskBottom = document.getElementById('maskBottom');
+      const maskLeft = document.getElementById('maskLeft');
+      const maskRight = document.getElementById('maskRight');
+
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+
+      if (step && step.noHighlight) {
+        clearHighlightVisuals();
+        const activeModalSheet = document.querySelector('.modal-overlay.active .modal-sheet');
+        if (activeModalSheet) {
+          const mRect = activeModalSheet.getBoundingClientRect();
+          const dockW = Math.min(350, vw - 32);
+          const dockH = Math.min(250, dock.offsetHeight || 215);
+          let leftPos = mRect.left + mRect.width / 2 - dockW / 2;
+          leftPos = Math.max(16, Math.min(leftPos, vw - dockW - 16));
+          let topPos = mRect.bottom + 12;
+          if (topPos + dockH > vh - 12) {
+            topPos = Math.max(16, Math.min(vh - dockH - 16, mRect.top - dockH - 12));
+          }
+          if (topPos + dockH > vh - 12) {
+            topPos = Math.max(16, vh - dockH - 24);
+          }
+          dock.style.left = `${leftPos}px`;
+          dock.style.top = `${topPos}px`;
+          dock.style.right = 'auto';
+          dock.style.bottom = 'auto';
+        } else {
+          dock.style.left = 'auto';
+          dock.style.top = 'auto';
+          dock.style.right = '24px';
+          dock.style.bottom = '96px';
+        }
+        return;
+      }
+
+      const activeModalSheet = document.querySelector('.modal-overlay.active .modal-sheet');
+      let targetEl = step && step.targetSelector ? document.querySelector(step.targetSelector) : null;
+
+      if (activeModalSheet && targetEl && !activeModalSheet.contains(targetEl)) {
+        clearHighlightVisuals();
+        dock.style.left = 'auto';
+        dock.style.top = 'auto';
+        dock.style.right = '24px';
+        dock.style.bottom = '96px';
+        return;
+      }
+
+      if (targetEl) {
+        const rect = targetEl.getBoundingClientRect();
+        const visible = rect.width > 2 && rect.height > 2 && rect.bottom > 0 && rect.top < vh && rect.right > 0 && rect.left < vw;
+
+        if (visible) {
+          const pad = 6;
+          const top = Math.max(4, rect.top - pad);
+          const left = Math.max(4, rect.left - pad);
+          const right = Math.min(vw - 4, rect.right + pad);
+          const bottom = Math.min(vh - 4, rect.bottom + pad);
+          const width = Math.max(16, right - left);
+          const height = Math.max(16, bottom - top);
+
+          ring.style.opacity = '1';
+          ring.style.top = `${top}px`;
+          ring.style.left = `${left}px`;
+          ring.style.width = `${width}px`;
+          ring.style.height = `${height}px`;
+
+          maskTop.style.opacity = '1';
+          maskTop.style.top = '0px';
+          maskTop.style.left = '0px';
+          maskTop.style.width = `${vw}px`;
+          maskTop.style.height = `${top}px`;
+
+          maskBottom.style.opacity = '1';
+          maskBottom.style.top = `${bottom}px`;
+          maskBottom.style.left = '0px';
+          maskBottom.style.width = `${vw}px`;
+          maskBottom.style.height = `${Math.max(0, vh - bottom)}px`;
+
+          maskLeft.style.opacity = '1';
+          maskLeft.style.top = `${top}px`;
+          maskLeft.style.left = '0px';
+          maskLeft.style.width = `${left}px`;
+          maskLeft.style.height = `${height}px`;
+
+          maskRight.style.opacity = '1';
+          maskRight.style.top = `${top}px`;
+          maskRight.style.left = `${right}px`;
+          maskRight.style.width = `${Math.max(0, vw - right)}px`;
+          maskRight.style.height = `${height}px`;
+
+          const dockW = Math.min(350, vw - 32);
+          const dockH = Math.min(250, dock.offsetHeight || 215);
+          let leftPos = rect.left + rect.width / 2 - dockW / 2;
+          leftPos = Math.max(16, Math.min(leftPos, vw - dockW - 16));
+
+          let topPos;
+          if (bottom + dockH + 14 < vh - 12) {
+            topPos = bottom + 12;
+          } else if (top - dockH - 14 > 12) {
+            topPos = top - dockH - 12;
+          } else {
+            topPos = Math.max(16, Math.min(vh - dockH - 16, vh * 0.5 - dockH / 2));
+          }
+
+          dock.style.left = `${leftPos}px`;
+          dock.style.top = `${topPos}px`;
+          dock.style.right = 'auto';
+          dock.style.bottom = 'auto';
+          return;
+        }
+      }
+
+      clearHighlightVisuals();
+      dock.style.left = 'auto';
+      dock.style.top = 'auto';
+      dock.style.right = '24px';
+      dock.style.bottom = '96px';
+    }
+
+    function skipAllTutorial() {
+      finishTutorial();
+      showToast('Asistente omitido');
+    }
+
+    function finishTutorial() {
+      store.preferences.tutorialSeen = true;
+      saveStore();
+      clearHighlightVisuals();
+      document.getElementById('robotGuideLayer').classList.remove('active');
+    }
+
+    window.addEventListener('resize', scheduleRobotLayout);
+    document.addEventListener('scroll', scheduleRobotLayout, true);
+
+    /* FILTRADO DE VERSIONES ESTABLES VS SNAPSHOTS */
+    function isStableRelease(versionStr) {
+      return /^\d+\.\d+(\.\d+)?$/.test(versionStr);
+    }
+
+    function getDisplayVersions(versions) {
+      const filtered = store.preferences.includeSnapshots
+        ? [...versions]
+        : versions.filter(isStableRelease);
+      return filtered.sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
     }
 
     async function fetchVersionsSpectrum() {
@@ -869,56 +2808,248 @@
       }
     }
 
+    /* RENDER PRINCIPAL */
     function renderApp() {
-      const listContainer = document.getElementById('modList');
-      listContainer.innerHTML = '';
+      const mainArea = document.getElementById('mainContentArea');
+      const mods = getActiveMods();
+      renderProfileDropdown();
+      updateMetrics();
+      renderAlertsStrip();
 
-      appData.mods.forEach((mod, index) => {
+      const query = document.getElementById('mainSearchInput').value.trim().toLowerCase();
+      const badgeFilter = store.preferences.badgeFilter || 'all';
+      const sortMode = store.preferences.sortMode || 'added';
+
+      let processed = mods.map((mod, originalIndex) => {
+        const visibleVersions = getDisplayVersions(mod.versions);
+        let tier = 'success';
+        if (visibleVersions.length <= 3) tier = 'danger';
+        else if (visibleVersions.length <= 10) tier = 'warning';
+        return { mod, originalIndex, visibleVersions, tier };
+      });
+
+      if (query) {
+        processed = processed.filter(item =>
+          item.mod.name.toLowerCase().includes(query) ||
+          item.visibleVersions.some(v => v.toLowerCase().includes(query))
+        );
+      }
+
+      if (badgeFilter !== 'all') {
+        processed = processed.filter(item => item.tier === badgeFilter);
+      }
+
+      if (sortMode === 'alpha') {
+        processed.sort((a, b) => a.mod.name.localeCompare(b.mod.name));
+      } else if (sortMode === 'versions-asc') {
+        processed.sort((a, b) => a.visibleVersions.length - b.visibleVersions.length);
+      } else if (sortMode === 'versions-desc') {
+        processed.sort((a, b) => b.visibleVersions.length - a.visibleVersions.length);
+      }
+
+      if (store.preferences.matrixView) {
+        renderMatrixTable(mainArea, processed);
+        lucide.createIcons();
+        scheduleRobotLayout();
+        return;
+      }
+
+      mainArea.innerHTML = `<div class="added-mods-grid ${store.preferences.compactMode ? 'compact-mode' : ''}" id="modList"></div>`;
+      const listContainer = document.getElementById('modList');
+
+      if (processed.length === 0 && mods.length > 0) {
+        listContainer.innerHTML = `<div class="status-info" style="grid-column: 1 / -1;">Ningún mod coincide con los filtros actuales.</div>`;
+        scheduleRobotLayout();
+        return;
+      }
+
+      processed.forEach(({ mod, originalIndex, visibleVersions, tier }, idx) => {
         const card = document.createElement('div');
         card.className = 'mod-card';
-        const requiresCollapse = mod.versions.length > 8;
+        card.style.animationDelay = `${Math.min(idx * 35, 280)}ms`;
+        const requiresCollapse = visibleVersions.length > 8;
         
-        // INDICADOR DE COMPATIBILIDAD (SEMÁFORO)
         let badgeHTML = '';
-        if (mod.versions.length <= 3) {
-          badgeHTML = `<span class="mod-badge badge-danger" title="Solo soporta ${mod.versions.length} versiones"><i data-lucide="alert-triangle" size="12"></i> Crítico</span>`;
-        } else if (mod.versions.length <= 10) {
-          badgeHTML = `<span class="mod-badge badge-warning" title="Soporta ${mod.versions.length} versiones"><i data-lucide="shield-alert" size="12"></i> Moderado</span>`;
+        if (tier === 'danger') {
+          badgeHTML = `<span class="mod-badge badge-danger" title="Solo soporta ${visibleVersions.length} versiones"><i data-lucide="alert-triangle" size="12"></i> Crítico</span>`;
+        } else if (tier === 'warning') {
+          badgeHTML = `<span class="mod-badge badge-warning" title="Soporta ${visibleVersions.length} versiones"><i data-lucide="shield-alert" size="12"></i> Moderado</span>`;
         } else {
-          badgeHTML = `<span class="mod-badge badge-success" title="Soporta ${mod.versions.length} versiones"><i data-lucide="shield-check" size="12"></i> Flexible</span>`;
+          badgeHTML = `<span class="mod-badge badge-success" title="Soporta ${visibleVersions.length} versiones"><i data-lucide="shield-check" size="12"></i> Flexible</span>`;
         }
+
+        const loaderBadge = mod.loader
+          ? `<span class="mod-badge badge-loader">${escapeHTML(mod.loader)}</span>`
+          : '';
+
+        const iconHTML = mod.iconUrl
+          ? `<img class="mod-card-icon" src="${escapeHTML(mod.iconUrl)}" alt="" loading="lazy" onerror="this.style.display='none'" />`
+          : '';
+
+        const modUrl = mod.slug ? `https://modrinth.com/mod/${encodeURIComponent(mod.slug)}` : null;
+        const titleHTML = modUrl
+          ? `<a class="mod-card-title" href="${modUrl}" target="_blank" rel="noopener noreferrer" title="Abrir en Modrinth">${escapeHTML(mod.name)} <i data-lucide="external-link" size="12"></i></a>`
+          : `<span class="mod-card-title">${escapeHTML(mod.name)}</span>`;
+
+        const latestVer = visibleVersions[0] || 'Sin versiones';
 
         card.innerHTML = `
           <div class="mod-card-header">
-            <span class="mod-card-title">${mod.name}</span>
+            ${iconHTML}
+            ${titleHTML}
             ${badgeHTML}
+            ${loaderBadge}
           </div>
-          <div class="versions-clamp">${mod.versions.join(', ')}</div>
+          <span class="compact-latest">${escapeHTML(latestVer)} (${visibleVersions.length})</span>
+          <div class="versions-clamp">${escapeHTML(visibleVersions.join(', ') || 'Sin versiones visibles con el filtro actual')}</div>
           ${requiresCollapse ? `
             <button class="btn-toggle-expand" onclick="toggleCard(this)">
-              <i data-lucide="chevron-down" size="12"></i> Ver todas las versiones (${mod.versions.length})
+              <i data-lucide="chevron-down" size="12"></i> Ver todas las versiones (${visibleVersions.length})
             </button>
           ` : ''}
-          <button class="btn-icon danger card-remove-btn" onclick="removeMod(${index})">
-            <i data-lucide="x" size="14"></i>
-          </button>
+          <div class="card-actions">
+            <button class="btn-icon" onclick="openEditModModal(${originalIndex})" title="Editar mod">
+              <i data-lucide="pencil" size="13"></i>
+            </button>
+            <button class="btn-icon danger" onclick="removeMod(${originalIndex})" title="Eliminar mod">
+              <i data-lucide="x" size="14"></i>
+            </button>
+          </div>
         `;
         listContainer.appendChild(card);
       });
 
-      updateMetrics();
       lucide.createIcons();
+      scheduleRobotLayout();
+    }
+
+    /* VISTA DE MATRIZ COMPARATIVA */
+    function renderMatrixTable(container, processed) {
+      if (processed.length === 0) {
+        container.innerHTML = `<div class="status-info">No hay mods para mostrar en la matriz.</div>`;
+        return;
+      }
+
+      const allVersionsSet = new Set();
+      processed.forEach(item => item.visibleVersions.forEach(v => allVersionsSet.add(v)));
+      const columns = Array.from(allVersionsSet).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+
+      let headHTML = `<tr><th>Mod (${processed.length})</th>`;
+      columns.forEach(ver => {
+        headHTML += `<th>${escapeHTML(ver)}</th>`;
+      });
+      headHTML += `</tr>`;
+
+      let bodyHTML = '';
+      processed.forEach(({ mod, visibleVersions }) => {
+        const verSet = new Set(visibleVersions);
+        bodyHTML += `<tr><td>${escapeHTML(mod.name)}</td>`;
+        columns.forEach(ver => {
+          bodyHTML += verSet.has(ver)
+            ? `<td><span class="matrix-dot-ok" title="Compatible con ${escapeHTML(ver)}"></span></td>`
+            : `<td><span class="matrix-dot-no" title="No compatible con ${escapeHTML(ver)}"></span></td>`;
+        });
+        bodyHTML += `</tr>`;
+      });
+
+      container.innerHTML = `
+        <div class="matrix-wrapper">
+          <table class="matrix-table">
+            <thead>${headHTML}</thead>
+            <tbody>${bodyHTML}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    /* DETECTOR DE DEPENDENCIAS FALTANTES Y CONFLICTOS */
+    function renderAlertsStrip() {
+      const strip = document.getElementById('alertsStrip');
+      strip.innerHTML = '';
+      const mods = getActiveMods();
+      if (mods.length === 0) return;
+
+      const existingIds = new Set(mods.map(m => m.projectId).filter(Boolean));
+      const existingNamesLower = new Set(mods.map(m => m.name.toLowerCase()));
+
+      KNOWN_CONFLICTS.forEach(rule => {
+        const [a, b] = rule.pair;
+        const hasA = Array.from(existingNamesLower).some(n => n.includes(a));
+        const hasB = Array.from(existingNamesLower).some(n => n.includes(b));
+        if (hasA && hasB) {
+          const alertEl = document.createElement('div');
+          alertEl.className = 'alert-item conflict';
+          alertEl.innerHTML = `
+            <span><strong>Conflicto detectado:</strong> ${escapeHTML(rule.reason)}</span>
+          `;
+          strip.appendChild(alertEl);
+        }
+      });
+
+      const missingDeps = new Map();
+      mods.forEach(mod => {
+        if (Array.isArray(mod.requiredDependencies)) {
+          mod.requiredDependencies.forEach(depId => {
+            if (!existingIds.has(depId) && !dismissedDependencies.has(depId)) {
+              if (!missingDeps.has(depId)) {
+                missingDeps.set(depId, { depId, requiredBy: [mod.name], loader: mod.loader || store.preferences.loader });
+              } else {
+                missingDeps.get(depId).requiredBy.push(mod.name);
+              }
+            }
+          });
+        }
+      });
+
+      missingDeps.forEach(({ depId, requiredBy, loader }) => {
+        const alertEl = document.createElement('div');
+        alertEl.className = 'alert-item';
+        alertEl.innerHTML = `
+          <span><strong>Dependencia requerida:</strong> Falta librería para ${escapeHTML(requiredBy.join(', '))}</span>
+          <div style="display:flex; gap:6px;">
+            <button class="alert-action-btn" onclick="installMissingDependency('${escapeHTML(depId)}', '${escapeHTML(loader)}', this)">Añadir</button>
+            <button class="alert-action-btn" onclick="dismissDependency('${escapeHTML(depId)}')">Ignorar</button>
+          </div>
+        `;
+        strip.appendChild(alertEl);
+      });
+    }
+
+    function dismissDependency(depId) {
+      dismissedDependencies.add(depId);
+      renderAlertsStrip();
+    }
+
+    async function installMissingDependency(projectId, loader, btn) {
+      btn.disabled = true;
+      btn.textContent = 'Añadiendo...';
+      try {
+        const projRes = await fetch(`https://api.modrinth.com/v2/project/${encodeURIComponent(projectId)}`);
+        if (!projRes.ok) throw new Error();
+        const proj = await projRes.json();
+        await injectModrinthTarget(proj.id, proj.title, loader, {
+          iconUrl: proj.icon_url,
+          slug: proj.slug,
+          silentClose: true
+        });
+        showToast(`Librería "${proj.title}" añadida`);
+      } catch (e) {
+        showToast('No se pudo obtener la librería automáticamente.');
+        btn.disabled = false;
+        btn.textContent = 'Añadir';
+      }
     }
 
     function updateMetrics() {
       const counter = document.getElementById('globalCounter');
       const banner = document.getElementById('compatibilityBox');
+      const mods = getActiveMods();
       
-      counter.innerText = `${appData.mods.length} mod${appData.mods.length === 1 ? '' : 's'} guardados`;
-      counter.style.transform = 'scale(1.05)';
-      setTimeout(() => counter.style.transform = 'scale(1)', 150);
+      counter.innerText = `${mods.length} mod${mods.length === 1 ? '' : 's'} guardados`;
+      counter.style.transform = 'scale(1.06)';
+      setTimeout(() => counter.style.transform = 'scale(1)', 180);
 
-      if (appData.mods.length === 0) {
+      if (mods.length === 0) {
         banner.innerHTML = `<span style="color: var(--text-muted)">No hay mods registrados todavía.</span>`;
         banner.classList.remove('clickable');
         banner.onclick = null;
@@ -926,9 +3057,10 @@
         return;
       }
 
-      let commonSet = appData.mods[0].versions;
-      for (let i = 1; i < appData.mods.length; i++) {
-        commonSet = commonSet.filter(v => appData.mods[i].versions.includes(v));
+      let commonSet = getDisplayVersions(mods[0].versions);
+      for (let i = 1; i < mods.length; i++) {
+        const currentModVersions = getDisplayVersions(mods[i].versions);
+        commonSet = commonSet.filter(v => currentModVersions.includes(v));
       }
 
       lastCalculatedCommonSet = commonSet;
@@ -939,7 +3071,7 @@
         banner.onclick = null;
       } else {
         const hasMore = commonSet.length > 5;
-        banner.innerHTML = `<span style="color: var(--accent-success)">✅ Versiones compatibles comunes: ${commonSet.slice(0, 5).join(', ')}${hasMore ? '...' : ''}</span>`;
+        banner.innerHTML = `<span style="color: var(--accent-success)">✅ Versiones compatibles comunes: ${escapeHTML(commonSet.slice(0, 5).join(', '))}${hasMore ? '...' : ''}</span>`;
         if (hasMore) {
           banner.classList.add('clickable');
           banner.onclick = () => openModal('versions-modal');
@@ -957,34 +3089,157 @@
         ? `<i data-lucide="chevron-up" size="12"></i> Contraer vista` 
         : `<i data-lucide="chevron-down" size="12"></i> Ver todas las versiones`;
       lucide.createIcons();
+      scheduleRobotLayout();
     }
 
+    /* ELIMINAR CON TOAST DESHACER */
     function removeMod(index) {
-      appData.mods.splice(index, 1);
-      saveData();
+      const mods = getActiveMods();
+      const removedMod = mods[index];
+      if (!removedMod) return;
+      const profileIdAtRemoval = store.activeProfileId;
+
+      mods.splice(index, 1);
+      saveStore();
       renderApp();
+
+      showToast(`"${removedMod.name}" eliminado`, {
+        actionLabel: 'Deshacer',
+        onAction: () => {
+          const targetProf = store.profiles[profileIdAtRemoval];
+          if (targetProf) {
+            targetProf.mods.splice(Math.min(index, targetProf.mods.length), 0, removedMod);
+            saveStore();
+            renderApp();
+          }
+        }
+      });
+    }
+
+    function showToast(message, options = {}) {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = 'toast-item';
+
+      const msgSpan = document.createElement('span');
+      msgSpan.textContent = message;
+      toast.appendChild(msgSpan);
+
+      if (options.actionLabel && typeof options.onAction === 'function') {
+        const btn = document.createElement('button');
+        btn.className = 'toast-undo-btn';
+        btn.textContent = options.actionLabel;
+        btn.onclick = () => {
+          options.onAction();
+          toast.remove();
+        };
+        toast.appendChild(btn);
+      }
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        if (toast.parentNode) toast.remove();
+      }, 4500);
+    }
+
+    /* DIÁLOGO MODAL REUTILIZABLE */
+    function openDialog({ title, message, showInput = false, inputValue = '', confirmText = 'Aceptar', danger = false, onConfirm }) {
+      document.getElementById('dialogTitle').textContent = title;
+      document.getElementById('dialogMessage').textContent = message;
+
+      const inputWrap = document.getElementById('dialogInputWrapper');
+      const inputEl = document.getElementById('dialogInput');
+      if (showInput) {
+        inputWrap.style.display = 'block';
+        inputEl.value = inputValue;
+      } else {
+        inputWrap.style.display = 'none';
+        inputEl.value = '';
+      }
+
+      const confirmBtn = document.getElementById('dialogConfirmBtn');
+      confirmBtn.textContent = confirmText;
+      confirmBtn.style.background = danger ? 'var(--accent-danger)' : 'var(--text-main)';
+      confirmBtn.style.color = danger ? '#fff' : 'var(--bg)';
+
+      confirmBtn.onclick = () => {
+        const shouldClose = onConfirm ? onConfirm(inputEl.value) : true;
+        if (shouldClose !== false) {
+          closeActiveModal('dialog-modal');
+        }
+      };
+
+      openModal('dialog-modal');
+      if (showInput) {
+        setTimeout(() => inputEl.focus(), 100);
+      }
+    }
+
+    function openAddModal() {
+      editingModIndex = null;
+      document.getElementById('addModalTitle').textContent = 'Añadir Mod';
+      document.getElementById('addModalTabs').style.display = 'flex';
+      document.getElementById('manualSubmitBtn').textContent = 'Guardar mod';
+      document.getElementById('manualModName').value = '';
+      document.getElementById('versionFilter').value = '';
+      switchTab(store.preferences.tab || 'modrinth');
+      openModal('add-modal');
+      notifyTutorialAction('add-modal-opened');
+    }
+
+    /* EDICIÓN DE MOD EXISTENTE */
+    function openEditModModal(index) {
+      const mod = getActiveMods()[index];
+      if (!mod) return;
+      editingModIndex = index;
+
+      document.getElementById('addModalTitle').textContent = 'Editar Mod';
+      document.getElementById('addModalTabs').style.display = 'none';
+      document.getElementById('manualSubmitBtn').textContent = 'Guardar cambios';
+
+      switchTab('manual', false);
+      openModal('add-modal');
+
+      document.getElementById('manualModName').value = mod.name;
+      document.getElementById('versionFilter').value = '';
+      buildVersionPills(mod.versions);
     }
 
     function openModal(modalId) {
+      closeAllDropdowns();
       document.getElementById('main-view').classList.add('backgrounded');
       document.getElementById(modalId).classList.add('active');
       
-      if (modalId === 'add-modal') {
-        buildVersionPills();
+      if (modalId === 'add-modal' && editingModIndex === null) {
+        buildVersionPills([]);
       } else if (modalId === 'versions-modal') {
         buildPopupVersionsView();
+        notifyTutorialAction('versions-opened');
       } else if (modalId === 'bottleneck-modal') {
         buildBottleneckView();
+        notifyTutorialAction('bottleneck-opened');
+      } else if (modalId === 'settings-modal') {
+        renderSettingsUI();
       }
       
-      activeModalsStack.push(modalId);
-      window.history.pushState({ modalId: modalId }, "");
+      if (!activeModalsStack.includes(modalId)) {
+        activeModalsStack.push(modalId);
+        window.history.pushState({ modalId: modalId }, "");
+      }
+      scheduleRobotLayout();
     }
 
     function closeActiveModal(modalId) {
-      if (activeModalsStack.includes(modalId)) {
-        window.history.back();
+      closeAllDropdowns();
+      const idx = activeModalsStack.indexOf(modalId);
+      if (idx !== -1) {
+        activeModalsStack.splice(idx, 1);
+        document.getElementById(modalId).classList.remove('active');
+        if (activeModalsStack.length === 0) {
+          document.getElementById('main-view').classList.remove('backgrounded');
+        }
       }
+      scheduleRobotLayout();
     }
 
     function closeActiveModalOnOverlay(e) {
@@ -1000,6 +3255,17 @@
         document.getElementById(topModalId).classList.remove('active');
         if (activeModalsStack.length === 0) {
           document.getElementById('main-view').classList.remove('backgrounded');
+        }
+      }
+      scheduleRobotLayout();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeAllDropdowns();
+        if (activeModalsStack.length > 0) {
+          const topModalId = activeModalsStack[activeModalsStack.length - 1];
+          closeActiveModal(topModalId);
         }
       }
     });
@@ -1034,10 +3300,10 @@
 
         groupEl.innerHTML = `
           <div class="popup-group-title">
-            <i data-lucide="folder" size="16" style="color: var(--accent-cyan)"></i> - ${parent}
+            <i data-lucide="folder" size="16" style="color: var(--accent-cyan)"></i> - ${escapeHTML(parent)}
           </div>
           <div class="popup-version-sublist">
-            ${sortedSubversions.map(sv => `<div class="popup-version-item">- ${sv}</div>`).join('')}
+            ${sortedSubversions.map(sv => `<div class="popup-version-item">- ${escapeHTML(sv)}</div>`).join('')}
           </div>
         `;
         listWrapper.appendChild(groupEl);
@@ -1058,36 +3324,35 @@
     function buildBottleneckView() {
       const container = document.getElementById('bottleneckBody');
       container.innerHTML = '';
+      const mods = getActiveMods();
       
-      if (appData.mods.length === 0) {
+      if (mods.length === 0) {
         container.innerHTML = '<div class="status-info">Añade mods primero para analizarlos.</div>';
         return;
       }
 
       let allVersions = new Set();
-      appData.mods.forEach(m => m.versions.forEach(v => allVersions.add(v)));
+      mods.forEach(m => getDisplayVersions(m.versions).forEach(v => allVersions.add(v)));
       
       let analysis = [];
       allVersions.forEach(v => {
         let missingMods = [];
-        appData.mods.forEach(m => {
-          if (!m.versions.includes(v)) {
+        mods.forEach(m => {
+          if (!getDisplayVersions(m.versions).includes(v)) {
             missingMods.push(m.name);
           }
         });
         analysis.push({ version: v, missing: missingMods });
       });
       
-      // Filtrar versiones que ya son soportadas por todos (no son cuello de botella)
-      // Y opcionalmente evitar versiones donde falta casi todo (ej. si faltan 90 de 100 mods, no es un escenario útil)
-      analysis = analysis.filter(a => a.missing.length > 0 && a.missing.length < (appData.mods.length * 0.8));
+      analysis = analysis.filter(a => a.missing.length > 0 && a.missing.length < (mods.length * 0.8));
       
       analysis.sort((a, b) => {
         if (a.missing.length !== b.missing.length) return a.missing.length - b.missing.length;
         return b.version.localeCompare(a.version, undefined, { numeric: true });
       });
       
-      const topScenarios = analysis.slice(0, 15); // Los mejores 15 escenarios
+      const topScenarios = analysis.slice(0, 15);
       
       if (topScenarios.length === 0) {
         container.innerHTML = '<div class="status-info" style="color:var(--accent-success)">¡Increíble! O todos tus mods son perfectamente compatibles o el pack es muy asimétrico.</div>';
@@ -1105,11 +3370,11 @@
         const card = document.createElement('div');
         card.className = 'bottleneck-scenario';
         
-        let tagsHTML = scen.missing.map(m => `<span class="sacrifice-tag"><i data-lucide="trash-2" size="12"></i> ${m}</span>`).join('');
+        let tagsHTML = scen.missing.map(m => `<span class="sacrifice-tag"><i data-lucide="trash-2" size="12"></i> ${escapeHTML(m)}</span>`).join('');
         
         card.innerHTML = `
           <div class="scenario-header">
-            <span class="scenario-title">Versión ${scen.version}</span>
+            <span class="scenario-title">Versión ${escapeHTML(scen.version)}</span>
             <span class="scenario-subtitle">Faltan ${scen.missing.length} mod${scen.missing.length > 1 ? 's' : ''}</span>
           </div>
           <div class="sacrifices-list">
@@ -1122,21 +3387,34 @@
       lucide.createIcons();
     }
 
-    function switchTab(tab) {
+    function switchTab(tab, persist = true) {
+      closeAllDropdowns();
       document.querySelectorAll('.segment-btn').forEach(b => b.classList.remove('active'));
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
       
       document.getElementById(`tab-btn-${tab}`).classList.add('active');
       document.getElementById(`panel-${tab}`).classList.add('active');
+
+      if (persist) {
+        store.preferences.tab = tab;
+        saveStore();
+      }
+      scheduleRobotLayout();
     }
 
-    function buildVersionPills() {
+    function buildVersionPills(selectedVersions = []) {
       const container = document.getElementById('versionCheckboxes');
-      container.innerHTML = mcVersionsList.map(v => `
-        <label class="version-pill" data-v="${v}">
-          <input type="checkbox" value="${v}" onchange="togglePillStyle(this)" /> ${v}
-        </label>
-      `).join('');
+      const selectedSet = new Set(selectedVersions);
+      const combinedVersions = Array.from(new Set([...selectedVersions, ...mcVersionsList]));
+
+      container.innerHTML = combinedVersions.map(v => {
+        const isChecked = selectedSet.has(v);
+        return `
+          <label class="version-pill ${isChecked ? 'checked' : ''}" data-v="${escapeHTML(v)}">
+            <input type="checkbox" value="${escapeHTML(v)}" ${isChecked ? 'checked' : ''} onchange="togglePillStyle(this)" /> ${escapeHTML(v)}
+          </label>
+        `;
+      }).join('');
     }
 
     function togglePillStyle(input) {
@@ -1153,8 +3431,20 @@
 
     function triggerShake(elementId) {
       const el = document.getElementById(elementId);
+      if (!el) return;
       el.classList.add('error-shake');
       setTimeout(() => el.classList.remove('error-shake'), 300);
+    }
+
+    /* DETECCIÓN DE DUPLICADOS NORMALIZADA */
+    function isDuplicateMod(name, projectId = null, ignoreIndex = null) {
+      const mods = getActiveMods();
+      const normName = name.trim().toLowerCase();
+      return mods.some((m, idx) => {
+        if (ignoreIndex !== null && idx === ignoreIndex) return false;
+        if (projectId && m.projectId && m.projectId === projectId) return true;
+        return m.name.trim().toLowerCase() === normName;
+      });
     }
 
     function commitManualMod() {
@@ -1170,24 +3460,76 @@
         triggerShake('versionCheckboxes');
         return;
       }
+      if (isDuplicateMod(name, null, editingModIndex)) {
+        showToast(`El mod "${name}" ya existe en este perfil.`);
+        triggerShake('manualModName');
+        return;
+      }
 
-      appData.mods.push({ name, versions: checkedInputs });
-      saveData();
+      const mods = getActiveMods();
+      if (editingModIndex !== null && mods[editingModIndex]) {
+        mods[editingModIndex] = {
+          ...mods[editingModIndex],
+          name,
+          versions: checkedInputs
+        };
+        showToast(`"${name}" actualizado`);
+      } else {
+        mods.push({ name, versions: checkedInputs });
+        showToast(`"${name}" añadido`);
+      }
+
+      saveStore();
       renderApp();
       
+      editingModIndex = null;
       nameInput.value = '';
       document.getElementById('versionFilter').value = '';
       closeActiveModal('add-modal');
+      notifyTutorialAction('mod-added');
     }
 
-    /* BÚSQUEDA NORMALIZADA EN API DE MODRINTH */
-    async function queryModrinth() {
-      const query = document.getElementById('modrinthQuery').value.trim();
-      const loader = document.getElementById('modrinthLoader').value;
+    /* DEBOUNCE + BÚSQUEDA + SOPORTE URL/COLECCIÓN EN BUSCADOR */
+    function debouncedQueryModrinth() {
+      clearTimeout(searchDebounceTimer);
+      const q = document.getElementById('modrinthQuery').value.trim();
+      if (!q) {
+        document.getElementById('modrinthResults').innerHTML = '';
+        scheduleRobotLayout();
+        return;
+      }
+      searchDebounceTimer = setTimeout(() => {
+        queryModrinth(true);
+      }, 350);
+    }
+
+    async function queryModrinth(isAuto = false) {
+      const rawQuery = document.getElementById('modrinthQuery').value.trim();
+      const loader = store.preferences.loader || 'fabric';
       const resContainer = document.getElementById('modrinthResults');
 
-      if (!query) {
-        triggerShake('modrinthQuery');
+      if (!rawQuery) {
+        if (!isAuto) triggerShake('modrinthQuery');
+        return;
+      }
+
+      const modUrlMatch = rawQuery.match(/modrinth\.com\/(?:mod|plugin|datapack)\/([a-zA-Z0-9_-]+)/i);
+      if (modUrlMatch) {
+        const slug = modUrlMatch[1];
+        resContainer.innerHTML = '<div class="status-info">Cargando mod desde URL directa...</div>';
+        try {
+          const pRes = await fetch(`https://api.modrinth.com/v2/project/${encodeURIComponent(slug)}`);
+          if (pRes.ok) {
+            const p = await pRes.json();
+            await injectModrinthTarget(p.id, p.title, loader, { iconUrl: p.icon_url, slug: p.slug });
+            return;
+          }
+        } catch (e) {}
+      }
+
+      const collectionMatch = rawQuery.match(/modrinth\.com\/collection\/([a-zA-Z0-9_-]+)/i);
+      if (collectionMatch) {
+        await importModrinthCollection(collectionMatch[1], loader, resContainer);
         return;
       }
 
@@ -1195,11 +3537,12 @@
 
       try {
         const facets = encodeURIComponent(JSON.stringify([["project_type:mod"], [`categories:${loader}`]]));
-        const response = await fetch(`https://api.modrinth.com/v2/search?query=${query}&facets=${facets}&limit=8`);
+        const response = await fetch(`https://api.modrinth.com/v2/search?query=${encodeURIComponent(rawQuery)}&facets=${facets}&limit=8`);
         const data = await response.json();
 
         if (!data.hits || data.hits.length === 0) {
           resContainer.innerHTML = '<div class="status-info">No se encontraron resultados para esta búsqueda.</div>';
+          scheduleRobotLayout();
           return;
         }
 
@@ -1208,53 +3551,158 @@
           const item = document.createElement('div');
           item.className = 'api-result-item';
           item.innerHTML = `
-            <img src="${hit.icon_url || 'https://modrinth.com/default-icon.svg'}" alt="Icon" />
+            <img src="${escapeHTML(hit.icon_url || 'https://modrinth.com/default-icon.svg')}" alt="Icon" />
             <div class="api-result-info">
-              <h4>${hit.title}</h4>
-              <p>${hit.description || 'Sin descripción disponible.'}</p>
+              <h4>${escapeHTML(hit.title)}</h4>
+              <p>${escapeHTML(hit.description || 'Sin descripción disponible.')}</p>
             </div>
           `;
-          item.onclick = () => injectModrinthTarget(hit.project_id, hit.title, loader);
+          item.onclick = () => injectModrinthTarget(hit.project_id, hit.title, loader, {
+            iconUrl: hit.icon_url,
+            slug: hit.slug
+          });
           resContainer.appendChild(item);
         });
+        scheduleRobotLayout();
       } catch (err) {
         resContainer.innerHTML = '<div class="status-info" style="color:var(--accent-danger)">Error de conexión con el servidor de Modrinth.</div>';
+        scheduleRobotLayout();
       }
     }
 
-    async function injectModrinthTarget(projectId, title, loader) {
+    async function fetchModrinthModMetadata(projectIdOrSlug, titleFallback, loader, extraMeta = {}) {
+      const [projRes, verRes] = await Promise.all([
+        fetch(`https://api.modrinth.com/v2/project/${encodeURIComponent(projectIdOrSlug)}`),
+        fetch(`https://api.modrinth.com/v2/project/${encodeURIComponent(projectIdOrSlug)}/version`)
+      ]);
+
+      if (!verRes.ok) return null;
+      const versions = await verRes.json();
+      const projData = projRes.ok ? await projRes.json() : {};
+
+      const targeted = versions.filter(v => Array.isArray(v.loaders) && v.loaders.includes(loader));
+      const cleanVersions = [...new Set(targeted.flatMap(v => v.game_versions))];
+
+      const reqDeps = new Set();
+      targeted.slice(0, 5).forEach(v => {
+        if (Array.isArray(v.dependencies)) {
+          v.dependencies.forEach(d => {
+            if (d.dependency_type === 'required' && d.project_id) {
+              reqDeps.add(d.project_id);
+            }
+          });
+        }
+      });
+
+      return {
+        name: projData.title || titleFallback,
+        projectId: projData.id || projectIdOrSlug,
+        slug: projData.slug || extraMeta.slug || projectIdOrSlug,
+        iconUrl: projData.icon_url || extraMeta.iconUrl || '',
+        loader,
+        versions: cleanVersions,
+        requiredDependencies: Array.from(reqDeps)
+      };
+    }
+
+    async function injectModrinthTarget(projectId, title, loader, extraMeta = {}) {
       const resContainer = document.getElementById('modrinthResults');
-      resContainer.innerHTML = '<div class="status-info">Obteniendo el listado de versiones...</div>';
+      if (!extraMeta.silentClose) {
+        resContainer.innerHTML = '<div class="status-info">Obteniendo versiones y dependencias...</div>';
+      }
       
       try {
-        const res = await fetch(`https://api.modrinth.com/v2/project/${projectId}/version`);
-        const versions = await res.json();
-        const targeted = versions.filter(v => v.loaders.includes(loader));
-        const cleanVersions = [...new Set(targeted.flatMap(v => v.game_versions))];
+        const modEntry = await fetchModrinthModMetadata(projectId, title, loader, extraMeta);
 
-        if (cleanVersions.length) {
-          // Evitar duplicados
-          if (!appData.mods.some(m => m.name === title)) {
-            appData.mods.push({ name: title, versions: cleanVersions });
-            saveData();
+        if (modEntry && modEntry.versions.length > 0) {
+          if (isDuplicateMod(modEntry.name, modEntry.projectId)) {
+            showToast(`"${modEntry.name}" ya está en tu lista.`);
+          } else {
+            getActiveMods().push(modEntry);
+            saveStore();
             renderApp();
           }
-          document.getElementById('modrinthQuery').value = '';
-          resContainer.innerHTML = '';
-          closeActiveModal('add-modal');
+          if (!extraMeta.silentClose) {
+            document.getElementById('modrinthQuery').value = '';
+            resContainer.innerHTML = '';
+            closeActiveModal('add-modal');
+          }
+          notifyTutorialAction('mod-added');
         } else {
-          alert('Este mod no tiene versiones disponibles para el cargador seleccionado.');
-          resContainer.innerHTML = '';
+          showToast('Este mod no tiene versiones disponibles para el cargador seleccionado.');
+          if (!extraMeta.silentClose) resContainer.innerHTML = '';
         }
       } catch (e) {
-        alert('Hubo un error al descargar los datos del mod.');
+        showToast('Hubo un error al descargar los datos del mod.');
       }
     }
 
-    /* IMPORTACIÓN MASIVA DESDE MARKDOWN */
+    /* IMPORTACIÓN DE COLECCIÓN DE MODRINTH */
+    async function importModrinthCollection(collectionId, loader, statusTarget) {
+      statusTarget.innerHTML = '<div class="status-info">Obteniendo colección de Modrinth...</div>';
+      try {
+        const colRes = await fetch(`https://api.modrinth.com/v3/collection/${encodeURIComponent(collectionId)}`);
+        if (!colRes.ok) {
+          statusTarget.innerHTML = '<div class="status-info" style="color:var(--accent-danger)">No se pudo cargar la colección (verifica que sea pública).</div>';
+          return;
+        }
+        const colData = await colRes.json();
+        const projectIds = colData.projects || [];
+        if (projectIds.length === 0) {
+          statusTarget.innerHTML = '<div class="status-info">La colección está vacía.</div>';
+          return;
+        }
+
+        const items = projectIds.map(id => ({ name: id, slug: id }));
+        await batchImportModrinthItems(items, loader, statusTarget);
+      } catch (e) {
+        statusTarget.innerHTML = '<div class="status-info" style="color:var(--accent-danger)">Error al importar la colección.</div>';
+      }
+    }
+
+    /* PROCESAMIENTO EN LOTES CON CONCURRENCIA CONTROLADA */
+    async function batchImportModrinthItems(items, loader, statusBox) {
+      const BATCH_SIZE = 5;
+      let successCount = 0;
+      let failCount = 0;
+
+      for (let i = 0; i < items.length; i += BATCH_SIZE) {
+        const batch = items.slice(i, i + BATCH_SIZE);
+        statusBox.textContent = `Consultando API (${Math.min(i + BATCH_SIZE, items.length)}/${items.length})...`;
+
+        const results = await Promise.all(
+          batch.map(async (item) => {
+            try {
+              return await fetchModrinthModMetadata(item.slug, item.name, loader);
+            } catch (e) {
+              return null;
+            }
+          })
+        );
+
+        results.forEach(modEntry => {
+          if (modEntry && modEntry.versions.length > 0) {
+            if (!isDuplicateMod(modEntry.name, modEntry.projectId)) {
+              getActiveMods().push(modEntry);
+              successCount++;
+            }
+          } else {
+            failCount++;
+          }
+        });
+      }
+
+      saveStore();
+      renderApp();
+      if (successCount > 0) notifyTutorialAction('mod-added');
+      statusBox.innerHTML = `<span style="color:var(--accent-success)">¡Completado! ${successCount} mods añadidos (${failCount} omitidos/duplicados).</span>`;
+      return { successCount, failCount };
+    }
+
+    /* IMPORTACIÓN MASIVA DESDE MARKDOWN, URLS O COLECCIONES */
     async function importMarkdown() {
       const text = document.getElementById('markdownInput').value.trim();
-      const loader = document.getElementById('markdownLoader').value;
+      const loader = store.preferences.loader || 'fabric';
       const statusBox = document.getElementById('markdownStatus');
       const btn = document.querySelector('#panel-markdown .btn-action');
 
@@ -1263,20 +3711,41 @@
         return;
       }
 
-      // Extrae todos los enlaces con formato [Nombre del mod](https://modrinth.com/mod/slug)
-      const regex = /\[(.*?)\]\((https:\/\/modrinth\.com\/mod\/([^)]+))\)/g;
-      let match;
-      const modsToImport = [];
-
-      while ((match = regex.exec(text)) !== null) {
-        modsToImport.push({
-          name: match[1],
-          slug: match[3]
-        });
+      const colMatch = text.match(/modrinth\.com\/collection\/([a-zA-Z0-9_-]+)/i);
+      if (colMatch) {
+        btn.disabled = true;
+        btn.style.opacity = '0.5';
+        await importModrinthCollection(colMatch[1], loader, statusBox);
+        setTimeout(() => {
+          document.getElementById('markdownInput').value = '';
+          statusBox.innerText = '';
+          btn.disabled = false;
+          btn.style.opacity = '1';
+          closeActiveModal('add-modal');
+        }, 2500);
+        return;
       }
 
+      const modsMap = new Map();
+
+      const mdRegex = /\[([^\]]+)\]\((https?:\/\/modrinth\.com\/(?:mod|plugin|datapack)\/([a-zA-Z0-9_-]+))[^)]*\)/gi;
+      let match;
+      while ((match = mdRegex.exec(text)) !== null) {
+        modsMap.set(match[3].toLowerCase(), { name: match[1], slug: match[3] });
+      }
+
+      const urlRegex = /https?:\/\/modrinth\.com\/(?:mod|plugin|datapack)\/([a-zA-Z0-9_-]+)/gi;
+      while ((match = urlRegex.exec(text)) !== null) {
+        const slug = match[1];
+        if (!modsMap.has(slug.toLowerCase())) {
+          modsMap.set(slug.toLowerCase(), { name: slug, slug });
+        }
+      }
+
+      const modsToImport = Array.from(modsMap.values());
+
       if (modsToImport.length === 0) {
-        statusBox.innerHTML = '<span style="color:var(--accent-danger)">No se encontraron enlaces válidos de Modrinth en el texto.</span>';
+        statusBox.innerHTML = '<span style="color:var(--accent-danger)">No se encontraron enlaces o URLs válidas de Modrinth.</span>';
         triggerShake('markdownInput');
         return;
       }
@@ -1284,40 +3753,7 @@
       btn.disabled = true;
       btn.style.opacity = '0.5';
 
-      let successCount = 0;
-      let failCount = 0;
-
-      for (let i = 0; i < modsToImport.length; i++) {
-        const mod = modsToImport[i];
-        statusBox.innerText = `Consultando API (${i + 1}/${modsToImport.length}): ${mod.name}...`;
-
-        try {
-          const res = await fetch(`https://api.modrinth.com/v2/project/${mod.slug}/version`);
-          if (res.ok) {
-            const versions = await res.json();
-            const targeted = versions.filter(v => v.loaders.includes(loader));
-            const cleanVersions = [...new Set(targeted.flatMap(v => v.game_versions))];
-
-            if (cleanVersions.length > 0) {
-              if (!appData.mods.some(m => m.name === mod.name)) {
-                appData.mods.push({ name: mod.name, versions: cleanVersions });
-                successCount++;
-              }
-            } else {
-              failCount++;
-            }
-          } else {
-            failCount++;
-          }
-        } catch (e) {
-          failCount++;
-        }
-      }
-
-      saveData();
-      renderApp();
-
-      statusBox.innerHTML = `<span style="color:var(--accent-success)">¡Completado! ${successCount} mods añadidos exitosamente. (${failCount} omitidos)</span>`;
+      await batchImportModrinthItems(modsToImport, loader, statusBox);
 
       setTimeout(() => {
         document.getElementById('markdownInput').value = '';
@@ -1325,18 +3761,206 @@
         btn.disabled = false;
         btn.style.opacity = '1';
         closeActiveModal('add-modal');
-      }, 3000);
+      }, 2500);
     }
 
-    /* OPERACIONES DE MANIFESTACIÓN JSON */
-    function exportData() {
-      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appData, null, 2));
+    /* LECTURA DE ARCHIVOS .JAR, .MRPACK Y CARPETAS LOCALES */
+    function setupDropZone() {
+      const zone = document.getElementById('modDropZone');
+      if (!zone) return;
+      ['dragenter', 'dragover'].forEach(ev => {
+        zone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          zone.classList.add('dragover');
+        });
+      });
+      ['dragleave', 'drop'].forEach(ev => {
+        zone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          zone.classList.remove('dragover');
+        });
+      });
+      zone.addEventListener('drop', (e) => {
+        if (e.dataTransfer && e.dataTransfer.files) {
+          handleModFilesUpload(e.dataTransfer.files);
+        }
+      });
+    }
+
+    async function handleModFilesUpload(fileList) {
+      const statusBox = document.getElementById('filesImportStatus');
+      const files = Array.from(fileList || []);
+      if (files.length === 0) return;
+
+      if (typeof JSZip === 'undefined') {
+        statusBox.innerHTML = '<span style="color:var(--accent-danger)">Librería ZIP no disponible sin conexión.</span>';
+        return;
+      }
+
+      statusBox.textContent = `Analizando ${files.length} archivo(s)...`;
+      const loader = store.preferences.loader;
+      const itemsToQuery = [];
+
+      for (const file of files) {
+        const lowerName = file.name.toLowerCase();
+        if (lowerName.endsWith('.mrpack')) {
+          try {
+            const zip = await JSZip.loadAsync(file);
+            const indexFile = zip.file('modrinth.index.json');
+            if (indexFile) {
+              const indexData = JSON.parse(await indexFile.async('string'));
+              if (Array.isArray(indexData.files)) {
+                indexData.files.forEach(f => {
+                  if (Array.isArray(f.downloads) && f.downloads.length > 0) {
+                    const m = f.downloads[0].match(/data\/([a-zA-Z0-9_-]+)\/versions/i);
+                    if (m) itemsToQuery.push({ name: m[1], slug: m[1] });
+                  }
+                });
+              }
+            }
+          } catch (e) {}
+        } else if (lowerName.endsWith('.jar')) {
+          try {
+            const zip = await JSZip.loadAsync(file);
+            const fabricJson = zip.file('fabric.mod.json');
+            const quiltJson = zip.file('quilt.mod.json');
+            const modsToml = zip.file('META-INF/mods.toml') || zip.file('META-INF/neoforge.mods.toml');
+
+            if (fabricJson) {
+              const meta = JSON.parse(await fabricJson.async('string'));
+              if (meta.id) itemsToQuery.push({ name: meta.name || meta.id, slug: meta.id });
+            } else if (quiltJson) {
+              const meta = JSON.parse(await quiltJson.async('string'));
+              const qLoader = meta.quilt_loader || {};
+              if (qLoader.id) itemsToQuery.push({ name: (qLoader.metadata && qLoader.metadata.name) || qLoader.id, slug: qLoader.id });
+            } else if (modsToml) {
+              const tomlText = await modsToml.async('string');
+              const idMatch = tomlText.match(/modId\s*=\s*["']([^"']+)["']/);
+              const nameMatch = tomlText.match(/displayName\s*=\s*["']([^"']+)["']/);
+              if (idMatch) {
+                itemsToQuery.push({ name: nameMatch ? nameMatch[1] : idMatch[1], slug: idMatch[1] });
+              }
+            }
+          } catch (e) {}
+        }
+      }
+
+      if (itemsToQuery.length === 0) {
+        statusBox.innerHTML = '<span style="color:var(--accent-danger)">No se detectaron metadatos de mods válidos en los archivos seleccionados.</span>';
+        return;
+      }
+
+      await batchImportModrinthItems(itemsToQuery, loader, statusBox);
+      setTimeout(() => {
+        statusBox.textContent = '';
+        closeActiveModal('add-modal');
+      }, 2500);
+    }
+
+    /* ACTUALIZACIÓN MASIVA DE VERSIONES DESDE MODRINTH */
+    async function refreshAllFromModrinth() {
+      const mods = getActiveMods();
+      const targets = mods.filter(m => m.projectId || m.slug);
+      if (targets.length === 0) {
+        showToast('No hay mods vinculados a Modrinth para actualizar.');
+        return;
+      }
+
+      showToast(`Actualizando ${targets.length} mods desde Modrinth...`);
+
+      let updatedCount = 0;
+      const BATCH_SIZE = 5;
+
+      for (let i = 0; i < targets.length; i += BATCH_SIZE) {
+        const batch = targets.slice(i, i + BATCH_SIZE);
+        await Promise.all(
+          batch.map(async (mod) => {
+            try {
+              const fresh = await fetchModrinthModMetadata(
+                mod.projectId || mod.slug,
+                mod.name,
+                mod.loader || store.preferences.loader,
+                { iconUrl: mod.iconUrl, slug: mod.slug }
+              );
+              if (fresh && fresh.versions.length > 0) {
+                mod.versions = fresh.versions;
+                mod.requiredDependencies = fresh.requiredDependencies;
+                if (fresh.iconUrl) mod.iconUrl = fresh.iconUrl;
+                if (fresh.slug) mod.slug = fresh.slug;
+                updatedCount++;
+              }
+            } catch (e) {}
+          })
+        );
+      }
+
+      saveStore();
+      renderApp();
+      showToast(`Actualización completada: ${updatedCount} mods sincronizados.`);
+    }
+
+    /* EXPORTACIÓN JSON, MARKDOWN Y CSV */
+    function downloadBlobFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
-      anchor.setAttribute("href", dataStr);
-      anchor.setAttribute("download", "mod_checker_backup.json");
+      anchor.href = url;
+      anchor.download = filename;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportDataJSON() {
+      downloadBlobFile(JSON.stringify(store, null, 2), 'mod_checker_backup.json', 'application/json;charset=utf-8');
+      closeActiveModal('export-modal');
+      showToast('Backup JSON descargado');
+    }
+
+    function exportDataMarkdown() {
+      const profile = getActiveProfile();
+      const lines = [
+        `# Modpack: ${profile.name}`,
+        `Total de mods: ${profile.mods.length}`,
+        lastCalculatedCommonSet.length > 0
+          ? `Versiones comunes: ${lastCalculatedCommonSet.join(', ')}`
+          : `Versiones comunes: Ninguna`,
+        '',
+        '## Lista de Mods',
+        ...profile.mods.map(m => {
+          const link = m.slug ? `[${m.name}](https://modrinth.com/mod/${m.slug})` : m.name;
+          const vers = getDisplayVersions(m.versions).slice(0, 6).join(', ');
+          return `- ${link} — *${vers}*`;
+        })
+      ];
+      downloadBlobFile(lines.join('\n'), `${profile.name.toLowerCase().replace(/\s+/g, '_')}_mods.md`, 'text/markdown;charset=utf-8');
+      closeActiveModal('export-modal');
+      showToast('Lista Markdown exportada');
+    }
+
+    function exportDataCSV() {
+      const profile = getActiveProfile();
+      const allVers = new Set();
+      profile.mods.forEach(m => getDisplayVersions(m.versions).forEach(v => allVers.add(v)));
+      const cols = Array.from(allVers).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+
+      const header = ['Mod', 'Loader', 'Total Versiones', ...cols].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
+      const rows = profile.mods.map(m => {
+        const vis = getDisplayVersions(m.versions);
+        const visSet = new Set(vis);
+        const cells = [
+          m.name,
+          m.loader || 'manual',
+          vis.length,
+          ...cols.map(c => visSet.has(c) ? 'SI' : 'NO')
+        ];
+        return cells.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
+      });
+
+      downloadBlobFile([header, ...rows].join('\n'), `${profile.name.toLowerCase().replace(/\s+/g, '_')}_matriz.csv`, 'text/csv;charset=utf-8');
+      closeActiveModal('export-modal');
+      showToast('Tabla CSV exportada');
     }
 
     function triggerImport() {
@@ -1350,26 +3974,50 @@
       reader.onload = (evt) => {
         try {
           const parsed = JSON.parse(evt.target.result);
-          if (parsed && Array.isArray(parsed.mods)) {
-            appData = parsed;
-            saveData();
+          if (parsed && parsed.profiles && Object.keys(parsed.profiles).length > 0) {
+            store = {
+              ...store,
+              ...parsed,
+              preferences: { ...store.preferences, ...(parsed.preferences || {}) }
+            };
+            getActiveProfile();
+            saveStore();
+            applyPreferencesUI();
+            renderProfileDropdown();
+            renderViewOptionsDropdown();
             renderApp();
+            showToast('Backup completo importado');
+          } else if (parsed && Array.isArray(parsed.mods)) {
+            setActiveMods(parsed.mods);
+            saveStore();
+            renderApp();
+            showToast('Lista de mods importada al perfil actual');
           } else {
-            alert('El archivo no tiene el formato correcto.');
+            showToast('El archivo no tiene el formato correcto.');
           }
         } catch (err) {
-          alert('Error al leer el archivo JSON.');
+          showToast('Error al leer el archivo JSON.');
         }
+        e.target.value = '';
       };
       reader.readAsText(file);
     };
 
     function clearMatrix() {
-      if (confirm('¿Quieres eliminar de forma definitiva la lista de mods actual?')) {
-        appData.mods = [];
-        saveData();
-        renderApp();
-      }
+      const profile = getActiveProfile();
+      openDialog({
+        title: 'Vaciar perfil',
+        message: `¿Quieres eliminar de forma definitiva todos los mods del perfil "${profile.name}"?`,
+        danger: true,
+        confirmText: 'Eliminar todo',
+        onConfirm: () => {
+          setActiveMods([]);
+          saveStore();
+          renderApp();
+          showToast('Lista vaciada');
+          return true;
+        }
+      });
     }
   </script>
 </body>
