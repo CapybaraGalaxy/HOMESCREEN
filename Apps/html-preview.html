@@ -20,13 +20,14 @@
             --bg: #000000;
             --surface: #121212;
             --surface-hover: #1c1c1e;
-            --glass: rgba(15, 15, 15, 0.6);
+            --glass: rgba(15, 15, 15, 0.72);
             --glass-border: rgba(255, 255, 255, 0.08);
             --blur-val: 30px;
             --text-main: #FFFFFF;
             --text-muted: #8E8E93;
             --accent-danger: #FF453A;
             --accent-success: #34C759;
+            --accent-warn: #FF9F0A;
             --bezier: cubic-bezier(0.16, 1, 0.3, 1);
             --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
         }
@@ -50,13 +51,13 @@
         .app-container {
             width: 100%;
             height: 100dvh;
-            padding: env(safe-area-inset-top) 24px calc(env(safe-area-inset-bottom) + 16px) 24px;
-            max-width: 900px;
+            padding: env(safe-area-inset-top) 20px calc(env(safe-area-inset-bottom) + 14px) 20px;
+            max-width: 1200px;
             margin: 0 auto;
             display: flex;
             flex-direction: column;
-            gap: 20px;
-            transition: opacity 0.4s var(--bezier), transform 0.4s var(--bezier);
+            gap: 14px;
+            transition: opacity 0.35s var(--bezier), transform 0.35s var(--bezier);
         }
 
         .app-container.hidden {
@@ -69,8 +70,10 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding-top: 16px;
+            padding-top: 10px;
+            gap: 12px;
             flex-shrink: 0;
+            flex-wrap: wrap;
         }
 
         .header-meta {
@@ -80,10 +83,10 @@
         }
 
         .app-icon-badge {
-            width: 40px;
-            height: 40px;
+            width: 38px;
+            height: 38px;
             border-radius: 12px;
-            background: radial-gradient(circle at center, rgba(255,255,255,0.03) 0%, rgba(0,0,0,0) 100%);
+            background: radial-gradient(circle at center, rgba(255,255,255,0.05) 0%, rgba(0,0,0,0) 100%);
             border: 1px solid var(--glass-border);
             display: flex;
             align-items: center;
@@ -92,50 +95,74 @@
         }
 
         .header-title h1 {
-            font-size: 18px;
+            font-size: 17px;
             font-weight: 500;
             letter-spacing: -0.01em;
         }
 
         .project-count {
-            font-size: 13px;
+            font-size: 12px;
             color: var(--text-muted);
             font-variant-numeric: tabular-nums;
+        }
+
+        .header-tools {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .search-input {
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+            border-radius: 14px;
+            padding: 6px 12px;
+            font-size: 13px;
+            outline: none;
+            width: 150px;
+            transition: border-color 0.2s, width 0.2s;
+        }
+
+        .search-input:focus {
+            border-color: rgba(255, 255, 255, 0.25);
+            width: 180px;
         }
 
         .main-content {
             flex: 1;
             display: flex;
             flex-direction: column;
-            gap: 16px;
+            gap: 10px;
             min-height: 0;
         }
 
         .folders-scroll-area {
             display: flex;
+            align-items: center;
             gap: 8px;
             overflow-x: auto;
-            padding: 4px 0 12px 0;
+            padding: 2px 0 6px 0;
             scrollbar-width: none;
             -webkit-overflow-scrolling: touch;
             flex-shrink: 0;
         }
-        
-        .folders-scroll-area::-webkit-scrollbar { 
-            display: none; 
+
+        .folders-scroll-area::-webkit-scrollbar {
+            display: none;
         }
 
         .project-pill {
-            padding: 8px 16px;
+            padding: 7px 14px;
             background: var(--surface);
             border: 1px solid transparent;
             border-radius: 20px;
-            font-size: 14px;
+            font-size: 13px;
             color: var(--text-muted);
             cursor: pointer;
             white-space: nowrap;
-            transition: all 0.3s var(--bezier);
-            animation: fadeIn 0.3s var(--bezier) both;
+            transition: all 0.25s var(--bezier);
         }
 
         .project-pill:hover {
@@ -150,29 +177,28 @@
             backdrop-filter: blur(var(--blur-val));
         }
 
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(4px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
         .workspace-wrapper {
             flex: 1;
             display: flex;
-            flex-direction: column;
             min-height: 0;
             position: relative;
+            gap: 12px;
+        }
+
+        .workspace-wrapper.split-mode {
+            flex-direction: row;
         }
 
         .editor-zone {
-            position: absolute;
-            top: 0; left: 0; right: 0; bottom: 0;
+            flex: 1;
             display: flex;
             flex-direction: column;
             background: var(--surface);
             border-radius: 16px;
             border: 1px solid var(--glass-border);
             overflow: hidden;
-            animation: fadeIn 0.4s var(--bezier);
+            min-width: 0;
+            min-height: 0;
         }
 
         .editor-zone.error-shake {
@@ -190,11 +216,12 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 12px 16px;
+            padding: 10px 14px;
             background: rgba(255, 255, 255, 0.02);
             border-bottom: 1px solid var(--glass-border);
             flex-shrink: 0;
-            z-index: 10;
+            gap: 8px;
+            flex-wrap: wrap;
         }
 
         .input-name {
@@ -204,87 +231,183 @@
             font-size: 14px;
             font-weight: 500;
             outline: none;
-            width: 50%;
+            min-width: 120px;
+            flex: 1;
         }
 
         .action-buttons {
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 4px;
+            flex-wrap: wrap;
         }
 
         .btn {
             background: transparent;
-            border: none;
+            border: 1px solid transparent;
             color: var(--text-muted);
             cursor: pointer;
-            padding: 8px;
+            padding: 6px 8px;
             border-radius: 8px;
-            display: flex;
+            display: inline-flex;
             align-items: center;
             justify-content: center;
+            gap: 4px;
+            font-size: 12px;
             transition: all 0.2s var(--bezier);
         }
 
-        .btn:hover {
+        .btn:hover, .btn.active-toggle {
             color: var(--text-main);
             background: var(--surface-hover);
+            border-color: var(--glass-border);
+        }
+
+        .btn-saved {
+            color: var(--accent-success) !important;
         }
 
         .btn-confirm-delete {
             background: var(--accent-danger) !important;
             color: white !important;
-            padding: 6px 12px;
+            padding: 6px 10px;
             font-size: 12px;
             font-weight: 500;
-            gap: 4px;
             border-radius: 8px;
             animation: popIn 0.2s var(--spring);
         }
 
         @keyframes popIn {
-            from { transform: scale(0.8); opacity: 0; }
+            from { transform: scale(0.85); opacity: 0; }
             to { transform: scale(1); opacity: 1; }
         }
 
         .btn-run {
             background: var(--text-main);
             color: var(--bg);
-            padding: 6px 16px;
+            padding: 6px 14px;
             border-radius: 20px;
             font-weight: 500;
-            font-size: 13px;
+            font-size: 12px;
             margin-left: 4px;
         }
 
         .btn-run:hover {
-            background: rgba(255,255,255,0.9);
+            background: rgba(255, 255, 255, 0.9);
+            color: var(--bg);
         }
 
-        /* Contenedor Único y Limpio del Editor */
-        .editor-scroll-container {
+        .template-select {
+            background: var(--surface-hover);
+            color: var(--text-main);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            padding: 5px 8px;
+            font-size: 12px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .editor-body {
             flex: 1;
+            display: flex;
+            min-height: 0;
             position: relative;
             background: #121212;
         }
 
+        .line-numbers {
+            width: 44px;
+            padding: 16px 6px 16px 0;
+            text-align: right;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            line-height: 1.5;
+            color: #52525b;
+            background: rgba(255, 255, 255, 0.015);
+            border-right: 1px solid var(--glass-border);
+            user-select: none;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
         .code-textarea {
-            width: 100%;
+            flex: 1;
             height: 100%;
-            padding: 20px;
-            font-family: 'Courier New', Courier, monospace;
-            font-size: 14px;
+            padding: 16px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
             line-height: 1.5;
             tab-size: 4;
             -moz-tab-size: 4;
-            color: #79c0ff; /* Color principal limpio y legible para desarrollo */
+            color: #79c0ff;
             background: transparent;
             resize: none;
             border: none;
             outline: none;
             overflow: auto;
             white-space: pre;
-            word-wrap: normal;
+        }
+
+        .code-textarea.wrap-on {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .console-panel {
+            border-top: 1px solid var(--glass-border);
+            background: #0b0b0d;
+            max-height: 140px;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .console-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 12px;
+            font-size: 11px;
+            color: var(--text-muted);
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .console-logs {
+            overflow-y: auto;
+            padding: 6px 12px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .log-entry {
+            color: #d4d4d8;
+            word-break: break-word;
+        }
+
+        .log-entry.warn { color: var(--accent-warn); }
+        .log-entry.error { color: var(--accent-danger); }
+
+        .split-preview-pane {
+            display: none;
+            flex: 1;
+            background: #ffffff;
+            border-radius: 16px;
+            border: 1px solid var(--glass-border);
+            overflow: hidden;
+            min-width: 0;
+        }
+
+        .workspace-wrapper.split-mode .split-preview-pane {
+            display: block;
+        }
+
+        .split-preview-pane iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: #ffffff;
         }
 
         .empty-state-view {
@@ -305,7 +428,6 @@
             font-size: 15px;
         }
 
-        /* Sandbox & Floating Controller */
         .sandbox-viewport {
             position: fixed;
             top: 0;
@@ -317,7 +439,7 @@
             z-index: 10;
             opacity: 0;
             pointer-events: none;
-            transition: opacity 0.4s var(--bezier);
+            transition: opacity 0.35s var(--bezier);
         }
 
         .sandbox-viewport.active {
@@ -330,11 +452,11 @@
             width: 44px;
             height: 44px;
             border-radius: 50%;
-            background: rgba(15, 15, 15, 0.4);
-            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: rgba(15, 15, 15, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.16);
             backdrop-filter: blur(20px);
             -webkit-backdrop-filter: blur(20px);
-            color: rgba(255, 255, 255, 0.6);
+            color: rgba(255, 255, 255, 0.75);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -343,13 +465,19 @@
             opacity: 0;
             pointer-events: none;
             box-shadow: 0 4px 24px rgba(0,0,0,0.5);
-            transition: opacity 0.3s var(--bezier), border-color 0.2s, color 0.2s;
+            transition: opacity 0.25s var(--bezier), border-color 0.2s, color 0.2s;
             touch-action: none;
         }
 
         .floating-menu-trigger:active { cursor: grabbing; }
-        .floating-menu-trigger:hover { color: #fff; border-color: rgba(255, 255, 255, 0.3); }
+        .floating-menu-trigger:hover { color: #fff; border-color: rgba(255, 255, 255, 0.35); }
         .floating-menu-trigger.active { opacity: 1; pointer-events: auto; }
+
+        @media (max-width: 768px) {
+            .workspace-wrapper.split-mode {
+                flex-direction: column;
+            }
+        }
     </style>
 </head>
 <body>
@@ -364,49 +492,79 @@
                     <h1>Visualizador HTML</h1>
                 </div>
             </div>
-            <div class="project-count" id="item-counter">0 proyectos</div>
+
+            <div class="header-tools">
+                <input type="text" id="project-search" class="search-input" placeholder="Buscar proyecto...">
+                <button class="btn" id="btn-export-json" title="Exportar todos (.json)">
+                    <i data-lucide="download" size="15"></i> Backup
+                </button>
+                <button class="btn" id="btn-import-file" title="Importar .html o .json">
+                    <i data-lucide="upload" size="15"></i> Importar
+                </button>
+                <input type="file" id="file-input" accept=".html,.htm,.json" style="display:none;">
+                <div class="project-count" id="item-counter">0 proyectos</div>
+            </div>
         </header>
 
         <main class="main-content">
-            <div class="folders-scroll-area" id="project-list">
-                </div>
-
-            <div class="workspace-wrapper" id="workspace-area">
-                </div>
+            <div class="folders-scroll-area" id="project-list"></div>
+            <div class="workspace-wrapper" id="workspace-area"></div>
         </main>
     </div>
 
-    <iframe class="sandbox-viewport" id="sandbox"></iframe>
-    
+    <iframe class="sandbox-viewport" id="sandbox" sandbox="allow-scripts allow-modals allow-forms"></iframe>
+
     <div class="floating-menu-trigger" id="float-menu" title="Volver al menú">
         <i data-lucide="menu" size="18"></i>
     </div>
 
     <script>
+        const TEMPLATES = {
+            blank: `<!DOCTYPE html>\n<html lang="es">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>Proyecto</title>\n  <style>\n    body {\n      background: #0f0f11;\n      color: #fff;\n      font-family: system-ui, sans-serif;\n      display: grid;\n      place-items: center;\n      min-height: 100vh;\n      margin: 0;\n    }\n  </style>\n</head>\n<body>\n  <h1>Código listo</h1>\n  <script>\n    console.log("Hola desde el sandbox");\n  <\/script>\n</body>\n</html>`,
+            card: `<!DOCTYPE html>\n<html lang="es">\n<head>\n  <meta charset="UTF-8">\n  <style>\n    body { background: #111; color: #f4f4f5; font-family: system-ui, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }\n    .card { background: #1c1c1e; border: 1px solid #2c2c2e; border-radius: 16px; padding: 24px; max-width: 320px; text-align: center; }\n    button { background: #fff; color: #000; border: none; padding: 8px 16px; border-radius: 999px; cursor: pointer; margin-top: 12px; font-weight: 600; }\n  </style>\n</head>\n<body>\n  <div class="card">\n    <h2>Tarjeta UI</h2>\n    <p id="msg">Listo para probar estilos.</p>\n    <button onclick="document.getElementById('msg').textContent = '¡Clic detectado!'">Probar</button>\n  </div>\n</body>\n</html>`,
+            canvas: `<!DOCTYPE html>\n<html lang="es">\n<head>\n  <meta charset="UTF-8">\n  <style>\n    body { margin: 0; background: #09090b; display: grid; place-items: center; height: 100vh; }\n    canvas { border: 1px solid #27272a; border-radius: 12px; }\n  </style>\n</head>\n<body>\n  <canvas id="c" width="320" height="220"></canvas>\n  <script>\n    const ctx = document.getElementById('c').getContext('2d');\n    let x = 20;\n    function draw() {\n      ctx.clearRect(0, 0, 320, 220);\n      ctx.fillStyle = '#38bdf8';\n      ctx.beginPath();\n      ctx.arc(x, 110, 18, 0, Math.PI * 2);\n      ctx.fill();\n      x = (x + 2) % 340;\n      requestAnimationFrame(draw);\n    }\n    draw();\n  <\/script>\n</body>\n</html>`
+        };
+
         let appData = {
             projects: [],
-            currentProjectId: null
+            currentProjectId: null,
+            fontSize: 14,
+            wordWrap: false,
+            splitView: false
         };
 
-        let isDragging = false;
-        let floatX = window.innerWidth - 64;
-        let floatY = 32;
+        let searchQuery = '';
+        let deleteConfirmTimer = null;
+        let consoleLogs = [];
 
-        window.onload = () => {
+        let floatX = window.innerWidth - 68;
+        let floatY = 24;
+        const DRAG_THRESHOLD = 5;
+
+        window.addEventListener('DOMContentLoaded', () => {
             loadData();
+            initGlobalControls();
             initFloatMenu();
-        };
+            initConsoleBridge();
+        });
 
         function loadData() {
             const saved = localStorage.getItem('neo_visualizer_data');
             if (saved) {
                 try {
-                    appData = JSON.parse(saved);
-                } catch(e) {
-                    appData = { projects: [], currentProjectId: null };
+                    const parsed = JSON.parse(saved);
+                    appData = {
+                        projects: Array.isArray(parsed.projects) ? parsed.projects : [],
+                        currentProjectId: parsed.currentProjectId || null,
+                        fontSize: Number(parsed.fontSize) || 14,
+                        wordWrap: Boolean(parsed.wordWrap),
+                        splitView: Boolean(parsed.splitView)
+                    };
+                } catch (e) {
+                    appData = { projects: [], currentProjectId: null, fontSize: 14, wordWrap: false, splitView: false };
                 }
             }
-            if (appData.projects.length > 0 && !appData.currentProjectId) {
+            if (appData.projects.length > 0 && !appData.projects.some(p => p.id === appData.currentProjectId)) {
                 appData.currentProjectId = appData.projects[0].id;
             }
             renderApp();
@@ -416,54 +574,187 @@
             localStorage.setItem('neo_visualizer_data', JSON.stringify(appData));
         }
 
-        function renderApp() {
+        function initGlobalControls() {
+            const searchInput = document.getElementById('project-search');
+            searchInput.addEventListener('input', (e) => {
+                searchQuery = e.target.value.trim().toLowerCase();
+                renderProjectPills();
+            });
+
+            document.getElementById('btn-export-json').addEventListener('click', () => {
+                syncCurrentProjectState();
+                saveData();
+                const blob = new Blob([JSON.stringify(appData.projects, null, 2)], { type: 'application/json' });
+                triggerDownload(blob, 'proyectos-visualizador.json');
+            });
+
+            const fileInput = document.getElementById('file-input');
+            document.getElementById('btn-import-file').addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const text = String(reader.result || '');
+                    if (file.name.endsWith('.json')) {
+                        try {
+                            const items = JSON.parse(text);
+                            if (Array.isArray(items)) {
+                                items.forEach((item, idx) => {
+                                    if (item && typeof item.code === 'string') {
+                                        appData.projects.push({
+                                            id: 'proj_' + Date.now() + '_' + idx,
+                                            name: String(item.name || `Importado ${idx + 1}`),
+                                            code: item.code
+                                        });
+                                    }
+                                });
+                                if (appData.projects.length > 0) {
+                                    appData.currentProjectId = appData.projects[appData.projects.length - 1].id;
+                                }
+                                saveData();
+                                renderApp();
+                            }
+                        } catch (err) {
+                            addConsoleLog('error', 'Error al importar JSON: ' + err.message);
+                        }
+                    } else {
+                        const newId = 'proj_' + Date.now();
+                        appData.projects.push({
+                            id: newId,
+                            name: file.name.replace(/\.(html|htm)$/i, '') || 'Archivo HTML',
+                            code: text
+                        });
+                        appData.currentProjectId = newId;
+                        saveData();
+                        renderApp();
+                    }
+                    fileInput.value = '';
+                };
+                reader.readAsText(file);
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                    const codeEditor = document.getElementById('code-editor');
+                    if (codeEditor) {
+                        e.preventDefault();
+                        executeCurrentCode(codeEditor.value);
+                    }
+                }
+            });
+        }
+
+        function triggerDownload(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function renderProjectPills() {
             const projectList = document.getElementById('project-list');
             projectList.innerHTML = '';
 
-            const newPill = document.createElement('div');
+            const newPill = document.createElement('button');
+            newPill.type = 'button';
             newPill.className = 'project-pill';
             newPill.style.borderStyle = 'dashed';
-            newPill.innerHTML = '+ Nuevo';
-            newPill.onclick = createNewProject;
+            newPill.textContent = '+ Nuevo';
+            newPill.onclick = () => createNewProject('blank');
             projectList.appendChild(newPill);
 
-            appData.projects.forEach(p => {
-                const pill = document.createElement('div');
+            const filtered = appData.projects.filter(p =>
+                !searchQuery || (p.name || '').toLowerCase().includes(searchQuery)
+            );
+
+            filtered.forEach(p => {
+                const pill = document.createElement('button');
+                pill.type = 'button';
                 pill.className = `project-pill ${p.id === appData.currentProjectId ? 'active' : ''}`;
-                pill.innerText = p.name || 'Sin título';
+                pill.textContent = p.name || 'Sin título';
                 pill.onclick = () => selectProject(p.id);
                 projectList.appendChild(pill);
             });
 
             const counter = document.getElementById('item-counter');
             const count = appData.projects.length;
-            counter.innerText = `${count} ${count === 1 ? 'proyecto' : 'proyectos'}`;
+            counter.textContent = `${count} ${count === 1 ? 'proyecto' : 'proyectos'}`;
+        }
+
+        function renderApp() {
+            clearDeleteConfirm();
+            renderProjectPills();
 
             const workspace = document.getElementById('workspace-area');
+            workspace.classList.toggle('split-mode', appData.splitView);
+
             const current = appData.projects.find(p => p.id === appData.currentProjectId);
 
             if (current) {
                 workspace.innerHTML = `
                     <div class="editor-zone" id="editor-container">
                         <div class="editor-header">
-                            <input type="text" id="project-name-input" class="input-name" placeholder="Nombre..." autocomplete="off" value="${current.name}">
+                            <input type="text" id="project-name-input" class="input-name" placeholder="Nombre..." autocomplete="off">
                             <div class="action-buttons">
-                                <button class="btn" id="btn-save" title="Guardar">
-                                    <i data-lucide="save" size="16"></i>
+                                <select id="template-select" class="template-select" title="Cargar plantilla">
+                                    <option value="">Plantilla...</option>
+                                    <option value="blank">Base HTML</option>
+                                    <option value="card">Tarjeta UI</option>
+                                    <option value="canvas">Canvas 2D</option>
+                                </select>
+                                <button type="button" class="btn" id="btn-duplicate" title="Duplicar proyecto">
+                                    <i data-lucide="copy" size="15"></i>
+                                </button>
+                                <button type="button" class="btn" id="btn-download-html" title="Descargar .html">
+                                    <i data-lucide="file-code" size="15"></i>
+                                </button>
+                                <button type="button" class="btn ${appData.splitView ? 'active-toggle' : ''}" id="btn-split" title="Vista dividida">
+                                    <i data-lucide="columns-2" size="15"></i>
+                                </button>
+                                <button type="button" class="btn ${appData.wordWrap ? 'active-toggle' : ''}" id="btn-wrap" title="Ajuste de línea">
+                                    <i data-lucide="wrap-text" size="15"></i>
+                                </button>
+                                <button type="button" class="btn" id="btn-font-dec" title="Reducir fuente">A-</button>
+                                <button type="button" class="btn" id="btn-font-inc" title="Aumentar fuente">A+</button>
+                                <button type="button" class="btn" id="btn-save" title="Guardar">
+                                    <i data-lucide="save" size="15"></i>
                                 </button>
                                 <span id="delete-actions-bucket">
-                                    <button class="btn" id="btn-delete-init" title="Borrar">
-                                        <i data-lucide="trash-2" size="16"></i>
+                                    <button type="button" class="btn" id="btn-delete-init" title="Borrar">
+                                        <i data-lucide="trash-2" size="15"></i>
                                     </button>
                                 </span>
-                                <button class="btn btn-run" id="btn-run">Run</button>
+                                <button type="button" class="btn btn-run" id="btn-run" title="Ejecutar (Ctrl/Cmd + Enter)">Run</button>
                             </div>
                         </div>
-                        <div class="editor-scroll-container">
-                            <textarea id="code-editor" class="code-textarea" placeholder="" spellcheck="false" wrap="off">${current.code}</textarea>
+                        <div class="editor-body">
+                            <div class="line-numbers" id="line-numbers">1</div>
+                            <textarea id="code-editor" class="code-textarea ${appData.wordWrap ? 'wrap-on' : ''}" spellcheck="false"></textarea>
+                        </div>
+                        <div class="console-panel" id="console-panel">
+                            <div class="console-header">
+                                <span id="console-summary">Consola (0)</span>
+                                <button type="button" class="btn" id="btn-clear-console" style="padding:2px 6px;font-size:11px;">Limpiar</button>
+                            </div>
+                            <div class="console-logs" id="console-logs"></div>
                         </div>
                     </div>
+                    <div class="split-preview-pane">
+                        <iframe id="split-sandbox" sandbox="allow-scripts allow-modals allow-forms"></iframe>
+                    </div>
                 `;
+
+                const nameInput = document.getElementById('project-name-input');
+                const codeEditor = document.getElementById('code-editor');
+                nameInput.value = current.name;
+                codeEditor.value = current.code;
+
+                applyEditorTypography();
+                updateLineNumbers();
+                renderConsoleLogs();
                 setupWorkspaceEventListeners();
             } else {
                 workspace.innerHTML = `
@@ -473,11 +764,41 @@
                     </div>
                 `;
             }
+
             lucide.createIcons();
+        }
+
+        function applyEditorTypography() {
+            const codeEditor = document.getElementById('code-editor');
+            const lineNumbers = document.getElementById('line-numbers');
+            if (!codeEditor || !lineNumbers) return;
+            codeEditor.style.fontSize = `${appData.fontSize}px`;
+            lineNumbers.style.fontSize = `${appData.fontSize}px`;
+        }
+
+        function updateLineNumbers() {
+            const codeEditor = document.getElementById('code-editor');
+            const lineNumbers = document.getElementById('line-numbers');
+            if (!codeEditor || !lineNumbers) return;
+            const lines = codeEditor.value.split('\n').length;
+            let out = '';
+            for (let i = 1; i <= lines; i++) {
+                out += i + (i < lines ? '\n' : '');
+            }
+            lineNumbers.textContent = out;
+            lineNumbers.scrollTop = codeEditor.scrollTop;
+        }
+
+        function clearDeleteConfirm() {
+            if (deleteConfirmTimer) {
+                clearTimeout(deleteConfirmTimer);
+                deleteConfirmTimer = null;
+            }
         }
 
         function selectProject(id) {
             syncCurrentProjectState();
+            saveData();
             appData.currentProjectId = id;
             renderApp();
         }
@@ -486,20 +807,20 @@
             const current = appData.projects.find(p => p.id === appData.currentProjectId);
             const nameInput = document.getElementById('project-name-input');
             const codeEditor = document.getElementById('code-editor');
-            
+
             if (current && nameInput && codeEditor) {
                 current.name = nameInput.value.trim() || 'Proyecto sin título';
                 current.code = codeEditor.value;
             }
         }
 
-        function createNewProject() {
+        function createNewProject(templateKey = 'blank') {
             syncCurrentProjectState();
             const newId = 'proj_' + Date.now();
             appData.projects.push({
                 id: newId,
                 name: 'Proyecto Nuevo',
-                code: `<!DOCTYPE html>\n<html>\n<head>\n<style>\n  body {\n    background: #0f0f11;\n    color: #fff;\n    font-family: sans-serif;\n    display: flex;\n    justify-content: center;\n    align-items: center;\n    height: 100vh;\n    margin: 0;\n  }\n</style>\n</head>\n<body>\n  <h1>Código Listo</h1>\n</body>\n</html>`
+                code: TEMPLATES[templateKey] || TEMPLATES.blank
             });
             appData.currentProjectId = newId;
             saveData();
@@ -514,33 +835,140 @@
                 syncCurrentProjectState();
                 saveData();
                 const activePill = document.querySelector('.project-pill.active');
-                if (activePill) activePill.innerText = nameInput.value || 'Sin título';
+                if (activePill) activePill.textContent = nameInput.value.trim() || 'Sin título';
             });
 
             codeEditor.addEventListener('input', () => {
                 syncCurrentProjectState();
                 saveData();
+                updateLineNumbers();
             });
 
-            document.getElementById('btn-save').addEventListener('click', () => {
+            codeEditor.addEventListener('scroll', () => {
+                const lineNumbers = document.getElementById('line-numbers');
+                if (lineNumbers) lineNumbers.scrollTop = codeEditor.scrollTop;
+            });
+
+            codeEditor.addEventListener('keydown', (e) => {
+                if (e.key === 'Tab') {
+                    e.preventDefault();
+                    const start = codeEditor.selectionStart;
+                    const end = codeEditor.selectionEnd;
+                    const spaces = '    ';
+                    codeEditor.value = codeEditor.value.substring(0, start) + spaces + codeEditor.value.substring(end);
+                    codeEditor.selectionStart = codeEditor.selectionEnd = start + spaces.length;
+                    syncCurrentProjectState();
+                    saveData();
+                    updateLineNumbers();
+                }
+            });
+
+            document.getElementById('template-select').addEventListener('change', (e) => {
+                const key = e.target.value;
+                if (!key || !TEMPLATES[key]) return;
+                codeEditor.value = TEMPLATES[key];
                 syncCurrentProjectState();
+                saveData();
+                updateLineNumbers();
+                e.target.value = '';
+            });
+
+            document.getElementById('btn-duplicate').addEventListener('click', () => {
+                syncCurrentProjectState();
+                const current = appData.projects.find(p => p.id === appData.currentProjectId);
+                if (!current) return;
+                const copyId = 'proj_' + Date.now();
+                appData.projects.push({
+                    id: copyId,
+                    name: `${current.name} (copia)`,
+                    code: current.code
+                });
+                appData.currentProjectId = copyId;
                 saveData();
                 renderApp();
             });
 
+            document.getElementById('btn-download-html').addEventListener('click', () => {
+                syncCurrentProjectState();
+                const current = appData.projects.find(p => p.id === appData.currentProjectId);
+                if (!current) return;
+                const slug = (current.name || 'proyecto').toLowerCase().replace(/[^a-z0-9-_]+/g, '-');
+                const blob = new Blob([current.code], { type: 'text/html;charset=utf-8' });
+                triggerDownload(blob, `${slug || 'proyecto'}.html`);
+            });
+
+            document.getElementById('btn-split').addEventListener('click', () => {
+                syncCurrentProjectState();
+                appData.splitView = !appData.splitView;
+                saveData();
+                renderApp();
+                if (appData.splitView && codeEditor.value.trim()) {
+                    renderIntoIframe(document.getElementById('split-sandbox'), codeEditor.value);
+                }
+            });
+
+            document.getElementById('btn-wrap').addEventListener('click', () => {
+                appData.wordWrap = !appData.wordWrap;
+                saveData();
+                codeEditor.classList.toggle('wrap-on', appData.wordWrap);
+                document.getElementById('btn-wrap').classList.toggle('active-toggle', appData.wordWrap);
+            });
+
+            document.getElementById('btn-font-dec').addEventListener('click', () => {
+                appData.fontSize = Math.max(11, appData.fontSize - 1);
+                saveData();
+                applyEditorTypography();
+            });
+
+            document.getElementById('btn-font-inc').addEventListener('click', () => {
+                appData.fontSize = Math.min(24, appData.fontSize + 1);
+                saveData();
+                applyEditorTypography();
+            });
+
+            const btnSave = document.getElementById('btn-save');
+            btnSave.addEventListener('click', () => {
+                syncCurrentProjectState();
+                saveData();
+                renderProjectPills();
+                btnSave.classList.add('btn-saved');
+                btnSave.innerHTML = '<i data-lucide="check" size="15"></i>';
+                lucide.createIcons();
+                setTimeout(() => {
+                    btnSave.classList.remove('btn-saved');
+                    btnSave.innerHTML = '<i data-lucide="save" size="15"></i>';
+                    lucide.createIcons();
+                }, 1200);
+            });
+
             const deleteBucket = document.getElementById('delete-actions-bucket');
+            function restoreDeleteButton() {
+                clearDeleteConfirm();
+                if (deleteBucket) {
+                    deleteBucket.innerHTML = `
+                        <button type="button" class="btn" id="btn-delete-init" title="Borrar">
+                            <i data-lucide="trash-2" size="15"></i>
+                        </button>
+                    `;
+                    lucide.createIcons();
+                }
+            }
+
             deleteBucket.addEventListener('click', (e) => {
                 const target = e.target.closest('button');
                 if (!target) return;
 
                 if (target.id === 'btn-delete-init') {
                     deleteBucket.innerHTML = `
-                        <button class="btn btn-confirm-delete" id="btn-delete-confirm">
+                        <button type="button" class="btn btn-confirm-delete" id="btn-delete-confirm">
                             <i data-lucide="alert-triangle" size="14"></i> ¿Borrar?
                         </button>
                     `;
                     lucide.createIcons();
+                    clearDeleteConfirm();
+                    deleteConfirmTimer = setTimeout(restoreDeleteButton, 3500);
                 } else if (target.id === 'btn-delete-confirm') {
+                    clearDeleteConfirm();
                     appData.projects = appData.projects.filter(p => p.id !== appData.currentProjectId);
                     appData.currentProjectId = appData.projects.length > 0 ? appData.projects[0].id : null;
                     saveData();
@@ -549,21 +977,96 @@
             });
 
             document.getElementById('btn-run').addEventListener('click', () => {
-                if (!codeEditor || !codeEditor.value.trim()) {
-                    const container = document.getElementById('editor-container');
+                executeCurrentCode(codeEditor.value);
+            });
+
+            document.getElementById('btn-clear-console').addEventListener('click', () => {
+                consoleLogs = [];
+                renderConsoleLogs();
+            });
+        }
+
+        function injectConsoleBridge(html) {
+            const bridge = `<script>
+                (function() {
+                    function send(level, args) {
+                        try {
+                            const msg = Array.from(args).map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ');
+                            parent.postMessage({ source: 'neo-sandbox', level, msg }, '*');
+                        } catch (_) {}
+                    }
+                    const origLog = console.log, origWarn = console.warn, origErr = console.error;
+                    console.log = function() { send('log', arguments); origLog.apply(console, arguments); };
+                    console.warn = function() { send('warn', arguments); origWarn.apply(console, arguments); };
+                    console.error = function() { send('error', arguments); origErr.apply(console, arguments); };
+                    window.addEventListener('error', function(e) {
+                        send('error', [e.message + (e.lineno ? ' (línea ' + e.lineno + ')' : '')]);
+                    });
+                })();
+            <\/script>`;
+            if (/<\/head>/i.test(html)) {
+                return html.replace(/<\/head>/i, bridge + '</head>');
+            }
+            return bridge + html;
+        }
+
+        function initConsoleBridge() {
+            window.addEventListener('message', (e) => {
+                if (e.data && e.data.source === 'neo-sandbox') {
+                    addConsoleLog(e.data.level, e.data.msg);
+                }
+            });
+        }
+
+        function addConsoleLog(level, msg) {
+            consoleLogs.push({ level, msg });
+            renderConsoleLogs();
+        }
+
+        function renderConsoleLogs() {
+            const container = document.getElementById('console-logs');
+            const summary = document.getElementById('console-summary');
+            if (!container || !summary) return;
+            summary.textContent = `Consola (${consoleLogs.length})`;
+            container.innerHTML = '';
+            consoleLogs.forEach(entry => {
+                const div = document.createElement('div');
+                div.className = `log-entry ${entry.level}`;
+                div.textContent = `[${entry.level.toUpperCase()}] ${entry.msg}`;
+                container.appendChild(div);
+            });
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function renderIntoIframe(iframeEl, code) {
+            if (!iframeEl) return;
+            consoleLogs = [];
+            renderConsoleLogs();
+            iframeEl.srcdoc = injectConsoleBridge(code);
+        }
+
+        function executeCurrentCode(code) {
+            if (!code || !code.trim()) {
+                const container = document.getElementById('editor-container');
+                if (container) {
                     container.classList.add('error-shake');
                     setTimeout(() => container.classList.remove('error-shake'), 300);
-                    return;
                 }
-                syncCurrentProjectState();
-                saveData();
-                runSandbox(codeEditor.value);
-            });
+                return;
+            }
+            syncCurrentProjectState();
+            saveData();
+
+            if (appData.splitView) {
+                renderIntoIframe(document.getElementById('split-sandbox'), code);
+            } else {
+                runSandbox(code);
+            }
         }
 
         function runSandbox(code) {
             const sandbox = document.getElementById('sandbox');
-            sandbox.srcdoc = code;
+            renderIntoIframe(sandbox, code);
             document.getElementById('main-view').classList.add('hidden');
             sandbox.classList.add('active');
             document.getElementById('float-menu').classList.add('active');
@@ -574,7 +1077,7 @@
             document.getElementById('sandbox').classList.remove('active');
             document.getElementById('main-view').classList.remove('hidden');
             document.getElementById('float-menu').classList.remove('active');
-            document.getElementById('sandbox').srcdoc = ''; 
+            document.getElementById('sandbox').srcdoc = '';
         }
 
         function initFloatMenu() {
@@ -584,30 +1087,36 @@
             positionFloatMenu();
 
             window.addEventListener('resize', () => {
-                floatX = Math.min(floatX, window.innerWidth - 44);
-                floatY = Math.min(floatY, window.innerHeight - 44);
+                floatX = Math.max(8, Math.min(floatX, window.innerWidth - 52));
+                floatY = Math.max(8, Math.min(floatY, window.innerHeight - 52));
                 positionFloatMenu();
             });
 
             floatMenu.addEventListener('pointerdown', (e) => {
-                isDragging = false;
+                let movedBeyondThreshold = false;
+                const startX = e.clientX;
+                const startY = e.clientY;
                 floatMenu.setPointerCapture(e.pointerId);
-                const shiftX = e.clientX - floatMenu.getBoundingClientRect().left;
-                const shiftY = e.clientY - floatMenu.getBoundingClientRect().top;
+                const rect = floatMenu.getBoundingClientRect();
+                const shiftX = e.clientX - rect.left;
+                const shiftY = e.clientY - rect.top;
 
                 function onPointerMove(ev) {
-                    isDragging = true;
-                    floatX = ev.clientX - shiftX;
-                    floatY = ev.clientY - shiftY;
-                    floatX = Math.max(8, Math.min(floatX, window.innerWidth - 52));
-                    floatY = Math.max(8, Math.min(floatY, window.innerHeight - 52));
-                    positionFloatMenu();
+                    const dist = Math.hypot(ev.clientX - startX, ev.clientY - startY);
+                    if (dist > DRAG_THRESHOLD) {
+                        movedBeyondThreshold = true;
+                    }
+                    if (movedBeyondThreshold) {
+                        floatX = Math.max(8, Math.min(ev.clientX - shiftX, window.innerWidth - 52));
+                        floatY = Math.max(8, Math.min(ev.clientY - shiftY, window.innerHeight - 52));
+                        positionFloatMenu();
+                    }
                 }
 
                 floatMenu.addEventListener('pointermove', onPointerMove);
                 floatMenu.addEventListener('pointerup', () => {
                     floatMenu.removeEventListener('pointermove', onPointerMove);
-                    if (!isDragging) stopSandbox();
+                    if (!movedBeyondThreshold) stopSandbox();
                 }, { once: true });
             });
         }
