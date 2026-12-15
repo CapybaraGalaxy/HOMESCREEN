@@ -164,6 +164,37 @@
         </div>
     </div>
 
+    <div class="custom-modal custom-info-modal external-exit-modal" id="customInfoModal" role="dialog" aria-modal="true" aria-labelledby="customInfoTitle" aria-describedby="customInfoDescription">
+        <div class="external-exit-icon" id="customInfoIconContainer"><i data-lucide="info" aria-hidden="true"></i></div>
+        <p class="modal-title" id="customInfoTitle"></p>
+        <p class="external-exit-url" id="customInfoDescription"></p>
+        <div class="modal-buttons">
+            <button class="modal-btn secondary" id="customInfoBackBtn" type="button">Volver</button>
+            <button class="modal-btn primary" id="customInfoContinueBtn" type="button">Seguir</button>
+        </div>
+    </div>
+
+    <div class="custom-modal factory-reset-modal" id="factoryResetModal" role="dialog" aria-modal="true" aria-labelledby="factoryResetTitle" aria-describedby="factoryResetDescription">
+        <button class="factory-reset-warning" id="factoryResetWarning" type="button" aria-label="Pulsa tres veces para saltar la espera de seguridad">
+            <i data-lucide="alert-triangle" aria-hidden="true"></i>
+        </button>
+        <p class="modal-title" id="factoryResetTitle">Restablecer Homescreen</p>
+        <p class="modal-text" id="factoryResetDescription">Esta acción dejará Homescreen como recién iniciado. Se eliminarán permanentemente:</p>
+        <ul class="factory-reset-list">
+            <li><i data-lucide="sliders-horizontal" aria-hidden="true"></i><span>Todos tus ajustes, favoritos y datos guardados en este navegador.</span></li>
+            <li><i data-lucide="database-zap" aria-hidden="true"></i><span>Las bases de datos locales de Homescreen.</span></li>
+            <li><i data-lucide="hard-drive" aria-hidden="true"></i><span>La caché y los archivos de la aplicación sin conexión.</span></li>
+            <li><i data-lucide="rotate-ccw" aria-hidden="true"></i><span>Se desactivarán los trabajadores de servicio y la página se recargará.</span></li>
+        </ul>
+        <p class="factory-reset-countdown" id="factoryResetCountdown" aria-live="polite">Espera 5 segundos o pulsa el aviso 3 veces.</p>
+        <div class="modal-buttons factory-reset-actions">
+            <button class="modal-btn secondary" id="factoryResetCancel" type="button">Cancelar</button>
+            <button class="modal-btn primary factory-reset-confirm" id="factoryResetConfirm" type="button" disabled aria-describedby="factoryResetCountdown">
+                <i data-lucide="trash-2" aria-hidden="true"></i><span>Mantén pulsado 3 s</span>
+            </button>
+        </div>
+    </div>
+
     <div class="custom-modal paste-settings-modal" id="pasteSettingsModal">
         <div class="modal-title"><i data-lucide="clipboard"></i> Pegar configuración</div>
         <p class="modal-text">Pega aquí el JSON generado por la otra aplicación.</p>
@@ -1723,7 +1754,7 @@ function appIconMarkup(app) {
         }
 
         function setFolderAnimationMode(value) {
-            document.querySelectorAll('#folderModal, #hiddenFolderModal').forEach(folderModal => {
+            document.querySelectorAll('#folderModal, #hiddenFolderModal, #externalExitModal, #customInfoModal, #factoryResetModal').forEach(folderModal => {
                 folderModal.classList.toggle('folder-zoom', value === 'zoom');
                 folderModal.classList.toggle('folder-slide', value !== 'zoom');
             });
@@ -2242,6 +2273,12 @@ function appIconMarkup(app) {
                 <div class="settings-info" id="settingsVersionInfo">
                     Versión actual: <strong><span>Cargando...</span></strong>
                 </div>
+                <div class="settings-info local-build-notice" id="settingsLocalBuildNotice" role="status" hidden>
+                    <strong><i data-lucide="alert-triangle" aria-hidden="true"></i> Build local</strong>
+                    <span>Esta build local no recibe actualizaciones automáticas. Para buscar una versión nueva, visita
+                        <a class="external-warning-link" href="https://github.com/CapybaraGalaxy/HOMESCREEN/releases" target="_blank" rel="noopener noreferrer">Homescreen Releases</a>.
+                    </span>
+                </div>
                 <div class="settings-actions-grid">
                     <button class="settings-action-btn" id="checkUpdatesBtn" type="button"><i data-lucide="refresh-cw" style="width: 14px;"></i> Comprobar actualizaciones</button>
                     <button class="settings-action-btn" id="showChangelogBtn" type="button"><i data-lucide="history" style="width: 14px;"></i> Historial de cambios</button>
@@ -2256,6 +2293,7 @@ function appIconMarkup(app) {
             </div>
             <div class="settings-section">
                 <span class="settings-section-title">Homescreen NEO</span>
+                <div class="creator-cards-grid">
                 <div class="creator-card">
                     <a class="creator-project-icon external-warning-link" href="https://github.com/CapybaraGalaxy/HOMESCREEN" target="_blank" rel="noopener noreferrer" aria-label="Visitar el código de Homescreen">
                         <img src="favicon.png" alt="Logo de Homescreen">
@@ -2274,6 +2312,26 @@ function appIconMarkup(app) {
                         <a class="creator-visit external-warning-link" href="https://github.com/CapybaraGalaxy" target="_blank" rel="noopener noreferrer"><i data-lucide="cat"></i> Visita mi perfil</a>
                     </div>
                 </div>
+                <div class="creator-card creator-placeholder-card">
+                    <div class="creator-project-icon creator-placeholder-icon creator-store-icon" aria-hidden="true"><i data-lucide="store"></i></div>
+                    <div class="creator-project-info">
+                        <div class="creator-heading"><i data-lucide="puzzle"></i><span><strong>Homescreen Store</strong><br>Consigue más herramientas y apps</span></div>
+                        <button class="creator-visit custom-info-trigger" type="button" aria-haspopup="dialog" aria-controls="customInfoModal" data-info-title="Descubre más herramientas y aplicaciones" data-info-description="Realmente deseas abrir Homescreen Store?" data-info-icon="sparkles" data-info-button-color="#353536" data-info-url="https://capybaragalaxy.github.io/homescreen-online/store">
+                        <i data-lucide="info" aria-hidden="true"></i> Ver ejemplo
+                        </button>
+                    </div>
+                </div>
+<div class="creator-card creator-placeholder-card">
+    <div class="creator-project-icon creator-placeholder-icon creator-store-icon" aria-hidden="true"><i data-lucide="newspaper"></i></div>
+    <div class="creator-project-info">
+        <div class="creator-heading"><i data-lucide="book-open"></i><span><strong>Homescreen Blog</strong><br>Noticias, novedades y artículos</span></div>
+        <button class="creator-visit custom-info-trigger" type="button" aria-haspopup="dialog" aria-controls="customInfoModal" data-info-title="Explora las últimas novedades" data-info-description="¿Realmente deseas abrir Homescreen Blog?" data-info-icon="sparkles" data-info-button-color="#353536" data-info-url="https://capybaragalaxy.github.io/homescreen-online/blog">
+            <i data-lucide="info" aria-hidden="true"></i> Leer blog
+        </button>
+    </div>
+</div>
+                </div>
+            </div>
             <div class="settings-section">
                 <span class="settings-section-title">Motor de Búsqueda</span>
                 <div class="setting-item-row">
@@ -2292,7 +2350,8 @@ function appIconMarkup(app) {
                     <div class="setting-item-meta"><i data-lucide="bell-off"></i><div><span class="setting-label">Desactivar botón de notificaciones</span><span class="setting-desc">Oculta el botón flotante de notificaciones en la pantalla principal.</span></div></div>
                     <div class="switch" id="toggleNotificationsButton" role="switch" aria-label="Desactivar botón de notificaciones" aria-checked="false" tabindex="0"></div>
                 </div>
-            </div>
+</div>
+            <div class="settings-section">
                 <span class="settings-section-title">Opciones Avanzadas</span>
                 <div class="setting-item-row homescreen-run-row">
                     <div class="setting-item-meta">
@@ -2317,26 +2376,25 @@ function appIconMarkup(app) {
                     </div>
                     <div class="switch" id="toggleCustomToolConnections" role="switch" aria-label="Permitir conexiones externas a las herramientas personalizadas" aria-checked="false" tabindex="0"></div>
                 </div>
-<div class="setting-item-row">
-    <div class="setting-item-meta">
-        <i data-lucide="moon"></i>
-        <div>
-            <span class="setting-label">Fondo Oscuro Solido</span>
-            <span class="setting-desc">⚠ Desactivar solo si usas fondos transparentes en el navegador (<a href="Media/transparency.html" style="color: #007AFF; text-decoration: underline;">Saber más</a>)</span>
-        </div>
-    </div>
-    <div class="switch" id="toggleDarkBg"></div>
-</div>
+                <div class="setting-item-row">
+                    <div class="setting-item-meta">
+                        <i data-lucide="moon"></i>
+                        <div>
+                            <span class="setting-label">Fondo Oscuro Solido</span>
+                            <span class="setting-desc">⚠ Desactivar solo si usas fondos transparentes en el navegador (<a href="Media/transparency.html" style="color: #007AFF; text-decoration: underline;">Saber más</a>)</span>
+                        </div>
+                    </div>
+                    <div class="switch" id="toggleDarkBg"></div>
+                </div>
                 <div class="setting-item-row" id="settingLocalChip">
                     <div class="setting-item-meta"><i data-lucide="alert-circle"></i><div><span class="setting-label">Ocultar Aviso Local</span><span class="setting-desc">Oculta el chip informativo web</span></div></div>
                     <div class="switch" id="toggleLocalChip"></div>
                 </div>
-                 <button class="settings-action-btn" id="showAboutBtn" type="button" onclick="window.location.href='labs.html'"><i data-lucide="flask-conical" style="width: 14px;"></i> Homescreen Labs</button>
+                <button class="settings-action-btn" id="showLabsBtn" type="button" onclick="window.location.href='labs.html'"><i data-lucide="flask-conical" style="width: 14px;"></i> Homescreen Labs</button>
             </div>
             <div class="settings-section">
-                <span class="settings-section-title">Información y Restablecimiento</span>
-                <div class="settings-actions-grid" style="margin-bottom: 8px;">
-                    <button class="settings-action-btn" id="showAboutBtn" type="button" onclick="window.location.href='about.html'"><i data-lucide="badge-info" style="width: 14px;"></i> Acerca de</button>
+                <span class="settings-section-title">Información y Restablecimiento</span>                <div class="settings-actions-grid" style="margin-bottom: 8px;">
+                    <button class="settings-action-btn" id="showAboutBtn" type="button" onclick="window.location.href='about.html'"><i data-lucide="badge-info" style="width: 14px;"></i> Conoce Homescreen</button>
                     <button class="settings-action-btn" id="gotoconfigBtn" type="button" onclick="window.location.href='config.html'"><i data-lucide="settings" style="width: 14px;"></i> Asistente inicial</button>
                 </div>
                 <button class="settings-action-btn" id="clearCacheBtn" type="button" style="width: 100%; margin-bottom: 8px;"><i data-lucide="database-zap" style="width: 14px;"></i> Borrar caché</button>
@@ -2996,12 +3054,68 @@ function appIconMarkup(app) {
             }
             overlay.classList.add('active');
             document.getElementById(id).classList.add('active');
+            if (['externalExitModal', 'customInfoModal', 'factoryResetModal'].includes(id)) {
+                const externalBackdrop = document.getElementById('externalExitBackdrop');
+                externalBackdrop.classList.add('active');
+                externalBackdrop.setAttribute('aria-hidden', 'false');
+            }
             body.classList.add('modal-open');
             history.pushState({ modalId: id }, "");
         }
 
         let pendingExternalUrl = null;
+        let pendingCustomInfoUrl = null;
         document.addEventListener('click', (event) => {
+            const infoTrigger = event.target.closest('.custom-info-trigger');
+            if (infoTrigger) {
+                event.preventDefault();
+                const title = infoTrigger.dataset.infoTitle?.trim();
+                const description = infoTrigger.dataset.infoDescription?.trim();
+                const iconName = infoTrigger.dataset.infoIcon?.trim() || 'info';
+                let destinationUrl = null;
+                if (!title || !description) {
+                    console.warn('Los botones .custom-info-trigger necesitan data-info-title y data-info-description.');
+                    return;
+                }
+                if (!/^[a-z0-9-]+$/i.test(iconName)) {
+                    console.warn('El atributo data-info-icon debe contener un nombre de icono Lucide válido.');
+                    return;
+                }
+                if (infoTrigger.hasAttribute('data-info-url')) {
+                    try {
+                        const rawUrl = infoTrigger.dataset.infoUrl?.trim();
+                        const url = new URL(rawUrl, document.baseURI);
+                        if (!rawUrl || !['http:', 'https:'].includes(url.protocol)) {
+                            throw new Error('data-info-url debe ser una URL HTTP o HTTPS.');
+                        }
+                        destinationUrl = url.href;
+                    } catch (error) {
+                        console.warn('No se pudo abrir el destino del aviso personalizado.', error);
+                        return;
+                    }
+                }
+                document.getElementById('customInfoTitle').textContent = title;
+                document.getElementById('customInfoDescription').textContent = description;
+                const icon = document.createElement('i');
+                icon.setAttribute('data-lucide', iconName);
+                icon.setAttribute('aria-hidden', 'true');
+                document.getElementById('customInfoIconContainer').replaceChildren(icon);
+                const continueButton = document.getElementById('customInfoContinueBtn');
+                continueButton.style.backgroundColor = '';
+                const buttonColor = infoTrigger.dataset.infoButtonColor?.trim();
+                if (buttonColor) {
+                    continueButton.style.backgroundColor = buttonColor;
+                    if (!continueButton.style.backgroundColor) {
+                        console.warn('El valor de data-info-button-color no es un color CSS válido.');
+                    }
+                }
+                pendingCustomInfoUrl = destinationUrl;
+                openModal('customInfoModal');
+                continueButton.focus();
+                if (window.lucide) lucide.createIcons();
+                return;
+            }
+
             const link = event.target.closest('.external-warning-link');
             if (!link) return;
             event.preventDefault();
@@ -3026,6 +3140,19 @@ function appIconMarkup(app) {
                 firstAction.focus();
             }
         });
+        document.getElementById('customInfoModal').addEventListener('keydown', (event) => {
+            if (event.key !== 'Tab') return;
+            const actions = document.querySelectorAll('#customInfoModal button');
+            const firstAction = actions[0];
+            const lastAction = actions[actions.length - 1];
+            if (event.shiftKey && document.activeElement === firstAction) {
+                event.preventDefault();
+                lastAction.focus();
+            } else if (!event.shiftKey && document.activeElement === lastAction) {
+                event.preventDefault();
+                firstAction.focus();
+            }
+        });
         document.getElementById('externalExitBackdrop').addEventListener('wheel', (event) => event.preventDefault(), { passive: false });
 
         document.getElementById('externalExitBackBtn').addEventListener('click', () => {
@@ -3036,6 +3163,13 @@ function appIconMarkup(app) {
             const url = pendingExternalUrl;
             pendingExternalUrl = null;
             closeModal('externalExitModal');
+            if (url) window.open(url, '_blank', 'noopener,noreferrer');
+        });
+        document.getElementById('customInfoBackBtn').addEventListener('click', () => closeModal('customInfoModal'));
+        document.getElementById('customInfoContinueBtn').addEventListener('click', () => {
+            const url = pendingCustomInfoUrl;
+            pendingCustomInfoUrl = null;
+            closeModal('customInfoModal');
             if (url) window.open(url, '_blank', 'noopener,noreferrer');
         });
 
@@ -3191,6 +3325,12 @@ function appIconMarkup(app) {
                     history.back();
                 }
             }
+            if (id === 'factoryResetModal') {
+                stopFactoryResetCountdown();
+                cancelFactoryResetHold();
+                document.getElementById('factoryResetWarning')?.classList.remove('is-counting');
+            }
+            if (id === 'customInfoModal') pendingCustomInfoUrl = null;
             syncOverlayState();
             if (!document.querySelector('.custom-modal.active')) body.classList.remove('modal-open');
             if(warningTimer) clearInterval(warningTimer);
@@ -3201,10 +3341,11 @@ function appIconMarkup(app) {
             const hasSettings = Boolean(setPanel?.classList.contains('active'));
             const hasSearch = Boolean(searchPanel?.classList.contains('expanded'));
             overlay.classList.toggle('active', hasModal || hasSettings || hasSearch);
-            document.getElementById('externalExitBackdrop').classList.toggle(
-                'active',
-                document.getElementById('externalExitModal').classList.contains('active')
-            );
+            const externalBackdrop = document.getElementById('externalExitBackdrop');
+            const hasExternalStyleModal = ['externalExitModal', 'customInfoModal', 'factoryResetModal']
+                .some(id => document.getElementById(id).classList.contains('active'));
+            externalBackdrop.classList.toggle('active', hasExternalStyleModal);
+            externalBackdrop.setAttribute('aria-hidden', String(!hasExternalStyleModal));
         }
 
         function closeSettings() {
@@ -3221,10 +3362,139 @@ function appIconMarkup(app) {
             try {
                 const info = await window.getVersionInfo();
                 const latestRelease = info.releases[0];
-                const versionLabel = latestRelease ? `v${latestRelease.version}` : 'Sin datos';
+                const versionLabel = latestRelease
+                    ? `v${latestRelease.version}`
+                    : info.currentVersion || 'Sin datos';
                 const dateLabel = latestRelease?.date ? ` · ${latestRelease.date}` : '';
-                settingsVersionInfo.innerHTML = `<strong>Versión actual</strong><span>${versionLabel}${dateLabel}</span>`;
-            } catch (error) { settingsVersionInfo.innerHTML = '<strong>Versión actual</strong><span>No disponible</span>'; }
+                const label = document.createElement('span');
+                label.textContent = `${versionLabel}${dateLabel}`;
+                settingsVersionInfo.replaceChildren();
+                const heading = document.createElement('strong');
+                heading.textContent = 'Versión actual';
+                settingsVersionInfo.append(heading, label);
+                const localBuildNotice = document.getElementById('settingsLocalBuildNotice');
+                if (localBuildNotice) localBuildNotice.hidden = !info.localBuild;
+                const checkUpdatesBtn = document.getElementById('checkUpdatesBtn');
+                if (info.localBuild && checkUpdatesBtn) {
+                    checkUpdatesBtn.innerHTML = '<i data-lucide="alert-triangle" style="width: 14px;"></i> Build local';
+                    if (window.lucide) lucide.createIcons();
+                }
+            } catch (error) {
+                console.warn('No se pudo cargar la información de versión.', error);
+                settingsVersionInfo.innerHTML = '<strong>Versión actual</strong><span>No disponible</span>';
+            }
+        }
+
+        let factoryResetCountdownInterval = null;
+        let factoryResetHoldTimeout = null;
+        let factoryResetHoldStartedAt = 0;
+        let factoryResetTapCount = 0;
+
+        function stopFactoryResetCountdown() {
+            if (factoryResetCountdownInterval) clearInterval(factoryResetCountdownInterval);
+            factoryResetCountdownInterval = null;
+        }
+
+        function cancelFactoryResetHold() {
+            if (factoryResetHoldTimeout) clearTimeout(factoryResetHoldTimeout);
+            factoryResetHoldTimeout = null;
+            factoryResetHoldStartedAt = 0;
+            const confirmButton = document.getElementById('factoryResetConfirm');
+            if (confirmButton) {
+                confirmButton.classList.remove('is-holding');
+                confirmButton.style.setProperty('--hold-progress', '0%');
+            }
+        }
+
+        function enableFactoryResetConfirmation() {
+            stopFactoryResetCountdown();
+            document.getElementById('factoryResetWarning').classList.remove('is-counting');
+            document.getElementById('factoryResetCountdown').textContent = 'Listo. Mantén pulsado el botón rojo durante 3 segundos para confirmar.';
+            document.getElementById('factoryResetConfirm').disabled = false;
+        }
+
+        function startFactoryResetCountdown() {
+            stopFactoryResetCountdown();
+            cancelFactoryResetHold();
+            factoryResetTapCount = 0;
+            const confirmButton = document.getElementById('factoryResetConfirm');
+            confirmButton.disabled = true;
+            document.getElementById('factoryResetWarning').classList.add('is-counting');
+            let secondsLeft = 5;
+            document.getElementById('factoryResetCountdown').textContent = `Espera ${secondsLeft} segundos o pulsa el aviso 3 veces.`;
+            factoryResetCountdownInterval = setInterval(() => {
+                secondsLeft -= 1;
+                if (secondsLeft <= 0) {
+                    enableFactoryResetConfirmation();
+                    return;
+                }
+                document.getElementById('factoryResetCountdown').textContent = `Espera ${secondsLeft} segundos o pulsa el aviso 3 veces.`;
+            }, 1000);
+        }
+
+        function beginFactoryResetHold() {
+            const confirmButton = document.getElementById('factoryResetConfirm');
+            if (confirmButton.disabled || factoryResetHoldTimeout) return;
+            factoryResetHoldStartedAt = Date.now();
+            confirmButton.classList.add('is-holding');
+            confirmButton.style.setProperty('--hold-progress', '100%');
+            factoryResetHoldTimeout = setTimeout(performFactoryReset, 3000);
+        }
+
+        function releaseFactoryResetHold() {
+            if (!factoryResetHoldTimeout) return;
+            if (Date.now() - factoryResetHoldStartedAt >= 3000) {
+                clearTimeout(factoryResetHoldTimeout);
+                factoryResetHoldTimeout = null;
+                performFactoryReset();
+                return;
+            }
+            cancelFactoryResetHold();
+        }
+
+        async function performFactoryReset() {
+            stopFactoryResetCountdown();
+            cancelFactoryResetHold();
+            const confirmButton = document.getElementById('factoryResetConfirm');
+            confirmButton.disabled = true;
+            try {
+                localStorage.clear();
+                sessionStorage.clear();
+
+                if (indexedDB.databases) {
+                    const databases = await indexedDB.databases();
+                    await Promise.all(databases
+                        .filter(database => database.name)
+                        .map(database => new Promise((resolve, reject) => {
+                            const request = indexedDB.deleteDatabase(database.name);
+                            request.onsuccess = resolve;
+                            request.onerror = () => reject(request.error || new Error(`No se pudo borrar la base de datos ${database.name}.`));
+                            request.onblocked = () => reject(new Error(`El borrado de la base de datos ${database.name} está bloqueado.`));
+                        })));
+                }
+
+                if ('caches' in window) {
+                    const cacheNames = await caches.keys();
+                    const deleted = await Promise.all(cacheNames.map(cacheName => caches.delete(cacheName)));
+                    if (deleted.some(success => !success)) {
+                        throw new Error('No se pudieron eliminar todas las cachés.');
+                    }
+                }
+
+                if ('serviceWorker' in navigator) {
+                    const registrations = await navigator.serviceWorker.getRegistrations();
+                    const unregistered = await Promise.all(registrations.map(registration => registration.unregister()));
+                    if (unregistered.some(success => !success)) {
+                        throw new Error('No se pudieron desactivar todos los trabajadores de servicio.');
+                    }
+                }
+
+                window.location.replace('index.html');
+            } catch (error) {
+                console.error('No se pudo completar el restablecimiento de Homescreen.', error);
+                document.getElementById('factoryResetCountdown').textContent = 'No se pudo completar el restablecimiento. Cierra otras pestañas de Homescreen e inténtalo de nuevo.';
+                confirmButton.disabled = false;
+            }
         }
 
         function triggerGameWarning(url) {
@@ -3351,7 +3621,15 @@ function appIconMarkup(app) {
             if (state.panel !== 'settings' && state.modalId !== 'changelogModal' && setPanel && setPanel.classList.contains('active')) {
                 setPanel.classList.remove('active');
             }
-            if (!state.modalId) document.querySelectorAll('.custom-modal.active').forEach(m => m.classList.remove('active'));
+            if (!state.modalId) document.querySelectorAll('.custom-modal.active').forEach(m => {
+                if (m.id === 'factoryResetModal') {
+                    stopFactoryResetCountdown();
+                    cancelFactoryResetHold();
+                    document.getElementById('factoryResetWarning').classList.remove('is-counting');
+                }
+                if (m.id === 'customInfoModal') pendingCustomInfoUrl = null;
+                m.classList.remove('active');
+            });
             body.classList.remove('modal-open');
             syncOverlayState();
             if(warningTimer) clearInterval(warningTimer);
@@ -3371,6 +3649,10 @@ function appIconMarkup(app) {
         window.onkeydown = (e) => {
             if (document.getElementById('externalExitModal').classList.contains('active')) {
                 if (e.key === 'Escape') closeModal('externalExitModal');
+                return;
+            }
+            if (document.getElementById('customInfoModal').classList.contains('active')) {
+                if (e.key === 'Escape') closeModal('customInfoModal');
                 return;
             }
             if (isEditableTarget(e.target)) return;
@@ -4367,9 +4649,17 @@ function appIconMarkup(app) {
                     checkUpdatesBtn.disabled = true;
                     checkUpdatesBtn.innerHTML = '<span class="btn-label"><i data-lucide="loader-2" class="spinner"></i><span></span></span>';
                     if(window.lucide) lucide.createIcons();
-                    try { await window.checkForUpdates({ showToast: true }); } finally {
+                    let localBuildDetected = false;
+                    try {
+                        const result = await window.checkForUpdates({ showToast: true });
+                        localBuildDetected = result.reason === 'local-build';
+                    } finally {
                         checkUpdatesBtn.disabled = false;
-                        checkUpdatesBtn.innerHTML = '<i data-lucide="refresh-cw" style="width: 14px;"></i> Comprobar';
+                        checkUpdatesBtn.innerHTML = localBuildDetected
+                            ? '<i data-lucide="alert-triangle" style="width: 14px;"></i> Build local'
+                            : '<i data-lucide="refresh-cw" style="width: 14px;"></i> Comprobar';
+                        const localBuildNotice = document.getElementById('settingsLocalBuildNotice');
+                        if (localBuildNotice && localBuildDetected) localBuildNotice.hidden = false;
                         if(window.lucide) lucide.createIcons();
                     }
                 };
@@ -5106,36 +5396,43 @@ function appIconMarkup(app) {
 
             const resetHomescreenBtn = document.getElementById('resetHomescreenBtn');
             if (resetHomescreenBtn) {
-                resetHomescreenBtn.onclick = async (e) => {
+                resetHomescreenBtn.onclick = (e) => {
                     e.stopPropagation();
-                    if (!confirm('¿Seguro que quieres restablecer Homescreen de fábrica? Se borrarán la caché y todos tus datos y ajustes guardados. Esta acción no se puede deshacer.')) return;
-
-                    localStorage.clear();
-                    sessionStorage.clear();
-
-                    if (indexedDB.databases) {
-                        const databases = await indexedDB.databases();
-                        await Promise.all(databases
-                            .filter(database => database.name)
-                            .map(database => new Promise(resolve => {
-                                const request = indexedDB.deleteDatabase(database.name);
-                                request.onsuccess = request.onerror = request.onblocked = resolve;
-                            })));
-                    }
-
-                    if ('caches' in window) {
-                        const cacheNames = await caches.keys();
-                        await Promise.all(cacheNames.map(cacheName => caches.delete(cacheName)));
-                    }
-
-                    if ('serviceWorker' in navigator) {
-                        const registrations = await navigator.serviceWorker.getRegistrations();
-                        await Promise.all(registrations.map(registration => registration.unregister()));
-                    }
-
-                    window.location.replace('index.html');
+                    openModal('factoryResetModal');
+                    startFactoryResetCountdown();
+                    if (window.lucide) lucide.createIcons();
                 };
             }
+
+            document.getElementById('factoryResetWarning')?.addEventListener('click', () => {
+                if (!factoryResetCountdownInterval) return;
+                factoryResetTapCount += 1;
+                if (factoryResetTapCount >= 3) enableFactoryResetConfirmation();
+                else {
+                    document.getElementById('factoryResetCountdown').textContent =
+                        `Pulsa el aviso ${3 - factoryResetTapCount} veces más para saltar la espera.`;
+                }
+            });
+            document.getElementById('factoryResetCancel')?.addEventListener('click', () => closeModal('factoryResetModal'));
+
+            const factoryResetConfirm = document.getElementById('factoryResetConfirm');
+            factoryResetConfirm?.addEventListener('pointerdown', event => {
+                if (event.button !== 0) return;
+                event.preventDefault();
+                beginFactoryResetHold();
+            });
+            factoryResetConfirm?.addEventListener('pointerup', releaseFactoryResetHold);
+            factoryResetConfirm?.addEventListener('pointercancel', cancelFactoryResetHold);
+            factoryResetConfirm?.addEventListener('keydown', event => {
+                if (event.repeat || ![' ', 'Enter'].includes(event.key)) return;
+                event.preventDefault();
+                beginFactoryResetHold();
+            });
+            factoryResetConfirm?.addEventListener('keyup', event => {
+                if ([' ', 'Enter'].includes(event.key)) releaseFactoryResetHold();
+            });
+            factoryResetConfirm?.addEventListener('click', event => event.preventDefault());
+            document.addEventListener('pointerup', releaseFactoryResetHold);
 
             const dz = document.getElementById('globalFavDropZone');
             if (dz) {

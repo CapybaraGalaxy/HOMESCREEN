@@ -23,15 +23,24 @@ function showHomescreenToast(message, duration = 2600) {
 }
 
 async function getVersionInfo() {
-    const response = await fetch("./version.json", { cache: "no-store" });
-    if (!response.ok) {
-        throw new Error(`No se pudo cargar version.json: ${response.status}`);
+    try {
+        const response = await fetch("./version.json", { cache: "no-store" });
+        if (!response.ok) {
+            throw new Error(`No se pudo cargar version.json: ${response.status}`);
+        }
+        const info = await response.json();
+        if (!info || typeof info !== "object" || !Array.isArray(info.releases)) {
+            throw new Error("version.json no contiene el array releases");
+        }
+        return info;
+    } catch (error) {
+        const versionTag = document.getElementById("versionTag");
+        const localVersion = versionTag?.textContent.trim();
+        if (!localVersion) {
+            throw error;
+        }
+        return { releases: [], currentVersion: localVersion, localBuild: true };
     }
-    const info = await response.json();
-    if (!info || typeof info !== "object" || !Array.isArray(info.releases)) {
-        throw new Error("version.json no contiene el array releases");
-    }
-    return info;
 }
 
 function getUpdateHighlights(info) {
@@ -51,6 +60,9 @@ async function showUpdateBanner(info = null) {
     }
 
     const versionInfo = info || await getVersionInfo();
+    if (versionInfo.localBuild) {
+        return;
+    }
     const banner = document.createElement("div");
     banner.className = "update-banner";
     banner.id = "updateBanner";
@@ -152,6 +164,21 @@ async function ensureRegistration() {
 async function checkForUpdates(options = {}) {
     const { showToast = false, registration = null } = options;
 
+    let versionInfo;
+    try {
+        versionInfo = await getVersionInfo();
+    } catch (error) {
+        console.warn("No se pudo determinar la versión de Homescreen:", error);
+        if (showToast) {
+            showHomescreenToast("No se pudo determinar la versión instalada.");
+        }
+        return { available: false, checked: false, reason: "version-unavailable" };
+    }
+
+    if (versionInfo.localBuild) {
+        return { available: false, checked: false, reason: "local-build" };
+    }
+
     if (!canUseServiceWorker()) {
         if (showToast) {
             await new Promise(resolve => setTimeout(resolve, 700));
@@ -182,7 +209,6 @@ async function checkForUpdates(options = {}) {
 
     if (activeRegistration.waiting) {
         newWorker = activeRegistration.waiting;
-        const versionInfo = await getVersionInfo();
         await showUpdateBanner(versionInfo);
         return { available: true, checked: true };
     }
