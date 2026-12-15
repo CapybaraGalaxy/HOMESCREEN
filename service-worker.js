@@ -1,4 +1,4 @@
-const CACHE_NAME = "homescreen-cache-v10";
+const CACHE_NAME = "homescreen-cache-v10.1";
 const CORE = [
     "./",
     "./index.html",
