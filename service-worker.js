@@ -16,6 +16,8 @@ const CORE = [
     "./lucide.min.js",
     "./changelog.js",
     "./update-manager.js",
+    "./notifications.js",
+    "./notifications.css",
     "./version.json",
     "./vendor/canvas-confetti.min.js",
     "./vendor/pdf.min.js",

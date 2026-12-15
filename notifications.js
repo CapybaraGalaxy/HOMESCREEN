@@ -2,6 +2,7 @@
     const FEED_URL = "https://raw.githubusercontent.com/CapybaraGalaxy/homescreen-online/refs/heads/main/notifications.json";
     const FALLBACK_FEED_URL = "./notifications.json";
     const STATES_STORAGE_KEY = "homescreen.notifications.states.v1";
+    const UPDATE_NOTIFICATIONS_STORAGE_KEY = "homescreen.notifications.updates.v1";
     const REFRESH_INTERVAL = 30 * 60 * 1000;
     const MIN_CHECK_INTERVAL = 60 * 1000;
     const FALLBACK_ICON = "bell";
@@ -211,6 +212,26 @@
             updatedAt: source.updatedAt,
             notifications
         };
+    }
+
+    function getLocalUpdateNotifications() {
+        const stored = readJson(UPDATE_NOTIFICATIONS_STORAGE_KEY);
+        if (stored === null) return [];
+        if (!Array.isArray(stored)) {
+            console.warn("Se ignoraron las notificaciones de actualización guardadas porque no son válidas.");
+            return [];
+        }
+        try {
+            return validateFeed({
+                schemaVersion: 1,
+                project: "Homescreen NEO",
+                updatedAt: new Date().toISOString(),
+                notifications: stored
+            }).notifications;
+        } catch (error) {
+            console.warn("Se ignoraron las notificaciones de actualización guardadas porque no son válidas.", error);
+            return [];
+        }
     }
 
     function readStates() {
@@ -526,7 +547,17 @@
                     loadFeed(FALLBACK_FEED_URL, "local")
                 ]);
                 const availableFeeds = [remoteFeed, localFeed].filter(Boolean);
+                const updateNotifications = getLocalUpdateNotifications();
                 if (!availableFeeds.length) {
+                    if (updateNotifications.length) {
+                        applyFeed({
+                            schemaVersion: 1,
+                            project: "Homescreen NEO",
+                            updatedAt: new Date().toISOString(),
+                            notifications: updateNotifications
+                        });
+                        return true;
+                    }
                     render();
                     return false;
                 }
@@ -535,6 +566,9 @@
                     for (const notification of source.notifications) {
                         if (!byId.has(notification.id)) byId.set(notification.id, notification);
                     }
+                }
+                for (const notification of updateNotifications) {
+                    if (!byId.has(notification.id)) byId.set(notification.id, notification);
                 }
                 applyFeed({
                     schemaVersion: 1,

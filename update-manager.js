@@ -1,5 +1,9 @@
-let newWorker = null;
 let currentRegistration = null;
+const PENDING_UPDATE_KEY = "homescreen.update.pendingNotification.v1";
+const UPDATE_NOTIFICATIONS_KEY = "homescreen.notifications.updates.v1";
+const MAX_UPDATE_NOTIFICATIONS = 30;
+const activationRequests = new WeakSet();
+let updateReloadStarted = false;
 
 function showHomescreenToast(message, duration = 2600) {
     const existingToast = document.getElementById("homescreenToast");
@@ -46,83 +50,110 @@ async function getVersionInfo() {
 function getUpdateHighlights(info) {
     const latestRelease = info.releases[0];
     if (!latestRelease) return [];
-    return latestRelease.sections
+    return (Array.isArray(latestRelease.sections) ? latestRelease.sections : [])
         .flatMap(section => String(section.content || "").split(/\n+/))
         .map(line => line.trim())
-        .filter(Boolean)
-        .map(line => line.replace(/^[-*+]\s+/, ""))
+        .filter(line => line && !/^#{1,6}\s/.test(line))
+        .map(line => line.replace(/^[-*+]\s+/, "").replace(/\*\*(.*?)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1"))
         .slice(0, 3);
 }
 
-async function showUpdateBanner(info = null) {
-    if (document.getElementById("updateBanner")) {
-        return;
+function createUpdateNotification(info) {
+    const release = info?.releases?.[0];
+    const version = String(release?.version || "").trim();
+    if (!version) return null;
+
+    const versionId = version.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 100);
+    if (!versionId) return null;
+
+    const highlights = getUpdateHighlights(info).map(item => item.slice(0, 500));
+    const message = highlights.length
+        ? `Novedades:\n• ${highlights.join("\n• ")}`
+        : `Homescreen se ha actualizado a la versión ${version}. Consulta el historial para ver los cambios.`;
+
+    return {
+        id: `homescreen-update-${versionId}`,
+        type: "update",
+        title: `Homescreen actualizado · ${version}`.slice(0, 200),
+        message: message.slice(0, 4000),
+        date: new Date().toISOString(),
+        expiresAt: null,
+        icon: "download",
+        important: true,
+        action: { type: "changelog", version: version.slice(0, 80) }
+    };
+}
+
+function savePendingUpdateNotification(info) {
+    const notification = createUpdateNotification(info);
+    if (!notification) return;
+    try {
+        localStorage.setItem(PENDING_UPDATE_KEY, JSON.stringify(notification));
+    } catch (error) {
+        console.error("No se pudo guardar la notificación de actualización pendiente.", error);
     }
+}
 
-    const versionInfo = info || await getVersionInfo();
-    if (versionInfo.localBuild) {
-        return;
-    }
-    const banner = document.createElement("div");
-    banner.className = "update-banner";
-    banner.id = "updateBanner";
-
-    const title = document.createElement("div");
-    title.className = "update-title";
-    const currentVersion = document.getElementById("versionTag")?.textContent.trim();
-    const latestRelease = versionInfo.releases[0];
-    const isNewRelease = latestRelease?.version && latestRelease.version !== currentVersion;
-    title.textContent = isNewRelease
-        ? `Nueva versión ${latestRelease.version}`
-        : "Actualización de Homescreen disponible";
-    const description = document.createElement("div");
-    description.className = "update-text";
-    description.textContent = "La actualización está descargada y lista para instalar.";
-    const highlights = getUpdateHighlights(versionInfo);
-    if (highlights.length) {
-        const list = document.createElement("ul");
-        list.className = "update-highlights";
-        highlights.forEach(highlight => {
-            const item = document.createElement("li");
-            item.textContent = highlight;
-            list.appendChild(item);
-        });
-        description.appendChild(list);
-    }
-    const actions = document.createElement("div");
-    actions.className = "update-banner-actions";
-    const updateButton = document.createElement("button");
-    updateButton.id = "updateNow";
-    updateButton.type = "button";
-    updateButton.textContent = "Actualizar ahora";
-    const changelogButton = document.createElement("button");
-    changelogButton.className = "update-secondary";
-    changelogButton.type = "button";
-    changelogButton.textContent = "Ver cambios";
-    changelogButton.addEventListener("click", () => {
-        document.getElementById("updateBanner")?.remove();
-        document.getElementById("showChangelogBtn")?.click();
-    });
-    actions.append(updateButton, changelogButton);
-    banner.append(title, description, actions);
-
-    document.body.appendChild(banner);
-
-    requestAnimationFrame(() => {
-        banner.classList.add("show");
-    });
-
-    updateButton.addEventListener("click", () => {
-        const waitingWorker = newWorker || currentRegistration?.waiting;
-        if (!waitingWorker) {
-            showHomescreenToast("La actualización ya no está disponible. Vuelve a comprobar.");
-            banner.remove();
-            return;
+function publishPendingUpdateNotification() {
+    try {
+        const pendingValue = localStorage.getItem(PENDING_UPDATE_KEY);
+        if (!pendingValue) return;
+        const pending = JSON.parse(pendingValue);
+        if (!pending || typeof pending.id !== "string") {
+            throw new Error("La notificación de actualización pendiente no es válida.");
         }
-        updateButton.disabled = true;
-        updateButton.textContent = "Instalando…";
-        waitingWorker.postMessage("SKIP_WAITING");
-    });
+
+        const storedValue = localStorage.getItem(UPDATE_NOTIFICATIONS_KEY);
+        const stored = storedValue ? JSON.parse(storedValue) : [];
+        if (!Array.isArray(stored)) {
+            throw new Error("El historial local de notificaciones no es válido.");
+        }
+        const notifications = stored.filter(item => item?.id !== pending.id);
+        notifications.unshift(pending);
+        localStorage.setItem(
+            UPDATE_NOTIFICATIONS_KEY,
+            JSON.stringify(notifications.slice(0, MAX_UPDATE_NOTIFICATIONS))
+        );
+        localStorage.removeItem(PENDING_UPDATE_KEY);
+    } catch (error) {
+        console.error("No se pudo añadir la actualización al centro de notificaciones.", error);
+    }
+}
+
+async function activateUpdate(worker, info = null) {
+    if (!worker || worker.state !== "installed" || !navigator.serviceWorker.controller ||
+        activationRequests.has(worker)) {
+        return false;
+    }
+
+    activationRequests.add(worker);
+    let versionInfo = info;
+    if (!versionInfo) {
+        try {
+            versionInfo = await getVersionInfo();
+        } catch (error) {
+            console.warn("No se pudieron cargar las novedades de la actualización.", error);
+        }
+    }
+    if (versionInfo) savePendingUpdateNotification(versionInfo);
+
+    try {
+        if (worker.state === "installed") {
+            worker.postMessage("SKIP_WAITING");
+            return true;
+        }
+    } catch (error) {
+        activationRequests.delete(worker);
+        console.error("No se pudo activar automáticamente la actualización.", error);
+    }
+    return false;
+}
+
+function reloadAfterUpdate() {
+    if (updateReloadStarted) return;
+    updateReloadStarted = true;
+    publishPendingUpdateNotification();
+    window.location.reload();
 }
 
 function canUseServiceWorker() {
@@ -208,8 +239,7 @@ async function checkForUpdates(options = {}) {
     }
 
     if (activeRegistration.waiting) {
-        newWorker = activeRegistration.waiting;
-        await showUpdateBanner(versionInfo);
+        await activateUpdate(activeRegistration.waiting, versionInfo);
         return { available: true, checked: true };
     }
 
@@ -231,7 +261,14 @@ window.getVersionInfo = getVersionInfo;
 
     navigator.serviceWorker.addEventListener("message", event => {
         if (event.data === "RELOAD_AFTER_UPDATE") {
-            window.location.reload();
+            reloadAfterUpdate();
+        }
+    });
+
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (hadController && navigator.serviceWorker.controller) {
+            reloadAfterUpdate();
         }
     });
 
@@ -252,8 +289,7 @@ window.getVersionInfo = getVersionInfo;
                         installing.state === "installed" &&
                         navigator.serviceWorker.controller
                     ) {
-                        newWorker = installing;
-                        showUpdateBanner();
+                        void activateUpdate(installing);
                     }
                 });
             });
@@ -264,4 +300,11 @@ window.getVersionInfo = getVersionInfo;
             console.warn("No se pudo inicializar el gestor de actualizaciones:", error);
         });
 
+    window.setInterval(() => {
+        if (!document.hidden) checkForUpdates();
+    }, 30 * 60 * 1000);
+    window.addEventListener("online", () => checkForUpdates());
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) checkForUpdates();
+    });
 })();

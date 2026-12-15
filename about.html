@@ -68,7 +68,38 @@
             z-index: 1;
             pointer-events: none;
         }
+:root {
+    --app-scrollbar-thumb: rgba(215, 220, 229, 0.24);
+    --app-scrollbar-thumb-hover: rgba(215, 220, 229, 0.42);
+    --app-scrollbar-track: rgba(255, 255, 255, 0.035);
+}
 
+* {
+    scrollbar-color: var(--app-scrollbar-thumb) var(--app-scrollbar-track);
+    scrollbar-width: thin;
+}
+
+*::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+
+*::-webkit-scrollbar-track {
+    border-radius: 999px;
+    background: var(--app-scrollbar-track);
+}
+
+*::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: var(--app-scrollbar-thumb);
+    background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+    background: var(--app-scrollbar-thumb-hover);
+    background-clip: padding-box;
+}
         /* --- Barra Superior (Top Bar) --- */
         .top-navbar {
             position: fixed;
@@ -1407,18 +1438,6 @@
         }
 
         /* Lectura, navegación y acciones flotantes */
-        #reading-progress {
-            position: fixed;
-            top: 0;
-            left: 0;
-            z-index: 2000;
-            width: 0;
-            height: 3px;
-            background: linear-gradient(90deg, #34C759, #FFFFFF);
-            box-shadow: 0 0 12px rgba(52, 199, 89, 0.55);
-            pointer-events: none;
-        }
-
         .floating-action-stack {
             position: fixed;
             right: 24px;
@@ -1688,8 +1707,6 @@
     </style>
 </head>
 <body>
-
-    <div id="reading-progress" aria-hidden="true"></div>
     <canvas id="particles-bg"></canvas>
 
 <!-- Barra Superior -->
