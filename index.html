@@ -2079,7 +2079,7 @@ function appIconMarkup(app) {
                     <div class="setting-item-meta"><i data-lucide="layout-template"></i><div><span class="setting-label">Modo de Vista</span><span class="setting-desc">Elige como se muestran las carpetas y apps</span></div></div>
                     <div class="layout-selector">
                         <button class="layout-opt active" data-layout="pill" type="button"><span class="layout-preview preview-pill"><span></span><span></span><span></span></span><span>Pill</span></button>
-                        <button class="layout-opt" data-layout="list" type="button"><span class="layout-preview preview-list"><span></span><span></span><span></span></span><span>Lista</span></button>
+                        <button class="layout-opt " data-layout="list" type="button"><span class="layout-preview preview-list"><span></span><span></span><span></span></span><span>Lista</span></button>
                         <button class="layout-opt" data-layout="grid" type="button"><span class="layout-preview preview-grid"><span></span><span></span><span></span><span></span><span></span><span></span></span><span>Cuadrícula</span></button>
                     </div>
                 </div>
@@ -3458,6 +3458,10 @@ function appIconMarkup(app) {
             const confirmButton = document.getElementById('factoryResetConfirm');
             confirmButton.disabled = true;
             try {
+                if (window.HomescreenWorkspace) {
+                    await window.HomescreenWorkspace.closeDatabase();
+                }
+
                 localStorage.clear();
                 sessionStorage.clear();
 
@@ -4671,7 +4675,7 @@ function appIconMarkup(app) {
             const settingsDefaults = {
                 username: 'Usuario',
                 favorites: '[]',
-                layoutMode: 'pill',
+                layoutMode: 'grid',
                 showFavFolder: 'true',
                 bg: 'false',
                 darkbg: 'true',
@@ -4690,17 +4694,17 @@ function appIconMarkup(app) {
                 allowCustomToolConnections: 'false',
                 customApps: '[]',
                 hiddenAppUrls: '[]',
-                showBattery: 'false',
+                showBattery: 'true',
                 sounds: 'false',
                 haptics: 'false',
                 superPerformance: 'false',
-                hideWelcome: 'false',
+                hideWelcome: 'true',
                 hideWelcomeAlways: 'false',
                 hideFolderLabels: 'false',
                 hideAppStars: 'false',
                 welcomeAnimation: 'blur',
-                folderAnimation: 'slide',
-                notificationsAnimation: 'fade',
+                folderAnimation: 'zooim',
+                notificationsAnimation: 'slide-right',
                 fontFamily: 'Outfit',
                 timeFormat: '24',
                 clockStyle: 'digital',

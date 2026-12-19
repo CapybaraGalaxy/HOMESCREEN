@@ -8,7 +8,7 @@
 
     function openDatabase() {
         if (dbPromise) return dbPromise;
-        dbPromise = new Promise((resolve, reject) => {
+        const pending = new Promise((resolve, reject) => {
             if (!window.indexedDB) {
                 reject(new Error('IndexedDB no está disponible en este navegador.'));
                 return;
@@ -26,11 +26,27 @@
                     db.createObjectStore('workspace', { keyPath: 'id' });
                 }
             };
-            request.onsuccess = () => resolve(request.result);
+            request.onsuccess = () => {
+                const db = request.result;
+                db.onversionchange = () => {
+                    db.close();
+                    if (dbPromise === pending) dbPromise = null;
+                };
+                resolve(db);
+            };
             request.onerror = () => reject(request.error || new Error('No se pudo abrir el almacenamiento del Workspace.'));
             request.onblocked = () => reject(new Error('El almacenamiento del Workspace está bloqueado por otra pestaña.'));
         });
-        return dbPromise;
+        dbPromise = pending;
+        return pending;
+    }
+
+    async function closeDatabase() {
+        const pending = dbPromise;
+        dbPromise = null;
+        if (!pending) return;
+        const db = await pending;
+        db.close();
     }
 
     function uid(prefix) {
@@ -254,6 +270,7 @@
     window.HomescreenWorkspace = Object.freeze({
         dbName: DB_NAME,
         openDatabase,
+        closeDatabase,
         uid,
         getAllDocuments: () => getAll('documents'),
         getDocument,
