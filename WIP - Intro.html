@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Homescreen - Onboarding</title>
+    <!-- Google Font: Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Global Reset & Typography */
+        * {
+            box-sizing: border-box;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background-color: #181818;
+            color: #FFFFFF;
+            margin: 0;
+            padding: 16px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+
+        /* Modal Container - Fixed size across all steps */
+        .onboarding-modal {
+            width: 100%;
+            max-width: 820px;
+            height: 540px;
+            background-color: #101010;
+            border-radius: 32px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Close Button */
+        .close-btn {
+            position: absolute;
+            top: 22px;
+            right: 22px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: #161616;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #FFFFFF;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 30;
+            transition: background-color 0.2s, border-color 0.2s, transform 0.15s;
+        }
+        .close-btn:hover {
+            background-color: #242424;
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+
+        /* Steps Transition - Pure Fade Out / Fade In (no vertical shift) */
+        .step-pane {
+            display: none;
+            width: 100%;
+            height: 100%;
+            flex: 1;
+            min-height: 0;
+            opacity: 0;
+            transition: opacity 0.22s ease;
+        }
+        .step-pane.active {
+            display: flex;
+            flex-direction: column;
+            opacity: 1;
+        }
+        .step-pane.fading-out {
+            opacity: 0 !important;
+            transition: opacity 0.18s ease !important;
+        }
+
+        /* Glass Bubble Effect (Step 1) */
+        .glass-bubble-wrapper {
+            background-color: #000000;
+            height: 250px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            border-bottom-left-radius: 32px;
+            border-bottom-right-radius: 32px;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        .glass-bubble {
+            width: 175px;
+            height: 175px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.12) 0%, rgba(10, 15, 25, 0.85) 45%, rgba(0, 0, 0, 0.98) 100%);
+            box-shadow:
+                inset 0 4px 18px rgba(215, 235, 255, 0.65),
+                inset 0 -8px 20px rgba(130, 175, 255, 0.25),
+                inset 6px 0 14px rgba(180, 210, 255, 0.18),
+                inset -6px 0 14px rgba(180, 210, 255, 0.18),
+                0 0 35px rgba(160, 200, 255, 0.22),
+                0 0 6px rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(220, 238, 255, 0.32);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        .glass-bubble::before {
+            content: '';
+            position: absolute;
+            top: 8px;
+            left: 22px;
+            right: 22px;
+            height: 35px;
+            border-radius: 50%;
+            background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.45) 0%, transparent 75%);
+            filter: blur(4px);
+            pointer-events: none;
+        }
+        .glass-bubble-letter {
+            font-size: 98px;
+            font-weight: 800;
+            color: #FFFFFF;
+            line-height: 1;
+            user-select: none;
+            text-shadow: 0 2px 15px rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        /* Primary Pill Button */
+        .pill-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            height: 44px;
+            padding: 0 24px;
+            border-radius: 9999px;
+            background-color: #161616;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #FFFFFF;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s, border-color 0.2s, transform 0.15s;
+        }
+        .pill-btn:hover {
+            background-color: #222222;
+            border-color: rgba(255, 255, 255, 0.38);
+        }
+        .pill-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Step 1 larger button variant */
+        .pill-btn-lg {
+            height: 52px;
+            padding: 0 32px;
+            font-size: 22px;
+        }
+
+        /* Back Circular Button */
+        .back-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background-color: #161616;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #FFFFFF;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+        .back-btn:hover {
+            background-color: #242424;
+            border-color: rgba(255, 255, 255, 0.32);
+        }
+
+        /* Pagination Dots */
+        .pagination-dots {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .dot {
+            width: 14px;
+            height: 5px;
+            border-radius: 9999px;
+            background-color: #555555;
+            transition: width 0.25s ease, background-color 0.25s ease;
+        }
+        .dot.active {
+            width: 24px;
+            background-color: #FFFFFF;
+        }
+
+        /* Anchored Step Footer - dots on left, actions aligned bottom-right */
+        .step-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: auto;
+            padding-top: 16px;
+            flex-shrink: 0;
+        }
+
+        /* Step 2 Icon Collage Background */
+        .icon-collage {
+            background-color: #131313;
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+            position: relative;
+            overflow: hidden;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 18px;
+            padding: 16px;
+            align-content: center;
+            justify-items: center;
+        }
+        .icon-collage i, .icon-collage svg {
+            width: 22px;
+            height: 22px;
+            color: #FFFFFF;
+            opacity: 0.12;
+        }
+
+        /* Step 3 Search Bar Glow */
+        .search-glow-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 16px;
+        }
+        .search-glow {
+            position: absolute;
+            width: 440px;
+            max-width: 90%;
+            height: 150px;
+            background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.05) 45%, transparent 72%);
+            filter: blur(20px);
+            pointer-events: none;
+            z-index: 1;
+        }
+        .search-pill {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 320px;
+            background-color: #161616;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 9999px;
+            padding: 14px 22px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.55);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .search-pill:focus-within {
+            border-color: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 12px 40px rgba(255, 255, 255, 0.08);
+        }
+
+        /* Cards */
+        .feature-card {
+            background-color: #181818;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 16px;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+        .feature-card:hover {
+            background-color: #1e1e1e;
+            border-color: rgba(255, 255, 255, 0.09);
+        }
+
+        /* Step 4 Form Elements */
+        .setting-row {
+            background-color: #161616;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 16px;
+            padding: 14px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+        .custom-input {
+            background-color: #0e0e0e;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 9px 14px;
+            color: #FFFFFF;
+            font-size: 14px;
+            outline: none;
+            width: 100%;
+            max-width: 240px;
+            transition: border-color 0.2s;
+        }
+        .custom-input:focus {
+            border-color: rgba(255, 255, 255, 0.32);
+        }
+        .segmented-control {
+            display: flex;
+            background-color: #0e0e0e;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 4px;
+            gap: 4px;
+        }
+        .seg-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            padding: 6px 14px;
+            border-radius: 10px;
+            font-size: 11px;
+            color: #8a8a8a;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .seg-btn.active {
+            background-color: #2b2b2b;
+            color: #FFFFFF;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+        }
+        .custom-select {
+            background-color: #0e0e0e;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 10px;
+            color: #FFFFFF;
+            font-size: 13px;
+            padding: 7px 12px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        /* Toggle Switch */
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 26px;
+            flex-shrink: 0;
+        }
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #2a2a2a;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            transition: 0.25s;
+            border-radius: 9999px;
+        }
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: #FFFFFF;
+            transition: 0.25s;
+            border-radius: 50%;
+        }
+        .toggle-switch input:checked + .toggle-slider {
+            background-color: #FFFFFF;
+        }
+        .toggle-switch input:checked + .toggle-slider:before {
+            transform: translateX(22px);
+            background-color: #101010;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 720px) {
+            .onboarding-modal {
+                height: 600px;
+                max-height: 92vh;
+            }
+            .step-2-grid {
+                grid-template-columns: 1fr !important;
+            }
+            .icon-collage {
+                display: none !important;
+            }
+            .setting-row {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .custom-input {
+                max-width: 100%;
+            }
+            .step-3-cards, .step-5-cards {
+                grid-template-columns: 1fr !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Fullscreen Confetti Canvas Overlay -->
+    <canvas id="confettiCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-50"></canvas>
+
+    <!-- Onboarding Modal -->
+    <div class="onboarding-modal">
+        <!-- Close Button -->
+        <button class="close-btn" id="closeModalBtn" aria-label="Cerrar">
+            <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+
+        <!-- ==================== PASO 1: BIENVENIDA ==================== -->
+        <div class="step-pane active" data-step="1" id="step-1">
+            <div class="glass-bubble-wrapper">
+                <div class="glass-bubble">
+                    <span class="glass-bubble-letter">H</span>
+                </div>
+            </div>
+            <div class="flex flex-col items-center justify-center flex-1 px-6 text-center">
+                <h1 class="text-[36px] sm:text-[42px] font-bold text-white leading-tight tracking-tight mb-2">
+                    Bienvenido a Homescreen
+                </h1>
+                <p class="text-[16px] text-[#A0A0A0] mb-7 max-w-md">
+                    Tu espacio personal para organizar aplicaciones, herramientas y accesos directos.
+                </p>
+                <button class="pill-btn pill-btn-lg" onclick="goToStep(2)">
+                    <i data-lucide="chevron-right" class="w-6 h-6"></i>
+                    <span>Empezar</span>
+                </button>
+                <button class="mt-4 text-sm text-[#8a8a8a] hover:text-white transition-colors cursor-pointer bg-transparent border-0" onclick="handleSkipOrClose()">
+                    Omitir recorrido
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== PASO 2: CONOCE HOMESCREEN ==================== -->
+        <div class="step-pane" data-step="2" id="step-2">
+            <div class="step-2-grid grid grid-cols-[28%_72%] flex-1 h-full min-h-0">
+                <!-- Left Column: Lucide Icons Collage -->
+                <div class="icon-collage" id="iconCollage"></div>
+                <!-- Right Column: Content -->
+                <div class="flex flex-col justify-between p-7 sm:p-9 pr-8 sm:pr-10 h-full min-h-0 overflow-y-auto">
+                    <div>
+                        <p class="text-[20px] font-normal text-white leading-none mb-1">Conoce</p>
+                        <h2 class="text-[36px] sm:text-[42px] font-bold text-white leading-tight mb-6 tracking-tight">Homescreen</h2>
+
+                        <!-- 3 Stacked Cards -->
+                        <div class="flex flex-col gap-3.5">
+                            <div class="feature-card flex items-center gap-4 px-5 py-4">
+                                <div class="text-white shrink-0">
+                                    <i data-lucide="layout-grid" class="w-7 h-7"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-[20px] font-medium text-white leading-snug">Todo en un mismo lugar</h3>
+                                    <p class="text-[12.5px] text-[#A0A0A0] leading-snug mt-0.5">
+                                        Tus herramientas, aplicaciones y utilidades reunidas en un único lugar.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="feature-card flex items-center gap-4 px-5 py-4">
+                                <div class="text-white shrink-0">
+                                    <i data-lucide="sliders-horizontal" class="w-7 h-7"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-[20px] font-medium text-white leading-snug">A tu manera</h3>
+                                    <p class="text-[12.5px] text-[#A0A0A0] leading-snug mt-0.5">
+                                        Personaliza la apariencia y adapta Homescreen a tus preferencias.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="feature-card flex items-center gap-4 px-5 py-4">
+                                <div class="text-white shrink-0">
+                                    <i data-lucide="code-2" class="w-7 h-7"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-[20px] font-medium text-white leading-snug">De código abierto</h3>
+                                    <p class="text-[12.5px] text-[#A0A0A0] leading-snug mt-0.5">
+                                        Siempre puedes revisar su código. <a href="https://github.com" target="_blank" rel="noopener" class="font-bold text-white hover:underline">Ver código en Github</a>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Footer Navigation -->
+                    <div class="step-footer">
+                        <div class="pagination-dots">
+                            <span class="dot active"></span>
+                            <span class="dot"></span>
+                            <span class="dot"></span>
+                            <span class="dot"></span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <button class="back-btn" onclick="goToStep(1)" aria-label="Atrás">
+                                <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                            </button>
+                            <button class="pill-btn" onclick="goToStep(3)">
+                                <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                                <span>Siguiente</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== PASO 3: BARRA DE BÚSQUEDA ==================== -->
+        <div class="step-pane" data-step="3" id="step-3">
+            <div class="flex flex-col justify-between flex-1 h-full min-h-0 p-7 sm:p-9 overflow-y-auto">
+                <!-- Header -->
+                <div>
+                    <p class="text-[22px] font-normal text-white leading-none mb-1">La barra de búsqueda</p>
+                    <h2 class="text-[36px] sm:text-[42px] font-bold text-white leading-tight tracking-tight">Tu mejor aliada</h2>
+                </div>
+
+                <!-- Center Search Bar with Soft Radial Glow -->
+                <div class="search-glow-container my-2">
+                    <div class="search-glow"></div>
+                    <div class="search-pill">
+                        <div class="flex items-center gap-3 flex-1">
+                            <i data-lucide="search" class="w-5 h-5 text-[#888888] shrink-0"></i>
+                            <input
+                                type="text"
+                                id="demoSearchInput"
+                                placeholder="Buscar"
+                                class="bg-transparent border-0 outline-none text-white placeholder-[#777777] text-[18px] w-full"
+                            >
+                        </div>
+                        <span class="text-[14px] text-[#666666] font-medium ml-3 shrink-0 select-none">Ctrl+K</span>
+                    </div>
+                </div>
+
+                <!-- Bottom Row: 3 Cards -->
+                <div class="step-3-cards grid grid-cols-3 gap-4 mb-2">
+                    <div class="feature-card p-4">
+                        <div class="flex items-center gap-2.5 mb-1.5">
+                            <i data-lucide="layout-grid" class="w-6 h-6 text-white shrink-0"></i>
+                            <h3 class="text-[19px] font-medium text-white leading-none">Aplicaciones</h3>
+                        </div>
+                        <p class="text-[12px] text-[#A0A0A0] leading-snug">
+                            De Homescreen o webs personalizadas que configures en ajustes
+                        </p>
+                    </div>
+
+                    <div class="feature-card p-4">
+                        <div class="flex items-center gap-2.5 mb-1.5">
+                            <i data-lucide="calculator" class="w-6 h-6 text-white shrink-0"></i>
+                            <h3 class="text-[19px] font-medium text-white leading-none">Utilidades</h3>
+                        </div>
+                        <p class="text-[12px] text-[#A0A0A0] leading-snug">
+                            Realiza operaciones matemáticas simples directamente en la barra
+                        </p>
+                    </div>
+
+                    <div class="feature-card p-4">
+                        <div class="flex items-center gap-2.5 mb-1.5">
+                            <i data-lucide="search" class="w-6 h-6 text-white shrink-0"></i>
+                            <h3 class="text-[19px] font-medium text-white leading-none">Internet</h3>
+                        </div>
+                        <p class="text-[12px] text-[#A0A0A0] leading-snug">
+                            Busca en Google, Bing, DuckDuckGo o Yahoo usando shift + enter
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Footer Navigation -->
+                <div class="step-footer">
+                    <div class="pagination-dots">
+                        <span class="dot"></span>
+                        <span class="dot active"></span>
+                        <span class="dot"></span>
+                        <span class="dot"></span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button class="back-btn" onclick="goToStep(2)" aria-label="Atrás">
+                            <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                        </button>
+                        <button class="pill-btn" onclick="goToStep(4)">
+                            <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                            <span>Siguiente</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== PASO 4: PERSONALIZACIÓN ==================== -->
+        <div class="step-pane" data-step="4" id="step-4">
+            <div class="flex flex-col justify-between flex-1 h-full min-h-0 p-7 sm:p-9 overflow-y-auto">
+                <!-- Header -->
+                <div class="mb-5">
+                    <p class="text-[22px] font-normal text-white leading-none mb-1">Homescreen</p>
+                    <h2 class="text-[36px] sm:text-[42px] font-bold text-white leading-tight tracking-tight">A tu manera</h2>
+                </div>
+
+                <!-- Clean Settings Form -->
+                <div class="flex flex-col gap-3 flex-1">
+                    <!-- 1. Nombre de usuario -->
+                    <div class="setting-row">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="user" class="w-5 h-5 text-white shrink-0"></i>
+                            <span class="text-[17px] font-medium text-white">Nombre de usuario</span>
+                        </div>
+                        <input
+                            type="text"
+                            id="usernameInput"
+                            placeholder="Tu nombre..."
+                            class="custom-input"
+                        >
+                    </div>
+
+                    <!-- 2. Modo de Vista -->
+                    <div class="setting-row">
+                        <div>
+                            <div class="text-[16px] font-medium text-white leading-snug">Modo de Vista</div>
+                            <div class="text-[12px] text-[#A0A0A0]">Elige cómo se muestran las carpetas y apps</div>
+                        </div>
+                        <div class="segmented-control" role="group" aria-label="Modo de Vista">
+                            <button type="button" class="seg-btn active" onclick="selectViewMode(this)">
+                                <i data-lucide="align-center" class="w-4 h-4"></i>
+                                <span>Pill</span>
+                            </button>
+                            <button type="button" class="seg-btn" onclick="selectViewMode(this)">
+                                <i data-lucide="list" class="w-4 h-4"></i>
+                                <span>Lista</span>
+                            </button>
+                            <button type="button" class="seg-btn" onclick="selectViewMode(this)">
+                                <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                                <span>Cuadrícula</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 3. Reloj -->
+                    <div class="setting-row">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="clock" class="w-5 h-5 text-white shrink-0"></i>
+                            <div>
+                                <div class="text-[16px] font-medium text-white leading-snug">Reloj</div>
+                                <div class="text-[12px] text-[#A0A0A0]">Formato, segundos y estilo visual</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <select class="custom-select" aria-label="Formato de hora">
+                                <option value="24h" selected>24 h</option>
+                                <option value="12h">12 h</option>
+                            </select>
+                            <select class="custom-select" aria-label="Estilo del reloj">
+                                <option value="digital" selected>Digital</option>
+                                <option value="analog-h">Analógico horizontal</option>
+                                <option value="analog-hands">Analógico solo agujas</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 4. Modo Máximo Rendimiento -->
+                    <div class="setting-row">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="gauge" class="w-5 h-5 text-white shrink-0"></i>
+                            <div>
+                                <div class="text-[16px] font-medium text-white leading-snug">Modo Máximo Rendimiento</div>
+                                <div class="text-[12px] text-[#A0A0A0]">Desactiva todas las animaciones y partículas para conseguir el máximo rendimiento</div>
+                            </div>
+                        </div>
+                        <label class="toggle-switch" title="Activar Modo Máximo Rendimiento">
+                            <input type="checkbox" id="performanceToggle">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Footer Navigation -->
+                <div class="step-footer">
+                    <div class="pagination-dots">
+                        <span class="dot"></span>
+                        <span class="dot"></span>
+                        <span class="dot active"></span>
+                        <span class="dot"></span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button class="back-btn" onclick="goToStep(3)" aria-label="Atrás">
+                            <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                        </button>
+                        <button class="pill-btn" onclick="goToStep(5)">
+                            <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                            <span>Siguiente</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== PASO 5: Y MUCHO MÁS ==================== -->
+        <div class="step-pane" data-step="5" id="step-5">
+            <div class="flex flex-col justify-between flex-1 h-full min-h-0 p-7 sm:p-9 overflow-y-auto">
+                <!-- Header -->
+                <div class="mb-6">
+                    <p class="text-[22px] font-normal text-white leading-none mb-1">Un mundo lleno de posibilidades</p>
+                    <h2 class="text-[36px] sm:text-[42px] font-bold text-white leading-tight tracking-tight">Descubre</h2>
+                </div>
+
+                <!-- Cards Grid -->
+                <div class="flex flex-col gap-4 flex-1">
+                    <!-- Top Row: 3 Equal Centered Columns -->
+                    <div class="step-5-cards grid grid-cols-3 gap-4">
+                        <div class="feature-card p-5 flex flex-col items-center text-center justify-center">
+                            <i data-lucide="layout-grid" class="w-8 h-8 text-white mb-2.5"></i>
+                            <h3 class="text-[20px] font-medium text-white leading-tight mb-1.5">Herramientas flotantes</h3>
+                            <p class="text-[12px] text-[#A0A0A0] leading-snug">
+                                Directamente en la pantalla principal de Homescreen
+                            </p>
+                        </div>
+
+                        <div class="feature-card p-5 flex flex-col items-center text-center justify-center">
+                            <i data-lucide="cloud-cog" class="w-8 h-8 text-white mb-2.5"></i>
+                            <h3 class="text-[20px] font-medium text-white leading-tight mb-1.5">Sincronización</h3>
+                            <p class="text-[12px] text-[#A0A0A0] leading-snug">
+                                Entre dispositivos mediante Github Gists o de forma local con copias de seguridad
+                            </p>
+                        </div>
+
+                        <div class="feature-card p-5 flex flex-col items-center text-center justify-center">
+                            <i data-lucide="store" class="w-8 h-8 text-white mb-2.5"></i>
+                            <h3 class="text-[20px] font-medium text-white leading-tight mb-1.5">Store</h3>
+                            <p class="text-[12px] text-[#A0A0A0] leading-snug">
+                                Consigue nuevas herramientas y apps creadas por la comunidad, o construye tuyas propias
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Row: 1 Card Left Aligned (1 column width) -->
+                    <div class="step-5-cards grid grid-cols-3 gap-4">
+                        <div class="feature-card p-4">
+                            <div class="flex items-center gap-2.5 mb-1.5">
+                                <i data-lucide="scroll-text" class="w-6 h-6 text-white shrink-0"></i>
+                                <h3 class="text-[20px] font-medium text-white leading-none">Blog</h3>
+                            </div>
+                            <p class="text-[12px] text-[#A0A0A0] leading-snug">
+                                En Homescreen Blog publicamos todas las novedades y noticias importantes
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer Navigation -->
+                <div class="step-footer">
+                    <div class="pagination-dots">
+                        <span class="dot"></span>
+                        <span class="dot"></span>
+                        <span class="dot"></span>
+                        <span class="dot active"></span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button class="back-btn" onclick="goToStep(4)" aria-label="Atrás">
+                            <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                        </button>
+                        <button class="pill-btn" onclick="finishOnboarding()">
+                            <i data-lucide="check" class="w-5 h-5"></i>
+                            <span>Finalizar</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Toast Notification -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#222222] text-white text-sm px-5 py-2.5 rounded-full border border-white/15 shadow-2xl opacity-0 pointer-events-none transition-all duration-300 z-50">
+        ¡Todo listo! Bienvenido a Homescreen.
+    </div>
+
+    <script>
+        let isTransitioning = false;
+
+        // Pure fade-out / fade-in transition (no vertical movement)
+        function goToStep(stepNumber) {
+            if (isTransitioning) return;
+
+            const currentPane = document.querySelector('.step-pane.active');
+            const targetPane = document.getElementById(`step-${stepNumber}`);
+
+            if (!targetPane || currentPane === targetPane) return;
+            isTransitioning = true;
+
+            if (currentPane) {
+                currentPane.classList.add('fading-out');
+                setTimeout(() => {
+                    currentPane.classList.remove('active', 'fading-out');
+                    currentPane.style.display = 'none';
+
+                    targetPane.style.display = 'flex';
+                    targetPane.style.flexDirection = 'column';
+                    void targetPane.offsetWidth; // force reflow
+                    targetPane.classList.add('active');
+
+                    setTimeout(() => {
+                        isTransitioning = false;
+                    }, 220);
+                }, 180);
+            } else {
+                targetPane.style.display = 'flex';
+                targetPane.style.flexDirection = 'column';
+                void targetPane.offsetWidth;
+                targetPane.classList.add('active');
+                isTransitioning = false;
+            }
+        }
+
+        // Segmented control selector (Step 4)
+        function selectViewMode(btn) {
+            const group = btn.closest('.segmented-control');
+            if (!group) return;
+            group.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        // Self-contained HTML5 Canvas Confetti Animation
+        function launchConfetti() {
+            const canvas = document.getElementById('confettiCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#FF595E', '#FFCA3A', '#8AC926', '#1982C4', '#6A4C93', '#FFFFFF', '#00F5D4'];
+            const pieces = [];
+            const count = 130;
+
+            for (let i = 0; i < count; i++) {
+                pieces.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * -canvas.height * 0.4 - 20,
+                    w: Math.random() * 10 + 6,
+                    h: Math.random() * 6 + 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    vx: (Math.random() - 0.5) * 4,
+                    vy: Math.random() * 3.5 + 2.5,
+                    angle: Math.random() * 360,
+                    spin: (Math.random() - 0.5) * 10,
+                    opacity: 1
+                });
+            }
+
+            const startTime = performance.now();
+            const duration = 3200;
+
+            function frame(now) {
+                const elapsed = now - startTime;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                let alive = false;
+                for (const p of pieces) {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.04;
+                    p.angle += p.spin;
+                    if (elapsed > duration * 0.65) {
+                        p.opacity = Math.max(0, 1 - (elapsed - duration * 0.65) / (duration * 0.35));
+                    }
+                    if (p.y < canvas.height + 30 && p.opacity > 0) {
+                        alive = true;
+                        ctx.save();
+                        ctx.globalAlpha = p.opacity;
+                        ctx.translate(p.x, p.y);
+                        ctx.rotate((p.angle * Math.PI) / 180);
+                        ctx.fillStyle = p.color;
+                        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                        ctx.restore();
+                    }
+                }
+
+                if (alive && elapsed < duration) {
+                    requestAnimationFrame(frame);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+
+            requestAnimationFrame(frame);
+        }
+
+        // Subtle toast helper
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+            setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 2200);
+        }
+
+        function handleSkipOrClose() {
+            showToast('Has omitido el recorrido. Volviendo al inicio...');
+            setTimeout(() => goToStep(1), 600);
+        }
+
+        function finishOnboarding() {
+            launchConfetti();
+            showToast('¡Todo listo! Bienvenido a Homescreen.');
+        }
+
+        // Populate the Step 2 left-side Lucide icon collage
+        function populateIconCollage() {
+            const container = document.getElementById('iconCollage');
+            if (!container) return;
+
+            const iconNames = [
+                'search', 'layout-grid', 'clock', 'calendar', 'settings',
+                'terminal', 'code-2', 'cloud', 'star', 'zap',
+                'bookmark', 'folder', 'compass', 'globe', 'shield',
+                'cpu', 'layers', 'sliders-horizontal', 'bell', 'music',
+                'image', 'file-text', 'check-square', 'calculator', 'sun',
+                'moon', 'wifi', 'battery', 'lock', 'key',
+                'palette', 'sparkles', 'rocket', 'heart', 'smile',
+                'mail', 'message-square', 'phone', 'camera', 'video'
+            ];
+
+            container.innerHTML = iconNames
+                .map((name) => `<i data-lucide="${name}"></i>`)
+                .join('');
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', () => {
+            populateIconCollage();
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+
+            // Close button listener
+            document.getElementById('closeModalBtn').addEventListener('click', handleSkipOrClose);
+
+            // Keyboard shortcut Ctrl+K focuses search bar on Step 3
+            document.addEventListener('keydown', (e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                    const step3 = document.getElementById('step-3');
+                    if (step3.classList.contains('active')) {
+                        e.preventDefault();
+                        document.getElementById('demoSearchInput').focus();
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
