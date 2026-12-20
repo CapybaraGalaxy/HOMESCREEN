@@ -72,7 +72,7 @@
         <div><strong>VERSIÓN LOCAL</strong> <span>· Ir a web</span></div>
     </a>
 
-    <div class="version-tag" id="versionTag" role="button" tabindex="0" aria-label="Versión actual. Pulsa para ver el registro de cambios o mantén pulsado para abrir las carpetas ocultas">1.8.1 PERFORMANCE BOOST TEST 1</div>
+    <div class="version-tag" id="versionTag" role="button" tabindex="0" aria-label="Versión actual. Pulsa para ver el registro de cambios o mantén pulsado para abrir las carpetas ocultas">1.8.1 -  TEST BUILD</div>
 
     <div class="ui-layer">
         <header class="header">
@@ -220,6 +220,12 @@
         </div>
         <div class="app-preview"><span class="app-preview-label">Vista previa</span><div class="app-preview-card" id="editAppPreviewCard"></div></div>
         <div class="modal-buttons"><button class="modal-btn secondary" onclick="closeModal('appEditorModal')">Cancelar</button><button class="modal-btn primary" id="saveAppEditBtn">Guardar cambios</button></div>
+    </div>
+
+    <div class="custom-modal app-confirm-modal" id="appActionConfirmModal" role="dialog" aria-modal="true" aria-labelledby="appConfirmTitle">
+        <div class="modal-title"><i data-lucide="circle-alert"></i><span id="appConfirmTitle">Confirmar acción</span></div>
+        <p class="modal-text" id="appConfirmMessage"></p>
+        <div class="modal-buttons"><button class="modal-btn secondary" id="appConfirmCancelBtn" type="button">Cancelar</button><button class="modal-btn primary" id="appConfirmActionBtn" type="button">Confirmar</button></div>
     </div>
 
     <div class="custom-modal hs-install-modal" id="toolInstallModal" role="dialog" aria-modal="true" aria-labelledby="toolInstallTitle">
@@ -929,6 +935,7 @@ function appIconMarkup(app) {
             stats[url] = (stats[url] || 0) + 1;
             localStorage.setItem('appUsageStats', JSON.stringify(stats));
             renderDock();
+            if (document.querySelector('.settings-tab-panel[data-panel="apps"].active')) renderAppsSettings();
         }
 
         function handleAppClick(event, url) {
@@ -2043,33 +2050,79 @@ function appIconMarkup(app) {
 
         <!-- 3. APLICACIONES (Gestión pura de apps) -->
         <div class="settings-tab-panel" data-panel="apps">
-            <div class="settings-section">
-                <span class="settings-section-title">Añadir Nueva Aplicación Personalizada</span>
-                <div class="app-form-grid">
-                    <label class="app-form-field"><span>Nombre de la aplicación</span><input id="customAppName" type="text" maxlength="60" placeholder="Mi herramienta"></label>
-                    <label class="app-form-field"><span>Enlace de la aplicación</span><input id="customAppUrl" type="url" placeholder="https://ejemplo.com"></label>
-                    <label class="app-form-field"><span>Carpeta destino</span><div class="custom-dropdown app-form-dropdown" id="customAppFolder"><div class="dropdown-select"><span></span><i data-lucide="chevron-down"></i></div><div class="dropdown-options"></div></div></label>
-                    <label class="app-form-field"><span>Tipo de Icono</span><div class="custom-dropdown app-form-dropdown" id="customAppIconType"><div class="dropdown-select"><span></span><i data-lucide="chevron-down"></i></div><div class="dropdown-options"><div class="dropdown-option" data-value="lucide"><i data-lucide="sparkles"></i><span><strong>Lucide</strong> (galería de íconos incorporada)</span></div><div class="dropdown-option" data-value="favicon"><i data-lucide="globe"></i><span><strong>Favicon web</strong> (el ícono de la página web)</span></div><div class="dropdown-option" data-value="svg"><i data-lucide="pen-tool"></i><span><strong>Path SVG</strong> (pega el código de tu svg)</span></div><div class="dropdown-option" data-value="upload"><i data-lucide="image-plus"></i><span><strong>Subir archivo</strong> (sube tu foto o ilustración vectorial)</span></div></div></div></label>
-
-                    <label class="app-form-field" id="customLucideField"><span>Nombre del icono Lucide</span><input id="customAppIcon" type="text" value="link" placeholder="link"></label>
-                    <button class="btn-select-icon btn-icon-gallery" id="customIconGalleryBtn" type="button"><i data-lucide="gallery-horizontal-end" class="btn-icon"></i><span>Galería de iconos</span></button>
-
-                    <label class="app-form-field" id="customSvgField" hidden><span>Path SVG (`d`)</span><textarea id="customAppSvgPath" rows="2" placeholder="M12 5v14M5 12h14"></textarea></label>
-                    <label class="app-form-field" id="customUploadField" hidden><span>Archivo de icono</span><button class="btn-select-icon" id="customSelectIconBtn" type="button"><i data-lucide="image-plus" class="btn-icon"></i><span id="customIconFileName">Seleccionar icono</span></button><input id="customAppIconFile" type="file" accept="image/svg+xml,image/png,.svg,.png" hidden></label>
+            <section class="settings-section app-wizard-section" aria-labelledby="appWizardTitle">
+                <header class="app-section-heading">
+                    <div><span class="settings-section-title">Añadir aplicación personalizada</span><p>Incorpora tus sitios y herramientas favoritas a Homescreen.</p></div>
+                </header>
+                <div class="app-wizard-card" id="appWizard">
+                    <div class="app-wizard-header">
+                        <div><span class="app-wizard-eyebrow">NUEVA APLICACIÓN</span><h2 id="appWizardTitle">Configura tu acceso</h2></div>
+                        <button class="app-icon-action" id="closeAppWizardBtn" type="button" aria-label="Cerrar asistente" title="Cerrar asistente"><i data-lucide="x"></i></button>
+                    </div>
+                    <ol class="app-wizard-progress" aria-label="Progreso del asistente">
+                        <li class="is-current" data-wizard-step="1"><span>1</span><small>Información</small></li>
+                        <li data-wizard-step="2"><span>2</span><small>Personalización</small></li>
+                        <li data-wizard-step="3"><span>3</span><small>Confirmación</small></li>
+                    </ol>
+                    <div class="app-wizard-step" data-wizard-panel="1">
+                        <div class="app-form-grid">
+                            <label class="app-form-field"><span>Nombre de la aplicación</span><input id="customAppName" type="text" maxlength="60" placeholder="Mi herramienta" autocomplete="off"></label>
+                            <label class="app-form-field"><span>URL o enlace de destino</span><input id="customAppUrl" type="url" placeholder="https://ejemplo.com" inputmode="url" autocomplete="url"></label>
+                            <label class="app-form-field app-form-field-wide"><span>Carpeta de destino</span><div class="custom-dropdown app-form-dropdown" id="customAppFolder"><div class="dropdown-select"><span></span><i data-lucide="chevron-down"></i></div><div class="dropdown-options"></div></div></label>
+                        </div>
+                    </div>
+                    <div class="app-wizard-step" data-wizard-panel="2" hidden>
+                        <div class="app-form-grid">
+                            <label class="app-form-field app-form-field-wide"><span>Tipo de icono</span><div class="custom-dropdown app-form-dropdown" id="customAppIconType"><div class="dropdown-select"><span></span><i data-lucide="chevron-down"></i></div><div class="dropdown-options"><div class="dropdown-option" data-value="lucide"><i data-lucide="sparkles"></i><span><strong>Icono Lucide</strong> · selecciona uno desde la galería</span></div><div class="dropdown-option" data-value="favicon"><i data-lucide="globe"></i><span><strong>Favicon web</strong> · icono del sitio</span></div><div class="dropdown-option" data-value="svg"><i data-lucide="pen-tool"></i><span><strong>Path SVG</strong> · define un trazo</span></div><div class="dropdown-option" data-value="upload"><i data-lucide="image-plus"></i><span><strong>Subir archivo</strong> · SVG o PNG</span></div></div></div></label>
+                            <label class="app-form-field" id="customLucideField"><span>Nombre del icono Lucide</span><input id="customAppIcon" type="text" value="link" placeholder="link"></label>
+                            <button class="btn-select-icon btn-icon-gallery" id="customIconGalleryBtn" type="button" title="Abrir la galería de iconos incorporada"><i data-lucide="gallery-horizontal-end" class="btn-icon"></i><span>Explorar galería</span></button>
+                            <label class="app-form-field app-form-field-wide" id="customSvgField" hidden><span>Path SVG (`d`)</span><textarea id="customAppSvgPath" rows="2" placeholder="M12 5v14M5 12h14"></textarea></label>
+                            <label class="app-form-field app-form-field-wide" id="customUploadField" hidden><span>Archivo de icono</span><button class="btn-select-icon" id="customSelectIconBtn" type="button"><i data-lucide="image-plus" class="btn-icon"></i><span id="customIconFileName">Seleccionar icono</span></button><input id="customAppIconFile" type="file" accept="image/svg+xml,image/png,.svg,.png" hidden></label>
+                        </div>
+                        <div class="app-preview" id="customAppPreview"><span class="app-preview-label">Vista previa en tiempo real</span><div class="app-preview-card" id="customAppPreviewCard"><i data-lucide="link"></i><span>Mi herramienta</span></div></div>
+                    </div>
+                    <div class="app-wizard-step" data-wizard-panel="3" hidden>
+                        <p class="app-wizard-summary-label">Comprueba los datos antes de añadirla.</p>
+                        <div class="app-wizard-summary" id="customAppSummary"></div>
+                    </div>
+                    <p class="app-wizard-error" id="appWizardError" role="alert" hidden></p>
+                    <div class="app-wizard-footer">
+                        <button class="app-wizard-back" id="appWizardBackBtn" type="button" hidden><i data-lucide="arrow-left"></i> Anterior</button>
+                        <span class="app-wizard-step-label" id="appWizardStepLabel">Paso 1 de 3</span>
+                        <button class="settings-action-btn app-wizard-next" id="appWizardNextBtn" type="button">Continuar <i data-lucide="arrow-right"></i></button>
+                        <button class="settings-action-btn app-wizard-submit" id="addCustomAppBtn" type="button" hidden><i data-lucide="plus"></i> Añadir aplicación</button>
+                    </div>
                 </div>
+                <button class="settings-action-btn app-wizard-reopen" id="openAppWizardBtn" type="button" hidden><i data-lucide="plus"></i> Añadir aplicación personalizada</button>
+            </section>
 
-                <div class="app-preview" id="customAppPreview"><span class="app-preview-label">Vista previa</span><div class="app-preview-card" id="customAppPreviewCard"><i data-lucide="link"></i><span>Mi herramienta</span></div></div>
-                <button class="settings-action-btn app-add-btn" id="addCustomAppBtn" type="button"><i data-lucide="plus" style="width: 14px;"></i> Guardar App</button>
-
-                <span class="settings-section-title">Gestor de Aplicaciones</span>
+            <section class="settings-section app-manager-section" aria-labelledby="appManagerTitle">
+                <header class="app-manager-heading">
+                    <div><span class="settings-section-title">GESTIÓN Y ORGANIZACIÓN</span><h2 id="appManagerTitle">Gestor de aplicaciones</h2><p>Busca, filtra y administra tus aplicaciones.</p></div>
+                    <div class="app-manager-count"><strong id="appsTotalCount">0</strong><span>aplicaciones</span></div>
+                    <button class="settings-action-btn app-manager-add" id="managerAddAppBtn" type="button"><i data-lucide="plus"></i> Añadir</button>
+                </header>
+                <div class="app-stat-grid" id="appStatsGrid" aria-label="Estadísticas de aplicaciones">
+                    <article class="app-stat-card stat-total"><span class="app-stat-icon"><i data-lucide="layout-grid"></i></span><div><strong id="appsAvailableStat">0</strong><span>Aplicaciones disponibles</span></div></article>
+                    <article class="app-stat-card stat-active"><span class="app-stat-icon"><i data-lucide="eye"></i></span><div><strong id="appsActiveStat">0</strong><span>Aplicaciones activas</span></div></article>
+                    <article class="app-stat-card stat-hidden"><span class="app-stat-icon"><i data-lucide="eye-off"></i></span><div><strong id="appsHiddenStat">0</strong><span>Aplicaciones ocultas</span></div></article>
+                    <article class="app-stat-card stat-custom"><span class="app-stat-icon"><i data-lucide="sparkles"></i></span><div><strong id="appsCustomStat">0</strong><span>Aplicaciones personalizadas</span></div></article>
+                </div>
                 <div class="apps-toolbar">
-                    <label class="apps-search"><i data-lucide="search"></i><input id="appsFilterInput" type="search" placeholder="Buscar apps..."></label>
-                    <div class="custom-dropdown apps-status-filter" id="appsStatusFilter"><div class="dropdown-select"><span>Todas</span><i data-lucide="chevron-down"></i></div><div class="dropdown-options"><div class="dropdown-option selected" data-value="all">Todas</div><div class="dropdown-option" data-value="active">Activas</div><div class="dropdown-option" data-value="hidden">Ocultas</div></div></div>
+                    <label class="apps-search"><i data-lucide="search"></i><input id="appsFilterInput" type="search" placeholder="Buscar por nombre..." aria-label="Buscar aplicaciones por nombre"><button class="apps-search-clear" id="appsSearchClearBtn" type="button" aria-label="Limpiar búsqueda" title="Limpiar búsqueda" hidden><i data-lucide="x"></i></button></label>
+                    <label class="apps-filter-control"><span>Estado</span><select id="appsStatusFilter" aria-label="Filtrar por estado"><option value="all">Todas</option><option value="active">Activas</option><option value="hidden">Ocultas</option></select></label>
+                    <label class="apps-filter-control"><span>Tipo</span><select id="appsTypeFilter" aria-label="Filtrar por tipo"><option value="all">Todas</option><option value="integrated">Integradas</option><option value="custom">Personalizadas</option></select></label>
+                    <label class="apps-filter-control apps-sort-control"><span>Orden</span><select id="appsSortFilter" aria-label="Ordenar aplicaciones"><option value="alphabetical">Alfabético</option><option value="recent">Más recientes</option><option value="usage" id="appsUsageSortOption" hidden>Más utilizadas</option></select></label>
+                    <button class="apps-reset-filters" id="appsResetFiltersBtn" type="button" title="Restablecer filtros"><i data-lucide="rotate-ccw"></i><span>Restablecer</span></button>
                 </div>
-                <div class="apps-filter-summary" id="appsFilterSummary"></div>
+                <div class="apps-selection-toolbar" id="appsSelectionToolbar" hidden>
+                    <label><input id="appsSelectAll" type="checkbox"><span>Seleccionar visibles</span></label>
+                    <span id="appsSelectionCount">0 seleccionadas</span>
+                    <div><button class="apps-bulk-action" id="appsBulkHideBtn" type="button"><i data-lucide="eye-off"></i> Ocultar</button><button class="apps-bulk-action" id="appsBulkShowBtn" type="button"><i data-lucide="eye"></i> Reactivar</button></div>
+                </div>
+                <div class="apps-filter-summary" id="appsFilterSummary" aria-live="polite"></div>
                 <div class="apps-visibility-list" id="appsVisibilityList"></div>
-                <div class="custom-apps-list" id="customAppsList"></div>
-            </div>
+            </section>
         </div>
 
         <!-- 4. APARIENCIA Y RENDIMIENTO -->
@@ -2546,7 +2599,21 @@ function appIconMarkup(app) {
             setPanel.style.height = `${targetHeight}px`;
         }
 
-        function activateSettingsTab(target) {
+        function activateSettingsTab(target, skipWizardGuard = false) {
+            if (!skipWizardGuard &&
+                document.querySelector('.settings-tab-panel[data-panel="apps"].active') &&
+                target !== 'apps' && appWizardHasChanges()) {
+                requestAppConfirmation({
+                    title: 'Descartar cambios',
+                    message: 'Hay información sin guardar en el asistente. ¿Quieres descartarla y cambiar de sección?',
+                    confirmLabel: 'Descartar',
+                    onConfirm: () => {
+                        resetAppWizard();
+                        activateSettingsTab(target, true);
+                    }
+                });
+                return;
+            }
             settingsTabs.forEach((tab) => {
                 const isActive = tab.dataset.tab === target;
                 tab.classList.toggle('active', isActive);
@@ -3351,8 +3418,22 @@ function appIconMarkup(app) {
             externalBackdrop.setAttribute('aria-hidden', String(!hasExternalStyleModal));
         }
 
-        function closeSettings() {
+        function closeSettings(skipWizardGuard = false) {
             if (!setPanel || !setPanel.classList.contains('active')) return;
+            if (!skipWizardGuard &&
+                document.querySelector('.settings-tab-panel[data-panel="apps"].active') &&
+                appWizardHasChanges()) {
+                requestAppConfirmation({
+                    title: 'Descartar cambios',
+                    message: 'Hay información sin guardar en el asistente. ¿Quieres descartarla y cerrar los ajustes?',
+                    confirmLabel: 'Descartar',
+                    onConfirm: () => {
+                        resetAppWizard();
+                        closeSettings(true);
+                    }
+                });
+                return;
+            }
             setPanel.classList.remove('active');
             syncOverlayState();
             if (history.state && history.state.panel === 'settings') history.back();
@@ -3673,10 +3754,10 @@ function appIconMarkup(app) {
             // Cerrar
             if(e.key === 'Escape') {
                 if (searchPanel.classList.contains('expanded')) toggleSearch(false);
-                if (setPanel.classList.contains('active')) {
-                    closeSettings();
-                }
-                document.querySelectorAll('.custom-modal').forEach(m => { if(m.classList.contains('active')) closeModal(m.id); });
+                const activeModals = document.querySelectorAll('.custom-modal.active');
+                if (activeModals.length) {
+                    activeModals.forEach(m => closeModal(m.id));
+                } else if (setPanel.classList.contains('active')) closeSettings();
             }
 
             // Atajos Dock Inferior (Ctrl + 1 a 5)
@@ -4130,6 +4211,60 @@ function appIconMarkup(app) {
             return String(value).replace(/[&<>'"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[character]));
         }
 
+        const selectedAppUrls = new Set();
+        let appWizardStep = 1;
+        let appConfirmationAction = null;
+        let visibleAppEntries = [];
+
+        function getAppUsageCounts() {
+            try {
+                const usage = JSON.parse(localStorage.getItem('appUsageStats') || '{}');
+                return usage && typeof usage === 'object' && !Array.isArray(usage) ? usage : {};
+            } catch (error) {
+                return {};
+            }
+        }
+
+        function isAppEffectivelyHidden(app, hiddenUrls) {
+            return hiddenUrls.has(app.url) || (app.isCustom === true && localStorage.getItem('showCustomApps') === 'false');
+        }
+
+        function refreshAppManagerStats(apps = getAllAppEntries(), hiddenUrls = getHiddenAppUrls()) {
+            const activeCount = apps.filter(app => !isAppEffectivelyHidden(app, hiddenUrls)).length;
+            const stats = {
+                total: apps.length,
+                active: activeCount,
+                hidden: apps.length - activeCount,
+                custom: apps.filter(app => app.isCustom === true).length
+            };
+            const values = {
+                appsTotalCount: stats.total,
+                appsAvailableStat: stats.total,
+                appsActiveStat: stats.active,
+                appsHiddenStat: stats.hidden,
+                appsCustomStat: stats.custom
+            };
+            Object.entries(values).forEach(([id, value]) => {
+                const element = document.getElementById(id);
+                if (element) element.textContent = String(value);
+            });
+            const usageOption = document.getElementById('appsUsageSortOption');
+            if (usageOption) {
+                usageOption.hidden = !Object.values(getAppUsageCounts()).some(count => Number(count) > 0);
+                usageOption.disabled = usageOption.hidden;
+            }
+            if (document.getElementById('appsSortFilter')?.value === 'usage' && usageOption?.hidden) {
+                const sortFilter = document.getElementById('appsSortFilter');
+                if (sortFilter) sortFilter.value = 'alphabetical';
+            }
+            return stats;
+        }
+
+        function appCreatedAt(app) {
+            const timestampFromId = String(app.id || '').match(/^custom-(\d+)$/);
+            return Number(app.createdAt) || (timestampFromId ? Number(timestampFromId[1]) : 0);
+        }
+
         function renderAppsSettings() {
             const list = document.getElementById('appsVisibilityList');
             if (!list) return;
@@ -4138,14 +4273,18 @@ function appIconMarkup(app) {
             const pinnedUrls = getPinnedDockUrls();
             const pinnedPositions = new Map(pinnedUrls.map((url, index) => [url, index]));
             const query = (document.getElementById('appsFilterInput')?.value || '').trim().toLowerCase();
-            const status = getCustomDropdownValue('appsStatusFilter') || 'all';
+            const status = document.getElementById('appsStatusFilter')?.value || 'all';
+            const type = document.getElementById('appsTypeFilter')?.value || 'all';
+            const sort = document.getElementById('appsSortFilter')?.value || 'alphabetical';
             const allEntries = getAllAppEntries();
-            const catalogPositions = new Map(allEntries.map((app, index) => [app.url, index]));
+            const stats = refreshAppManagerStats(allEntries, hiddenUrls);
+            const usageCounts = getAppUsageCounts();
             const entries = allEntries.filter(app => {
-                const isHidden = hiddenUrls.has(app.url);
-                const matchesText = !query || `${app.name} ${app.source}`.toLowerCase().includes(query);
+                const isHidden = isAppEffectivelyHidden(app, hiddenUrls);
+                const matchesText = !query || String(app.name || '').toLowerCase().includes(query);
                 const matchesStatus = status === 'all' || (status === 'hidden' ? isHidden : !isHidden);
-                return matchesText && matchesStatus;
+                const matchesType = type === 'all' || (type === 'custom' ? app.isCustom === true : app.isCustom !== true);
+                return matchesText && matchesStatus && matchesType;
             });
             entries.sort((a, b) => {
                 const aPinnedPosition = pinnedPositions.get(a.url);
@@ -4153,37 +4292,112 @@ function appIconMarkup(app) {
                 if (aPinnedPosition !== undefined && bPinnedPosition !== undefined) return aPinnedPosition - bPinnedPosition;
                 if (aPinnedPosition !== undefined) return -1;
                 if (bPinnedPosition !== undefined) return 1;
-                return (catalogPositions.get(a.url) || 0) - (catalogPositions.get(b.url) || 0);
+                const byName = String(a.name || '').localeCompare(String(b.name || ''), 'es');
+                if (sort === 'recent') return appCreatedAt(b) - appCreatedAt(a) || byName;
+                if (sort === 'usage') return (Number(usageCounts[b.url]) || 0) - (Number(usageCounts[a.url]) || 0) || byName;
+                return byName;
             });
-            list.innerHTML = '';
+            visibleAppEntries = entries;
+            const visibleUrls = new Set(entries.map(app => app.url));
+            [...selectedAppUrls].forEach(url => { if (!visibleUrls.has(url)) selectedAppUrls.delete(url); });
+            list.replaceChildren();
             entries.forEach(app => {
                 const row = document.createElement('div');
-                const isCustom = app.source === 'Apps añadidas';
-                const isHidden = hiddenUrls.has(app.url);
+                const isCustom = app.isCustom === true;
+                const isHidden = isAppEffectivelyHidden(app, hiddenUrls);
+                const isGloballyHidden = isCustom && localStorage.getItem('showCustomApps') === 'false';
                 const isDockPinned = pinnedPositions.has(app.url);
-                row.className = `app-visibility-row ${isHidden ? 'is-hidden' : 'is-active'} ${isCustom ? 'is-custom' : 'is-system'} ${isDockPinned ? 'is-dock-pinned' : ''}`;
+                const isSelected = selectedAppUrls.has(app.url);
+                row.className = `app-visibility-row ${isHidden ? 'is-hidden' : 'is-active'} ${isCustom ? 'is-custom' : 'is-system'} ${isDockPinned ? 'is-dock-pinned' : ''} ${isSelected ? 'is-selected' : ''}`;
                 row.dataset.url = app.url;
                 row.draggable = isDockPinned;
                 const dockActionLabel = isDockPinned ? 'Desfijar del Dock' : 'Fijar en Dock';
-                row.innerHTML = `${appIconMarkup(app)}<div class="app-visibility-meta"><strong>${escapeHtml(app.name)}</strong><small>${escapeHtml(app.folder || app.source)}</small></div><span class="app-status"><i data-lucide="${isHidden ? 'eye-off' : 'eye'}"></i>${isHidden ? 'Oculta' : 'Activa'}</span><button class="app-visibility-toggle" type="button" aria-pressed="${!isHidden}">${isHidden ? 'Mostrar' : 'Ocultar'}</button><button class="app-dock-toggle" type="button" title="${dockActionLabel}" aria-label="${dockActionLabel}" aria-pressed="${isDockPinned}">${isDockPinned ? 'Desfijar' : 'Fijar'}</button>${isCustom ? '<button class="app-edit-btn" type="button" title="Editar app" aria-label="Editar app"><i data-lucide="pencil"></i></button><button class="app-remove-btn" type="button" title="Eliminar app" aria-label="Eliminar app"><i data-lucide="trash-2"></i></button>' : ''}`;
-                row.querySelector('button').onclick = () => {
+                const visibilityTitle = isGloballyHidden ? 'Activa “Mostrar aplicaciones personalizadas” en Apariencia para cambiar su visibilidad' : isHidden ? 'Mostrar aplicación' : 'Ocultar aplicación';
+                row.innerHTML = `<label class="app-row-select" title="Seleccionar ${escapeHtml(app.name)}"><input type="checkbox" aria-label="Seleccionar ${escapeHtml(app.name)}" ${isSelected ? 'checked' : ''}><span></span></label>${appIconMarkup(app)}<div class="app-visibility-meta"><strong>${escapeHtml(app.name)}</strong><small>${escapeHtml(app.folder || app.source || 'Sin carpeta')}</small></div><span class="app-kind-badge ${isCustom ? 'is-custom' : ''}">${isCustom ? 'Personalizada' : 'Integrada'}</span><span class="app-status"><i data-lucide="${isHidden ? 'eye-off' : 'eye'}"></i>${isHidden ? 'Oculta' : 'Activa'}</span><button class="app-visibility-toggle" type="button" title="${visibilityTitle}" aria-label="${visibilityTitle}" aria-pressed="${!isHidden}" ${isGloballyHidden ? 'disabled' : ''}><i data-lucide="${isHidden ? 'eye' : 'eye-off'}"></i><span>${isHidden ? 'Mostrar' : 'Ocultar'}</span></button><button class="app-dock-toggle" type="button" title="${dockActionLabel}" aria-label="${dockActionLabel}" aria-pressed="${isDockPinned}"><i data-lucide="${isDockPinned ? 'pin-off' : 'pin'}"></i><span>${isDockPinned ? 'Desfijar' : 'Fijar'}</span></button>${isCustom ? '<button class="app-edit-btn" type="button" title="Editar aplicación" aria-label="Editar aplicación"><i data-lucide="pencil"></i></button><button class="app-remove-btn" type="button" title="Eliminar aplicación personalizada" aria-label="Eliminar aplicación personalizada"><i data-lucide="trash-2"></i></button>' : ''}`;
+                row.querySelector('.app-row-select input').addEventListener('change', event => {
+                    if (event.target.checked) selectedAppUrls.add(app.url);
+                    else selectedAppUrls.delete(app.url);
+                    renderAppsSettings();
+                });
+                row.querySelector('.app-visibility-toggle').onclick = () => {
                     toggleAppVisibility(app.url);
                 };
                 row.querySelector('.app-dock-toggle').onclick = () => toggleDockPin(app.url);
                 if (isCustom) {
                     row.querySelector('.app-edit-btn').onclick = () => openCustomAppEditor(app);
-                    row.querySelector('.app-remove-btn').onclick = () => {
-                        if (!confirm(`¿Eliminar "${app.name}"?`)) return;
+                    row.querySelector('.app-remove-btn').onclick = () => requestAppConfirmation({
+                        title: 'Eliminar aplicación',
+                        message: `¿Quieres eliminar “${app.name}”? Esta acción no se puede deshacer.`,
+                        confirmLabel: 'Eliminar',
+                        onConfirm: () => {
                         localStorage.setItem('customApps', JSON.stringify(getCustomApps().filter(item => item.id !== app.id)));
                         storeDockPinnedUrls(getPinnedDockUrls().filter(url => url !== app.url));
-                        renderAppsSettings(); renderMainGrid(); buildPersistentSearchDOM(); renderDock();
-                    };
+                        selectedAppUrls.delete(app.url);
+                        refreshAppManagerAfterChange();
+                        showToast('Aplicación eliminada', 'trash-2');
+                        }
+                    });
                 }
                 list.appendChild(row);
             });
             const summary = document.getElementById('appsFilterSummary');
-            if (summary) summary.textContent = `${entries.length} app${entries.length === 1 ? '' : 's'} · ${entries.filter(app => !hiddenUrls.has(app.url)).length} activas`;
+            if (summary) summary.textContent = `${entries.length} de ${stats.total} aplicaciones · ${entries.filter(app => !isAppEffectivelyHidden(app, hiddenUrls)).length} activas`;
+            if (!entries.length) {
+                list.innerHTML = '<div class="apps-empty-state"><i data-lucide="search-x"></i><strong>No hay aplicaciones para mostrar</strong><span>Prueba otra búsqueda o restablece los filtros.</span><button class="apps-reset-empty" type="button">Restablecer filtros</button></div>';
+                list.querySelector('.apps-reset-empty').addEventListener('click', resetAppFilters);
+            }
+            updateAppsSelectionToolbar(entries, hiddenUrls);
             if (window.lucide) lucide.createIcons();
+        }
+
+        function updateAppsSelectionToolbar(entries, hiddenUrls) {
+            const toolbar = document.getElementById('appsSelectionToolbar');
+            const selectAll = document.getElementById('appsSelectAll');
+            const selectedCount = selectedAppUrls.size;
+            const visibleSelected = entries.filter(app => selectedAppUrls.has(app.url)).length;
+            if (!toolbar) return;
+            toolbar.hidden = entries.length === 0;
+            const count = document.getElementById('appsSelectionCount');
+            if (count) count.textContent = `${selectedCount} seleccionada${selectedCount === 1 ? '' : 's'}`;
+            if (selectAll) {
+                selectAll.checked = entries.length > 0 && visibleSelected === entries.length;
+                selectAll.indeterminate = visibleSelected > 0 && visibleSelected < entries.length;
+            }
+            const selectedApps = entries.filter(app => selectedAppUrls.has(app.url));
+            const canHide = selectedApps.some(app => !isAppEffectivelyHidden(app, hiddenUrls));
+            const canShow = selectedApps.some(app => hiddenUrls.has(app.url) && !(app.isCustom === true && localStorage.getItem('showCustomApps') === 'false'));
+            document.getElementById('appsBulkHideBtn').disabled = !canHide;
+            document.getElementById('appsBulkShowBtn').disabled = !canShow;
+        }
+
+        function refreshAppManagerAfterChange() {
+            selectedAppUrls.clear();
+            renderAppsSettings();
+            renderMainGrid();
+            buildPersistentSearchDOM();
+            renderDock();
+        }
+
+        function resetAppFilters() {
+            document.getElementById('appsFilterInput').value = '';
+            document.getElementById('appsSearchClearBtn').hidden = true;
+            document.getElementById('appsStatusFilter').value = 'all';
+            document.getElementById('appsTypeFilter').value = 'all';
+            document.getElementById('appsSortFilter').value = 'alphabetical';
+            selectedAppUrls.clear();
+            renderAppsSettings();
+        }
+
+        function requestAppConfirmation(options) {
+            const title = document.getElementById('appConfirmTitle');
+            const message = document.getElementById('appConfirmMessage');
+            const confirmButton = document.getElementById('appConfirmActionBtn');
+            title.textContent = options.title;
+            message.textContent = options.message;
+            confirmButton.textContent = options.confirmLabel || 'Confirmar';
+            confirmButton.classList.toggle('is-danger', options.confirmLabel === 'Eliminar' || options.confirmLabel === 'Descartar');
+            appConfirmationAction = options.onConfirm;
+            openModal('appActionConfirmModal');
         }
 
         function getCustomDropdownValue(id) {
@@ -4280,7 +4494,7 @@ function appIconMarkup(app) {
                 galleryButton.addEventListener('click', event => {
                     event.preventDefault();
                     event.stopPropagation();
-                    window.location.href = 'Apps/icons.html';
+                    window.open('Apps/icons.html', '_blank', 'noopener');
                 });
             }
             if (fileButton && fileInput && fileButton.dataset.bound !== 'true') {
@@ -4293,7 +4507,22 @@ function appIconMarkup(app) {
                 fileInput.addEventListener('change', () => {
                     const selectedFile = fileInput.files[0];
                     if (fileName) fileName.textContent = selectedFile?.name || 'Seleccionar icono';
-                    renderAppPreview(getFormApp(prefix), id === 'edit' ? 'editAppPreviewCard' : 'customAppPreviewCard');
+                    if (!selectedFile) {
+                        delete fileInput.dataset.previewData;
+                        renderAppPreview(getFormApp(prefix), id === 'edit' ? 'editAppPreviewCard' : 'customAppPreviewCard');
+                        return;
+                    }
+                    const reader = new FileReader();
+                    reader.onload = event => {
+                        fileInput.dataset.previewData = String(event.target.result || '');
+                        renderAppPreview({ ...getFormApp(prefix), iconData: fileInput.dataset.previewData }, id === 'edit' ? 'editAppPreviewCard' : 'customAppPreviewCard');
+                        if (prefix === 'custom' && appWizardStep === 3) renderCustomAppSummary();
+                    };
+                    reader.onerror = () => {
+                        if (prefix === 'custom') setAppWizardError('No se pudo leer el archivo de icono.');
+                        else showToast('No se pudo leer el archivo de icono', 'alert-circle');
+                    };
+                    reader.readAsDataURL(selectedFile);
                 });
             }
             if (!getCustomDropdownValue(`${id}AppIconType`)) setCustomDropdownValue(`${id}AppIconType`, 'lucide');
@@ -4324,22 +4553,252 @@ function appIconMarkup(app) {
                     const updated = getCustomApps().map(item => item.id === app.id ? { ...item, ...values, iconData } : item);
                     localStorage.setItem('customApps', JSON.stringify(updated));
                     storeDockPinnedUrls(pinnedUrls);
-                    closeModal('appEditorModal'); renderAppsSettings(); renderMainGrid(); buildPersistentSearchDOM(); renderDock();
+                    closeModal('appEditorModal');
+                    refreshAppManagerAfterChange();
+                    showToast('Aplicación actualizada', 'check');
                 };
                 const file = document.getElementById('editAppIconFile').files[0];
                 if (values.iconType === 'upload' && file) {
                     if (!['image/svg+xml', 'image/png'].includes(file.type) && !/\.(svg|png)$/i.test(file.name)) { showToast('El icono debe ser SVG o PNG', 'alert-circle'); return; }
-                    const reader = new FileReader(); reader.onload = event => finish(event.target.result); reader.readAsDataURL(file);
+                    const reader = new FileReader();
+                    reader.onload = event => finish(String(event.target.result || ''));
+                    reader.onerror = () => showToast('No se pudo leer el archivo de icono', 'alert-circle');
+                    reader.readAsDataURL(file);
                 } else finish();
             };
             openModal('appEditorModal');
         }
 
+        function setAppWizardStep(step) {
+            appWizardStep = Math.max(1, Math.min(3, step));
+            document.querySelectorAll('[data-wizard-panel]').forEach(panel => {
+                panel.hidden = Number(panel.dataset.wizardPanel) !== appWizardStep;
+            });
+            document.querySelectorAll('[data-wizard-step]').forEach(item => {
+                const itemStep = Number(item.dataset.wizardStep);
+                item.classList.toggle('is-current', itemStep === appWizardStep);
+                item.classList.toggle('is-complete', itemStep < appWizardStep);
+                item.setAttribute('aria-current', itemStep === appWizardStep ? 'step' : 'false');
+            });
+            document.getElementById('appWizardBackBtn').hidden = appWizardStep === 1;
+            document.getElementById('appWizardNextBtn').hidden = appWizardStep === 3;
+            document.getElementById('addCustomAppBtn').hidden = appWizardStep !== 3;
+            document.getElementById('appWizardStepLabel').textContent = `Paso ${appWizardStep} de 3`;
+            clearAppWizardError();
+            if (appWizardStep === 3) renderCustomAppSummary();
+        }
+
+        function setAppWizardError(message) {
+            const error = document.getElementById('appWizardError');
+            error.textContent = message;
+            error.hidden = false;
+        }
+
+        function clearAppWizardError() {
+            const error = document.getElementById('appWizardError');
+            error.textContent = '';
+            error.hidden = true;
+        }
+
+        function validateAppWizardStep() {
+            const values = getFormApp();
+            if (appWizardStep === 1) {
+                if (!values.name) {
+                    setAppWizardError('Escribe un nombre para la aplicación.');
+                    document.getElementById('customAppName').focus();
+                    return false;
+                }
+                if (!values.url) {
+                    setAppWizardError('Añade una URL o ruta de destino.');
+                    document.getElementById('customAppUrl').focus();
+                    return false;
+                }
+                try {
+                    const parsedUrl = new URL(values.url, window.location.href);
+                    if (!['http:', 'https:'].includes(parsedUrl.protocol)) throw new Error('protocolo no válido');
+                } catch (error) {
+                    setAppWizardError('Introduce un enlace válido (http, https o una ruta local).');
+                    document.getElementById('customAppUrl').focus();
+                    return false;
+                }
+            }
+            if (appWizardStep === 2) {
+                const file = document.getElementById('customAppIconFile').files[0];
+                if (values.iconType === 'svg' && !values.svgPath) {
+                    setAppWizardError('Añade el trazo SVG del icono o elige otro tipo.');
+                    document.getElementById('customAppSvgPath').focus();
+                    return false;
+                }
+                if (values.iconType === 'upload' && !file) {
+                    setAppWizardError('Selecciona un archivo SVG o PNG.');
+                    document.getElementById('customSelectIconBtn').focus();
+                    return false;
+                }
+                if (file && !['image/svg+xml', 'image/png'].includes(file.type) && !/\.(svg|png)$/i.test(file.name)) {
+                    setAppWizardError('El archivo de icono debe ser SVG o PNG.');
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        function renderCustomAppSummary() {
+            const values = getFormApp();
+            const fileInput = document.getElementById('customAppIconFile');
+            const file = fileInput.files[0];
+            const iconData = fileInput.dataset.previewData || '';
+            const summary = document.getElementById('customAppSummary');
+            summary.innerHTML = `<div class="app-summary-icon">${appIconMarkup({ ...values, iconData })}</div><div class="app-summary-details"><strong>${escapeHtml(values.name || 'Mi herramienta')}</strong><span><i data-lucide="link-2"></i>${escapeHtml(values.url || 'Sin enlace')}</span><span><i data-lucide="folder"></i>${escapeHtml(values.folder || 'Apps añadidas')}</span><small>${escapeHtml(file?.name || (values.iconType === 'favicon' ? 'Favicon web' : values.iconType === 'svg' ? 'Icono SVG' : 'Icono Lucide'))}</small></div>`;
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function resetAppWizard() {
+            document.getElementById('customAppName').value = '';
+            document.getElementById('customAppUrl').value = '';
+            document.getElementById('customAppIcon').value = 'link';
+            document.getElementById('customAppSvgPath').value = '';
+            document.getElementById('customAppIconFile').value = '';
+            delete document.getElementById('customAppIconFile').dataset.previewData;
+            document.getElementById('customIconFileName').textContent = 'Seleccionar icono';
+            setCustomDropdownValue('customAppFolder', 'Apps añadidas');
+            setCustomDropdownValue('customAppIconType', 'lucide');
+            document.getElementById('customAppIconType')._updateIconFields?.();
+            setAppWizardStep(1);
+        }
+
+        function appWizardHasChanges() {
+            const values = getFormApp();
+            return Boolean(values.name || values.url || values.svgPath ||
+                document.getElementById('customAppIconFile').files.length ||
+                values.folder !== 'Apps añadidas' || values.iconType !== 'lucide' || values.icon !== 'link');
+        }
+
+        function closeAppWizard() {
+            const finishClose = () => {
+                resetAppWizard();
+                document.getElementById('appWizard').hidden = true;
+                document.getElementById('openAppWizardBtn').hidden = false;
+            };
+            if (appWizardHasChanges()) {
+                requestAppConfirmation({
+                    title: 'Descartar cambios',
+                    message: 'Hay información sin guardar en el asistente. ¿Quieres descartarla?',
+                    confirmLabel: 'Descartar',
+                    onConfirm: finishClose
+                });
+            } else finishClose();
+        }
+
+        function showAppWizard() {
+            document.getElementById('appWizard').hidden = false;
+            document.getElementById('openAppWizardBtn').hidden = true;
+            document.getElementById('appWizard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            document.getElementById('customAppName').focus({ preventScroll: true });
+        }
+
+        function saveCustomWizardApp() {
+            const values = getFormApp();
+            if (!values.name || !values.url) {
+                setAppWizardStep(1);
+                validateAppWizardStep();
+                return;
+            }
+            const saveApp = (iconData = '') => {
+                const now = Date.now();
+                const app = { id: `custom-${now}`, createdAt: now, ...values, iconData };
+                const apps = getCustomApps();
+                apps.push(app);
+                localStorage.setItem('customApps', JSON.stringify(apps));
+                resetAppWizard();
+                refreshAppManagerAfterChange();
+                showToast('Aplicación añadida correctamente', 'check');
+            };
+            const file = document.getElementById('customAppIconFile').files[0];
+            if (values.iconType === 'upload') {
+                if (!file) {
+                    setAppWizardError('Selecciona un archivo SVG o PNG.');
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = event => saveApp(String(event.target.result || ''));
+                reader.onerror = () => setAppWizardError('No se pudo leer el archivo de icono. Inténtalo de nuevo.');
+                reader.readAsDataURL(file);
+            } else saveApp();
+        }
+
         function setupCustomAppForm() {
             populateAppFolderSelect(document.getElementById('customAppFolder'));
             bindIconFields('custom');
-            document.getElementById('appsFilterInput')?.addEventListener('input', renderAppsSettings);
-            initAppDropdown('appsStatusFilter', renderAppsSettings);
+            document.getElementById('appsFilterInput')?.addEventListener('input', () => {
+                document.getElementById('appsSearchClearBtn').hidden = !document.getElementById('appsFilterInput').value;
+                renderAppsSettings();
+            });
+            ['appsStatusFilter', 'appsTypeFilter', 'appsSortFilter'].forEach(id =>
+                document.getElementById(id)?.addEventListener('change', renderAppsSettings)
+            );
+            document.getElementById('appsSearchClearBtn')?.addEventListener('click', () => {
+                document.getElementById('appsFilterInput').value = '';
+                document.getElementById('appsSearchClearBtn').hidden = true;
+                renderAppsSettings();
+                document.getElementById('appsFilterInput').focus();
+            });
+            document.getElementById('appsResetFiltersBtn')?.addEventListener('click', resetAppFilters);
+            document.getElementById('appsSelectAll')?.addEventListener('change', event => {
+                if (event.target.checked) visibleAppEntries.forEach(app => selectedAppUrls.add(app.url));
+                else visibleAppEntries.forEach(app => selectedAppUrls.delete(app.url));
+                renderAppsSettings();
+            });
+            const applyBulkVisibility = shouldHide => {
+                const hiddenUrls = getHiddenAppUrls();
+                let changed = 0;
+                visibleAppEntries.forEach(app => {
+                    if (!selectedAppUrls.has(app.url)) return;
+                    const isGloballyHidden = app.isCustom === true && localStorage.getItem('showCustomApps') === 'false';
+                    if (isGloballyHidden) return;
+                    if (shouldHide && !hiddenUrls.has(app.url)) { hiddenUrls.add(app.url); changed += 1; }
+                    if (!shouldHide && hiddenUrls.has(app.url)) { hiddenUrls.delete(app.url); changed += 1; }
+                });
+                if (!changed) return;
+                localStorage.setItem('hiddenAppUrls', JSON.stringify([...hiddenUrls]));
+                refreshAppManagerAfterChange();
+                showToast(`${changed} aplicación${changed === 1 ? '' : 'es'} ${shouldHide ? 'ocultada' : 'reactivada'}${changed === 1 ? '' : 's'}`, shouldHide ? 'eye-off' : 'eye');
+            };
+            document.getElementById('appsBulkHideBtn')?.addEventListener('click', () => applyBulkVisibility(true));
+            document.getElementById('appsBulkShowBtn')?.addEventListener('click', () => applyBulkVisibility(false));
+            document.getElementById('appWizardNextBtn')?.addEventListener('click', () => {
+                if (!validateAppWizardStep()) return;
+                setAppWizardStep(appWizardStep + 1);
+            });
+            document.getElementById('appWizardBackBtn')?.addEventListener('click', () => setAppWizardStep(appWizardStep - 1));
+            document.getElementById('closeAppWizardBtn')?.addEventListener('click', closeAppWizard);
+            document.getElementById('openAppWizardBtn')?.addEventListener('click', showAppWizard);
+            document.getElementById('managerAddAppBtn')?.addEventListener('click', () => {
+                showAppWizard();
+                document.getElementById('appWizard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+            ['customAppName', 'customAppUrl', 'customAppSvgPath', 'customAppIcon'].forEach(id => {
+                document.getElementById(id)?.addEventListener('input', clearAppWizardError);
+            });
+            document.getElementById('customSelectIconBtn')?.addEventListener('click', clearAppWizardError);
+            document.getElementById('addCustomAppBtn')?.addEventListener('click', () => {
+                if (appWizardStep !== 3 || !validateAppWizardStep()) return;
+                saveCustomWizardApp();
+            });
+            document.getElementById('appConfirmCancelBtn')?.addEventListener('click', () => {
+                appConfirmationAction = null;
+                closeModal('appActionConfirmModal');
+            });
+            document.getElementById('appConfirmActionBtn')?.addEventListener('click', () => {
+                const action = appConfirmationAction;
+                appConfirmationAction = null;
+                closeModal('appActionConfirmModal');
+                action?.();
+            });
+            window.addEventListener('beforeunload', event => {
+                if (!appWizardHasChanges()) return;
+                event.preventDefault();
+                event.returnValue = '';
+            });
         }
 
         let settingsDeferredInitialized = false;
@@ -4348,37 +4807,7 @@ function appIconMarkup(app) {
             settingsDeferredInitialized = true;
             renderAppsSettings();
             setupCustomAppForm();
-            if (!getCustomDropdownValue('appsStatusFilter')) setCustomDropdownValue('appsStatusFilter', 'all');
-
-            document.getElementById('addCustomAppBtn')?.addEventListener('click', () => {
-                const values = getFormApp();
-                const iconType = values.iconType;
-                if (!values.name || !values.url) { showToast('Completa el nombre y el enlace', 'alert-circle'); return; }
-                const saveApp = (iconData = '') => {
-                    const app = { id: `custom-${Date.now()}`, ...values, iconData };
-                    const apps = getCustomApps();
-                    apps.push(app);
-                    localStorage.setItem('customApps', JSON.stringify(apps));
-                    document.getElementById('customAppName').value = '';
-                    document.getElementById('customAppUrl').value = '';
-                    document.getElementById('customAppIcon').value = 'link';
-                    document.getElementById('customAppSvgPath').value = '';
-                    document.getElementById('customAppIconFile').value = '';
-                    document.getElementById('customIconFileName').textContent = 'Seleccionar icono';
-                    setCustomDropdownValue('customAppIconType', 'lucide');
-                    document.getElementById('customAppIconType')._updateIconFields?.();
-                    renderAppsSettings(); renderMainGrid(); buildPersistentSearchDOM(); renderDock();
-                    showToast('App añadida', 'check');
-                };
-                if (iconType === 'upload') {
-                    const file = document.getElementById('customAppIconFile').files[0];
-                    if (!file) { showToast('Selecciona un SVG o PNG', 'upload'); return; }
-                    if (!['image/svg+xml', 'image/png'].includes(file.type) && !/\.(svg|png)$/i.test(file.name)) { showToast('El icono debe ser SVG o PNG', 'alert-circle'); return; }
-                    const reader = new FileReader();
-                    reader.onload = event => saveApp(event.target.result);
-                    reader.readAsDataURL(file);
-                } else saveApp();
-            });
+            setAppWizardStep(1);
         }
 
         /* --- INICIALIZADOR DE INTERFAZ (INIT) --- */
@@ -4465,7 +4894,10 @@ function appIconMarkup(app) {
             setupToggle('toggleDock', 'showDock', renderDock, 'false');
             setupToggle('toggleDockRecommendations', 'showDockRecommendations', renderDock, 'true');
             setupPreferenceDropdown('dockRecommendationsLimit', 'dockRecommendationsLimit', '5', renderDock);
-            setupToggle('toggleCustomApps', 'showCustomApps', renderMainGrid, 'true');
+            setupToggle('toggleCustomApps', 'showCustomApps', () => {
+                renderMainGrid();
+                if (document.querySelector('.settings-tab-panel[data-panel="apps"].active')) renderAppsSettings();
+            }, 'true');
             setupToggle('toggleSounds', 'sounds', null, 'false');
             setupToggle('toggleHaptics', 'haptics', null, 'false');
             setupToggle('toggleNotificationsButton', 'disableNotificationsButton', disabled => {
