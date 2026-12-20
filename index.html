@@ -18,12 +18,13 @@
     <meta name="og:locale" content="es_ES">
 
     <meta name="theme-color" content="#121212">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;400;500&family=JetBrains+Mono:wght@200;400;500&family=Outfit:wght@200;400;500&family=Roboto:wght@200;400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;400;500&family=JetBrains+Mono:wght@200;400;500&family=Outfit:wght@200;300;400;500;600;700;800&family=Roboto:wght@200;400;500&display=swap" rel="stylesheet">
     <script src="./lucide.min.js"></script>
     <script src="./changelog.js"></script>
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="notifications.css">
     <link rel="stylesheet" href="css/tools.css">
+    <link rel="stylesheet" href="css/onboarding.css">
     <style>
         body.hide-folder-close-btn #folderModal .modal-buttons .secondary,
         body.hide-folder-close-btn #hiddenFolderModal .modal-buttons .secondary,
@@ -2397,6 +2398,7 @@ function appIconMarkup(app) {
                     <button class="settings-action-btn" id="showAboutBtn" type="button" onclick="window.location.href='about.html'"><i data-lucide="badge-info" style="width: 14px;"></i> Conoce Homescreen</button>
                     <button class="settings-action-btn" id="gotoconfigBtn" type="button" onclick="window.location.href='config.html'"><i data-lucide="settings" style="width: 14px;"></i> Asistente inicial</button>
                 </div>
+                <button class="settings-action-btn" id="replayWelcomeTourBtn" type="button" style="width: 100%; margin-bottom: 8px;"><i data-lucide="book-open" style="width: 14px;"></i> Recorrido de bienvenida</button>
                 <button class="settings-action-btn" id="clearCacheBtn" type="button" style="width: 100%; margin-bottom: 8px;"><i data-lucide="database-zap" style="width: 14px;"></i> Borrar caché</button>
                 <button class="settings-action-btn" id="resetHomescreenBtn" type="button" style="width: 100%; color: #ff6961; border-color: rgba(255, 59, 48, 0.4);"><i data-lucide="trash-2" style="width: 14px;"></i> Restablecer Ajustes de Fábrica</button>
                 <p style="color: var(--text-muted); font-size: 12px; margin: 4px 0 0;">Borra la caché y datos locales para resolver problemas o comenzar desde cero.</p>
@@ -2405,6 +2407,7 @@ function appIconMarkup(app) {
 
     </div>
 </div>
+    </div>
     <script>
         const body = document.getElementById('mainBody');
         const grid = document.getElementById('toolsGrid');
@@ -5497,5 +5500,999 @@ function appIconMarkup(app) {
     <script src="js/window-manager.js"></script>
     <script src="js/custom-tools.js"></script>
     <script src="js/tools.js"></script>
+    <!-- Fullscreen Confetti Canvas Overlay -->
+    <canvas id="onboardingConfettiCanvas" aria-hidden="true"></canvas>
+
+    <!-- Onboarding Modal -->
+    <div class="onboarding-modal popup-entering" id="onboardingModal" role="dialog" aria-modal="false" aria-hidden="true" inert aria-labelledby="welcomeTitle">
+        <!-- Close Button -->
+        <button type="button" class="close-btn focusable-control" id="closeModalBtn" aria-label="Cerrar">
+            <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+
+        <!-- ==================== PASO 1: BIENVENIDA ==================== -->
+        <div class="step-pane active step-scroll overflow-y-auto" data-step="1" id="step-1">
+            <!-- Reemplazable por foto: mantén .glass-bubble-wrapper o inserta <img src="..." class="media-slot"> -->
+            <img src="Media/Intro/Main header.webp" class="media-slot">
+            <div class="flex flex-col items-center justify-center flex-1 px-6 py-4 text-center">
+                <h1 id="welcomeTitle" class="text-[32px] sm:text-[42px] font-bold text-white leading-tight tracking-tight mb-2">
+                    Bienvenido a Homescreen
+                </h1>
+                <p class="text-[15px] sm:text-[16px] text-[#A0A0A0] mb-4 max-w-md">
+                    Tu espacio personal para organizar aplicaciones, herramientas y accesos directos.
+                </p>
+                <div class="flex items-center justify-center gap-3 flex-wrap">
+                    <button type="button" class="import-config-btn focusable-control" id="importConfigBtn">
+                        <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                        <span>Importar configuración</span>
+                    </button>
+                    <button type="button" class="skip-link-btn focusable-control">
+                        Omitir recorrido
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== PASO 2: CONOCE HOMESCREEN ==================== -->
+        <div class="step-pane" data-step="2" id="step-2">
+            <div class="step-2-grid grid grid-cols-[28%_72%] flex-1 h-full min-h-0">
+                <!-- Reemplazable por foto: #iconCollage.icon-collage -->
+            <img src="Media/Intro/Tools.webp" alt="Herramientas" class="icon-collage" id="iconCollage">
+
+                <!-- Right Column: Content -->
+                <div class="step-scroll flex flex-col justify-start p-5 sm:p-9 pr-6 sm:pr-10 pb-4 h-full min-h-0 overflow-y-auto">
+                    <p class="text-[18px] sm:text-[20px] font-normal text-white leading-none mb-1">Conoce</p>
+                    <h2 class="text-[32px] sm:text-[42px] font-bold text-white leading-tight mb-4 sm:mb-5 tracking-tight">Homescreen</h2>
+
+                    <!-- 3 Stacked Cards -->
+                    <div class="flex flex-col gap-3">
+                        <div class="feature-card flex items-center gap-4 px-4 sm:px-5 py-3.5">
+                            <div class="text-white shrink-0">
+                                <i data-lucide="layout-grid" class="w-7 h-7"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-[18px] sm:text-[20px] font-medium text-white leading-snug">Todo en un mismo lugar</h3>
+                                <p class="text-[12.5px] text-[#A0A0A0] leading-snug mt-0.5">
+                                    Tus herramientas, aplicaciones y utilidades reunidas en un único lugar.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="feature-card flex items-center gap-4 px-4 sm:px-5 py-3.5">
+                            <div class="text-white shrink-0">
+                                <i data-lucide="sliders-horizontal" class="w-7 h-7"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-[18px] sm:text-[20px] font-medium text-white leading-snug">A tu manera</h3>
+                                <p class="text-[12.5px] text-[#A0A0A0] leading-snug mt-0.5">
+                                    Personaliza la apariencia y adapta Homescreen a tus preferencias.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="feature-card flex items-center gap-4 px-4 sm:px-5 py-3.5">
+                            <div class="text-white shrink-0">
+                                <i data-lucide="code-2" class="w-7 h-7"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-[18px] sm:text-[20px] font-medium text-white leading-snug">De código abierto</h3>
+                                <p class="text-[12.5px] text-[#A0A0A0] leading-snug mt-0.5">
+                                    Siempre puedes revisar su código. <a href="https://github.com" target="_blank" rel="noopener" class="focusable-control font-bold text-white hover:underline rounded">Ver código en Github</a>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== PASO 3: BARRA DE BÚSQUEDA ==================== -->
+        <div class="step-pane" data-step="3" id="step-3">
+            <div class="step-scroll flex flex-col justify-between flex-1 h-full min-h-0 p-5 sm:p-9 pb-4 overflow-y-auto">
+                <!-- Header -->
+                <div>
+                    <p class="text-[18px] sm:text-[22px] font-normal text-white leading-none mb-1">La barra de búsqueda</p>
+                    <h2 class="text-[32px] sm:text-[42px] font-bold text-white leading-tight tracking-tight">Tu mejor aliada</h2>
+                </div>
+
+                <!-- Center Search Bar with Soft Radial Glow -->
+                <div class="search-glow-container my-1">
+                    <div class="search-glow"></div>
+                    <div class="search-pill">
+                        <div class="flex items-center gap-3 flex-1">
+                            <i data-lucide="search" class="w-5 h-5 text-[#888888] shrink-0"></i>
+                            <input
+                                type="text"
+                                id="demoSearchInput"
+                                placeholder="Buscar"
+                                class="focusable-control bg-transparent border-0 outline-none text-white placeholder-[#777777] text-[16px] sm:text-[18px] w-full rounded"
+                            >
+                        </div>
+                        <span class="hidden sm:inline text-[14px] text-[#666666] font-medium ml-3 shrink-0 select-none">Ctrl+K</span>
+                    </div>
+                </div>
+
+                <!-- Bottom Row: 3 Cards -->
+                <div class="step-3-cards grid grid-cols-3 gap-3 sm:gap-4">
+                    <div class="feature-card p-4">
+                        <div class="flex items-center gap-2.5 mb-1.5">
+                            <i data-lucide="layout-grid" class="w-6 h-6 text-white shrink-0"></i>
+                            <h3 class="text-[18px] sm:text-[19px] font-medium text-white leading-none">Aplicaciones</h3>
+                        </div>
+                        <p class="text-[12px] text-[#A0A0A0] leading-snug">
+                            De Homescreen o webs personalizadas que configures en ajustes
+                        </p>
+                    </div>
+
+                    <div class="feature-card p-4">
+                        <div class="flex items-center gap-2.5 mb-1.5">
+                            <i data-lucide="calculator" class="w-6 h-6 text-white shrink-0"></i>
+                            <h3 class="text-[18px] sm:text-[19px] font-medium text-white leading-none">Utilidades</h3>
+                        </div>
+                        <p class="text-[12px] text-[#A0A0A0] leading-snug">
+                            Realiza operaciones matemáticas simples directamente en la barra
+                        </p>
+                    </div>
+
+                    <div class="feature-card p-4">
+                        <div class="flex items-center gap-2.5 mb-1.5">
+                            <i data-lucide="search" class="w-6 h-6 text-white shrink-0"></i>
+                            <h3 class="text-[18px] sm:text-[19px] font-medium text-white leading-none">Internet</h3>
+                        </div>
+                        <p class="text-[12px] text-[#A0A0A0] leading-snug">
+                            Busca en Google, Bing, DuckDuckGo o Yahoo usando shift + enter
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== PASO 4: PERSONALIZACIÓN ==================== -->
+        <div class="step-pane" data-step="4" id="step-4">
+            <div class="step-scroll flex flex-col justify-between flex-1 h-full min-h-0 p-5 sm:p-9 pb-4 overflow-y-auto">
+                <!-- Header -->
+                <div class="mb-3 sm:mb-4">
+                    <p class="text-[18px] sm:text-[22px] font-normal text-white leading-none mb-1">Homescreen</p>
+                    <h2 class="text-[32px] sm:text-[42px] font-bold text-white leading-tight tracking-tight">A tu manera</h2>
+                </div>
+
+                <!-- Clean Settings Form -->
+                <div class="flex flex-col gap-2.5 flex-1">
+                    <!-- 1. Nombre de usuario -->
+                    <div class="setting-row">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="user" class="w-5 h-5 text-white shrink-0"></i>
+                            <span class="text-[16px] sm:text-[17px] font-medium text-white">Nombre de usuario</span>
+                        </div>
+                        <input
+                            type="text"
+                            id="onboardingUsernameInput"
+                            placeholder="Tu nombre..."
+                            class="focusable-control custom-input"
+                        >
+                    </div>
+
+                    <!-- 2. Modo de Vista -->
+                    <div class="setting-row">
+                        <div>
+                            <div class="text-[15.5px] sm:text-[16px] font-medium text-white leading-snug">Modo de Vista</div>
+                            <div class="text-[12px] text-[#A0A0A0]">Elige cómo se muestran las carpetas y apps</div>
+                        </div>
+                        <div class="segmented-control" role="group" aria-label="Modo de Vista">
+                            <button type="button" class="focusable-control seg-btn active">
+                                <i data-lucide="align-center" class="w-4 h-4"></i>
+                                <span>Pill</span>
+                            </button>
+                            <button type="button" class="focusable-control seg-btn">
+                                <i data-lucide="list" class="w-4 h-4"></i>
+                                <span>Lista</span>
+                            </button>
+                            <button type="button" class="focusable-control seg-btn">
+                                <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                                <span>Cuadrícula</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 3. Reloj -->
+                    <div class="setting-row">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="clock" class="w-5 h-5 text-white shrink-0"></i>
+                            <div>
+                                <div class="text-[15.5px] sm:text-[16px] font-medium text-white leading-snug">Reloj</div>
+                                <div class="text-[12px] text-[#A0A0A0]">Formato, segundos y estilo visual</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <!-- Custom Dropdown: Formato de hora -->
+                            <div class="custom-dropdown" data-dropdown="hourFormat">
+                                <button type="button" class="focusable-control dropdown-trigger" aria-haspopup="listbox" aria-expanded="false">
+                                    <span class="dropdown-value">24 h</span>
+                                    <i data-lucide="chevron-down" class="w-4 h-4 text-[#999999] shrink-0"></i>
+                                </button>
+                                <div class="dropdown-menu" role="listbox" aria-label="Formato de hora">
+                                    <button type="button" class="dropdown-option selected" data-value="24h" role="option" aria-selected="true">
+                                        <span>24 h</span>
+                                    </button>
+                                    <button type="button" class="dropdown-option" data-value="12h" role="option" aria-selected="false">
+                                        <span>12 h</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Custom Dropdown: Estilo del reloj -->
+                            <div class="custom-dropdown" data-dropdown="clockStyle">
+                                <button type="button" class="focusable-control dropdown-trigger" aria-haspopup="listbox" aria-expanded="false">
+                                    <span class="dropdown-value">Digital</span>
+                                    <i data-lucide="chevron-down" class="w-4 h-4 text-[#999999] shrink-0"></i>
+                                </button>
+                                <div class="dropdown-menu" role="listbox" aria-label="Estilo del reloj">
+                                    <button type="button" class="dropdown-option selected" data-value="digital" role="option" aria-selected="true">
+                                        <span>Digital</span>
+                                    </button>
+                                    <button type="button" class="dropdown-option" data-value="analog-h" role="option" aria-selected="false">
+                                        <span>Analógico horizontal</span>
+                                    </button>
+                                    <button type="button" class="dropdown-option" data-value="analog-hands" role="option" aria-selected="false">
+                                        <span>Analógico solo agujas</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4. Modo Máximo Rendimiento -->
+                    <div class="setting-row">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="gauge" class="w-5 h-5 text-white shrink-0"></i>
+                            <div>
+                                <div class="text-[15.5px] sm:text-[16px] font-medium text-white leading-snug">Modo Máximo Rendimiento</div>
+                                <div class="text-[12px] text-[#A0A0A0]">Desactiva todas las animaciones y partículas para conseguir el máximo rendimiento</div>
+                            </div>
+                        </div>
+                        <label class="toggle-switch" title="Activar Modo Máximo Rendimiento">
+                            <input type="checkbox" id="performanceToggle" class="focusable-control">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== PASO 5: Y MUCHO MÁS ==================== -->
+        <div class="step-pane" data-step="5" id="step-5">
+            <div class="step-scroll flex flex-col justify-between flex-1 h-full min-h-0 p-5 sm:p-9 pb-4 overflow-y-auto">
+                <!-- Header -->
+                <div class="mb-4 sm:mb-5">
+                    <p class="text-[18px] sm:text-[22px] font-normal text-white leading-none mb-1">Un mundo lleno de posibilidades</p>
+                    <h2 class="text-[32px] sm:text-[42px] font-bold text-white leading-tight tracking-tight">Descubre</h2>
+                </div>
+
+                <!-- Cards Grid -->
+                <div class="flex flex-col gap-3 sm:gap-4 flex-1">
+                    <!-- Top Row: 3 Equal Centered Columns -->
+                    <div class="step-5-cards grid grid-cols-3 gap-3 sm:gap-4">
+                        <div class="feature-card p-4 sm:p-5 flex flex-col items-center text-center justify-center">
+                            <i data-lucide="layout-grid" class="w-7 h-7 sm:w-8 sm:h-8 text-white mb-2"></i>
+                            <h3 class="text-[18px] sm:text-[20px] font-medium text-white leading-tight mb-1">Herramientas flotantes</h3>
+                            <p class="text-[12px] text-[#A0A0A0] leading-snug">
+                                Directamente en la pantalla principal de Homescreen
+                            </p>
+                        </div>
+
+                        <div class="feature-card p-4 sm:p-5 flex flex-col items-center text-center justify-center">
+                            <i data-lucide="cloud-cog" class="w-7 h-7 sm:w-8 sm:h-8 text-white mb-2"></i>
+                            <h3 class="text-[18px] sm:text-[20px] font-medium text-white leading-tight mb-1">Sincronización</h3>
+                            <p class="text-[12px] text-[#A0A0A0] leading-snug">
+                                Entre dispositivos mediante Github Gists o de forma local con copias de seguridad
+                            </p>
+                        </div>
+
+                        <div class="feature-card p-4 sm:p-5 flex flex-col items-center text-center justify-center">
+                            <i data-lucide="store" class="w-7 h-7 sm:w-8 sm:h-8 text-white mb-2"></i>
+                            <h3 class="text-[18px] sm:text-[20px] font-medium text-white leading-tight mb-1">Store</h3>
+                            <p class="text-[12px] text-[#A0A0A0] leading-snug">
+                                Consigue nuevas herramientas y apps creadas por la comunidad, o construye tuyas propias
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Row: 1 Card Left Aligned (1 column width) -->
+                    <div class="step-5-cards grid grid-cols-3 gap-3 sm:gap-4">
+                        <div class="feature-card p-4">
+                            <div class="flex items-center gap-2.5 mb-1.5">
+                                <i data-lucide="scroll-text" class="w-6 h-6 text-white shrink-0"></i>
+                                <h3 class="text-[18px] sm:text-[20px] font-medium text-white leading-none">Blog</h3>
+                            </div>
+                            <p class="text-[12px] text-[#A0A0A0] leading-snug">
+                                En Homescreen Blog publicamos todas las novedades y noticias importantes
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Always-Fixed Bottom Navigation Bar (Dots + Back + Next/Finish) -->
+        <div class="fixed-nav-bar" id="fixedNavBar">
+            <div class="pagination-dots" id="paginationDots" aria-hidden="true">
+                <span class="dot active" data-dot="1"></span>
+                <span class="dot" data-dot="2"></span>
+                <span class="dot" data-dot="3"></span>
+                <span class="dot" data-dot="4"></span>
+                <span class="dot" data-dot="5"></span>
+            </div>
+
+            <div class="nav-buttons-group">
+                <button type="button" class="back-btn focusable-control" id="backStepBtn" aria-label="Atrás" disabled>
+                    <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                </button>
+                <button type="button" class="pill-btn focusable-control" id="nextStepBtn">
+                    <i data-lucide="chevron-right" id="nextStepIcon"></i>
+                    <span id="nextStepLabel">Empezar</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Toast Notification -->
+    <div id="onboardingToast" role="status" aria-live="polite">
+        ¡Todo listo! Bienvenido a Homescreen.
+    </div>
+
+
+    <script>
+    (function () {
+        const onboardingRoot = document.getElementById("onboardingModal");
+        if (!onboardingRoot) return;
+
+        const TOTAL_STEPS = 5;
+        const WELCOME_TOUR_COMPLETED_KEY = 'homescreenWelcomeTourCompleted';
+        let currentStep = 1;
+        let isTransitioning = false;
+        let usingRemoteInput = false;
+        let gamepadFrame = null;
+        let startGamepadPolling = () => {};
+
+        function setRemoteMode(enabled) {
+            usingRemoteInput = enabled;
+            document.body.classList.toggle('remote-nav', enabled);
+            if (!enabled) {
+                onboardingRoot.querySelectorAll('.tv-focused').forEach((node) => node.classList.remove('tv-focused'));
+            }
+        }
+
+        function updateNavControls(stepNumber) {
+            currentStep = stepNumber;
+
+            onboardingRoot.querySelectorAll('#paginationDots .dot').forEach((dot, idx) => {
+                dot.classList.toggle('active', idx + 1 === stepNumber);
+            });
+
+            const backBtn = document.getElementById('backStepBtn');
+            const nextLabel = document.getElementById('nextStepLabel');
+            const nextIcon = document.getElementById('nextStepIcon');
+
+            backBtn.disabled = stepNumber <= 1;
+
+            if (stepNumber === 1) {
+                nextLabel.textContent = 'Empezar';
+            } else if (stepNumber === TOTAL_STEPS) {
+                nextLabel.textContent = 'Finalizar';
+            } else {
+                nextLabel.textContent = 'Siguiente';
+            }
+
+            nextIcon.setAttribute('data-lucide', stepNumber === TOTAL_STEPS ? 'check' : 'chevron-right');
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        }
+
+        function resetOnboarding() {
+            isTransitioning = false;
+            closeAllDropdowns();
+            setRemoteMode(false);
+            onboardingRoot.querySelectorAll('.step-pane').forEach((pane, idx) => {
+                pane.classList.remove('fading-out');
+                pane.classList.toggle('active', idx === 0);
+                pane.style.removeProperty('display');
+                pane.style.removeProperty('flex-direction');
+            });
+            updateNavControls(1);
+        }
+
+        // Pure fade-out / fade-in transition (no vertical movement)
+        function goToStep(stepNumber) {
+            if (isTransitioning || stepNumber < 1 || stepNumber > TOTAL_STEPS) return;
+
+            closeAllDropdowns();
+
+            const currentPane = onboardingRoot.querySelector('.step-pane.active');
+            const targetPane = document.getElementById(`step-${stepNumber}`);
+
+            if (!targetPane || currentPane === targetPane) return;
+            isTransitioning = true;
+            updateNavControls(stepNumber);
+
+            if (currentPane) {
+                currentPane.classList.add('fading-out');
+                setTimeout(() => {
+                    currentPane.classList.remove('active', 'fading-out');
+                    currentPane.style.display = 'none';
+
+                    targetPane.style.display = 'flex';
+                    targetPane.style.flexDirection = 'column';
+                    void targetPane.offsetWidth;
+                    targetPane.classList.add('active');
+
+                    setTimeout(() => {
+                        isTransitioning = false;
+                        if (usingRemoteInput) {
+                            focusElement(document.getElementById('nextStepBtn'));
+                        }
+                    }, 220);
+                }, 180);
+            } else {
+                targetPane.style.display = 'flex';
+                targetPane.style.flexDirection = 'column';
+                void targetPane.offsetWidth;
+                targetPane.classList.add('active');
+                isTransitioning = false;
+            }
+        }
+
+        function handleBackStep() {
+            if (currentStep > 1) {
+                goToStep(currentStep - 1);
+            }
+        }
+
+        function handleNextStep() {
+            if (currentStep < TOTAL_STEPS) {
+                goToStep(currentStep + 1);
+            } else {
+                finishOnboarding();
+            }
+        }
+
+        // Segmented control selector (Step 4)
+        function selectViewMode(btn) {
+            const group = btn.closest('.segmented-control');
+            if (!group) return;
+            group.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        // Custom Dropdowns logic
+        function closeAllDropdowns(exceptDropdown = null) {
+            onboardingRoot.querySelectorAll('.custom-dropdown.open').forEach((dd) => {
+                if (dd !== exceptDropdown) {
+                    dd.classList.remove('open');
+                    const trig = dd.querySelector('.dropdown-trigger');
+                    if (trig) trig.setAttribute('aria-expanded', 'false');
+                    const row = dd.closest('.setting-row');
+                    if (row) row.classList.remove('has-open-dropdown');
+                }
+            });
+        }
+
+        function setupCustomDropdowns() {
+            onboardingRoot.querySelectorAll('.custom-dropdown').forEach((dropdown) => {
+                const trigger = dropdown.querySelector('.dropdown-trigger');
+                const valueEl = dropdown.querySelector('.dropdown-value');
+                const options = Array.from(dropdown.querySelectorAll('.dropdown-option'));
+
+                trigger.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const willOpen = !dropdown.classList.contains('open');
+                    closeAllDropdowns(willOpen ? dropdown : null);
+                    dropdown.classList.toggle('open', willOpen);
+                    trigger.setAttribute('aria-expanded', String(willOpen));
+
+                    const row = dropdown.closest('.setting-row');
+                    if (row) row.classList.toggle('has-open-dropdown', willOpen);
+
+                    if (willOpen) {
+                        const selected = dropdown.querySelector('.dropdown-option.selected') || options[0];
+                        if (usingRemoteInput && selected) focusElement(selected);
+                    }
+                });
+
+                options.forEach((opt) => {
+                    opt.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        options.forEach((o) => {
+                            o.classList.remove('selected');
+                            o.setAttribute('aria-selected', 'false');
+                        });
+                        opt.classList.add('selected');
+                        opt.setAttribute('aria-selected', 'true');
+                        valueEl.textContent = opt.textContent.trim();
+                        dropdown.dataset.value = opt.dataset.value || '';
+                        dropdown.classList.remove('open');
+                        trigger.setAttribute('aria-expanded', 'false');
+                        const row = dropdown.closest('.setting-row');
+                        if (row) row.classList.remove('has-open-dropdown');
+
+                        dropdown.dispatchEvent(new CustomEvent('change', {
+                            detail: { value: opt.dataset.value, label: opt.textContent.trim() },
+                            bubbles: true
+                        }));
+                        if (usingRemoteInput) focusElement(trigger);
+                    });
+                });
+            });
+
+            document.addEventListener('click', () => closeAllDropdowns());
+        }
+
+        // Self-contained HTML5 Canvas Confetti Animation (Slower & Floatier)
+        let confettiAnimationId = null;
+
+        function launchConfetti(options = {}) {
+            const canvas = document.getElementById('onboardingConfettiCanvas');
+            if (!canvas) return;
+
+            if (confettiAnimationId) {
+                cancelAnimationFrame(confettiAnimationId);
+            }
+
+            const ctx = canvas.getContext('2d');
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            canvas.width = Math.floor(window.innerWidth * dpr);
+            canvas.height = Math.floor(window.innerHeight * dpr);
+            canvas.style.width = `${window.innerWidth}px`;
+            canvas.style.height = `${window.innerHeight}px`;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const colors = options.colors || [
+                '#3161FFFF', '#95B5FFFF', '#167EFFFF', '#0A3870FF',
+                '#3B548AFF', '#302D8AFF', '#33648AFF', '#15D1FFFF'
+            ];
+            const count = options.count || 150;
+            const duration = options.duration || 6500;
+            const shapes = ['rect', 'circle'];
+
+            const pieces = Array.from({ length: count }, () => {
+                const shape = shapes[Math.random() < 0.82 ? 0 : 1];
+                return {
+                    x: Math.random() * window.innerWidth,
+                    y: Math.random() * -window.innerHeight * 0.6 - 20,
+                    w: Math.random() * 10 + 6,
+                    h: Math.random() * 6 + 4,
+                    r: Math.random() * 4 + 2.5,
+                    shape,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    vx: (Math.random() - 0.5) * 2.2,
+                    vy: Math.random() * 1.1 + 0.8,
+                    gravity: 0.012 + Math.random() * 0.01,
+                    drag: 0.99,
+                    maxFallSpeed: 2.6 + Math.random() * 1.1,
+                    angle: Math.random() * Math.PI * 2,
+                    spin: (Math.random() - 0.5) * 0.05,
+                    tilt: Math.random() * Math.PI * 2,
+                    tiltSpeed: (Math.random() * 0.035 + 0.015) * (Math.random() < 0.5 ? -1 : 1),
+                    swayPhase: Math.random() * Math.PI * 2,
+                    swaySpeed: Math.random() * 0.03 + 0.015,
+                    swayAmp: Math.random() * 1.4 + 0.5,
+                    opacity: 1
+                };
+            });
+
+            const startTime = performance.now();
+
+            function frame(now) {
+                const elapsed = now - startTime;
+                ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+                let alive = false;
+                const fadeStart = duration * 0.75;
+
+                for (const p of pieces) {
+                    p.swayPhase += p.swaySpeed;
+                    p.vx = p.vx * p.drag + Math.sin(p.swayPhase) * p.swayAmp * 0.045;
+                    p.vy = Math.min(p.vy + p.gravity, p.maxFallSpeed);
+
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.angle += p.spin;
+                    p.tilt += p.tiltSpeed;
+
+                    if (elapsed > fadeStart) {
+                        p.opacity = Math.max(0, 1 - (elapsed - fadeStart) / (duration - fadeStart));
+                    }
+
+                    if (p.y < window.innerHeight + 40 && p.opacity > 0.01) {
+                        alive = true;
+                        const flipScale = Math.max(0.15, Math.abs(Math.cos(p.tilt)));
+
+                        ctx.save();
+                        ctx.globalAlpha = p.opacity;
+                        ctx.translate(p.x, p.y);
+                        ctx.rotate(p.angle);
+                        ctx.fillStyle = p.color;
+
+                        if (p.shape === 'circle') {
+                            ctx.beginPath();
+                            ctx.ellipse(0, 0, p.r, p.r * flipScale, 0, 0, Math.PI * 2);
+                            ctx.fill();
+                        } else {
+                            const scaledH = p.h * flipScale;
+                            ctx.fillRect(-p.w / 2, -scaledH / 2, p.w, scaledH);
+                        }
+
+                        ctx.restore();
+                    }
+                }
+
+                if (alive && elapsed < duration) {
+                    confettiAnimationId = requestAnimationFrame(frame);
+                } else {
+                    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+                    confettiAnimationId = null;
+                }
+            }
+
+            confettiAnimationId = requestAnimationFrame(frame);
+        }
+
+        // Subtle toast helper
+        function showToast(message) {
+            const toast = document.getElementById('onboardingToast');
+            toast.textContent = message;
+            toast.classList.add('visible');
+            setTimeout(() => {
+                toast.classList.remove('visible');
+            }, 2200);
+        }
+
+        function openPopup() {
+            const modal = document.getElementById('onboardingModal');
+            if (!modal) return;
+            modal.inert = false;
+            modal.setAttribute('aria-modal', 'true');
+            modal.setAttribute('aria-hidden', 'false');
+            modal.classList.remove('popup-closing');
+            modal.classList.add('popup-entering');
+            void modal.offsetWidth;
+            modal.classList.remove('popup-entering');
+            startGamepadPolling();
+            if (usingRemoteInput) {
+                setTimeout(() => focusElement(document.getElementById('nextStepBtn')), 80);
+            }
+        }
+
+        function closePopup(callback) {
+            const modal = document.getElementById('onboardingModal');
+            if (!modal) return;
+            localStorage.setItem(WELCOME_TOUR_COMPLETED_KEY, 'true');
+            closeAllDropdowns();
+            setRemoteMode(false);
+            modal.inert = true;
+            modal.setAttribute('aria-modal', 'false');
+            modal.setAttribute('aria-hidden', 'true');
+            modal.classList.add('popup-closing');
+            setTimeout(() => {
+                if (typeof callback === 'function') callback();
+            }, 230);
+        }
+
+        function handleSkipOrClose() {
+            showToast('Has omitido el recorrido.');
+            closePopup();
+        }
+
+        function finishOnboarding() {
+            launchConfetti();
+            showToast('¡Todo listo! Bienvenido a Homescreen.');
+            closePopup();
+        }
+
+        // Spatial & TV Remote / Gamepad Navigation Helpers
+        function getFocusableElements() {
+            const openDropdown = onboardingRoot.querySelector('.custom-dropdown.open');
+            if (openDropdown) {
+                return Array.from(openDropdown.querySelectorAll('.dropdown-option')).filter((el) => {
+                    const rect = el.getBoundingClientRect();
+                    return rect.width > 0 && rect.height > 0;
+                });
+            }
+
+            const modal = document.getElementById('onboardingModal');
+            if (!modal || modal.classList.contains('popup-closing')) return [];
+
+            const activePane = modal.querySelector('.step-pane.active');
+            return Array.from(modal.querySelectorAll('button, input, a[href]')).filter((el) => {
+                if (el.disabled) return false;
+                const pane = el.closest('.step-pane');
+                if (pane && pane !== activePane) return false;
+                const rect = el.getBoundingClientRect();
+                return rect.width > 0 && rect.height > 0;
+            });
+        }
+
+        function focusElement(el) {
+            if (!el || !usingRemoteInput) return;
+            onboardingRoot.querySelectorAll('.tv-focused').forEach((node) => node.classList.remove('tv-focused'));
+            el.focus({ preventScroll: false });
+            el.classList.add('tv-focused');
+            el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+        }
+
+        function navigateDirection(dir) {
+            setRemoteMode(true);
+            const focusables = getFocusableElements();
+            if (!focusables.length) return;
+
+            const current = document.activeElement && focusables.includes(document.activeElement)
+                ? document.activeElement
+                : focusables.find((el) => el.classList.contains('tv-focused')) || document.getElementById('nextStepBtn') || focusables[0];
+
+            const curRect = current.getBoundingClientRect();
+            const curX = curRect.left + curRect.width / 2;
+            const curY = curRect.top + curRect.height / 2;
+
+            let best = null;
+            let bestScore = Infinity;
+
+            for (const candidate of focusables) {
+                if (candidate === current) continue;
+                const r = candidate.getBoundingClientRect();
+                const cx = r.left + r.width / 2;
+                const cy = r.top + r.height / 2;
+                const dx = cx - curX;
+                const dy = cy - curY;
+
+                let valid = false;
+                let primary = 0;
+                let secondary = 0;
+
+                if (dir === 'right') {
+                    valid = dx > 6;
+                    primary = dx;
+                    secondary = Math.abs(dy);
+                } else if (dir === 'left') {
+                    valid = dx < -6;
+                    primary = -dx;
+                    secondary = Math.abs(dy);
+                } else if (dir === 'down') {
+                    valid = dy > 6;
+                    primary = dy;
+                    secondary = Math.abs(dx);
+                } else if (dir === 'up') {
+                    valid = dy < -6;
+                    primary = -dy;
+                    secondary = Math.abs(dx);
+                }
+
+                if (!valid) continue;
+                const score = primary + secondary * 2.2;
+                if (score < bestScore) {
+                    bestScore = score;
+                    best = candidate;
+                }
+            }
+
+            if (best) {
+                focusElement(best);
+            } else {
+                const idx = focusables.indexOf(current);
+                if (dir === 'right' || dir === 'down') {
+                    focusElement(focusables[(idx + 1) % focusables.length]);
+                } else if (dir === 'left' || dir === 'up') {
+                    focusElement(focusables[(idx - 1 + focusables.length) % focusables.length]);
+                }
+            }
+        }
+
+        function activateFocusedElement() {
+            setRemoteMode(true);
+            const el = document.activeElement && document.activeElement !== document.body
+                ? document.activeElement
+                : onboardingRoot.querySelector('.tv-focused') || document.getElementById('nextStepBtn');
+            if (!el) return;
+
+            if (el.tagName === 'INPUT' && el.type !== 'checkbox') {
+                el.focus();
+                return;
+            }
+            el.click();
+        }
+
+        function setupKeyboardAndGamepad() {
+            document.addEventListener('pointerdown', () => {
+                setRemoteMode(false);
+            }, { passive: true });
+
+            document.addEventListener('focusin', (e) => {
+                if (!onboardingRoot.contains(e.target) || !usingRemoteInput) return;
+                onboardingRoot.querySelectorAll('.tv-focused').forEach((node) => node.classList.remove('tv-focused'));
+                if (e.target && e.target !== document.body) {
+                    e.target.classList.add('tv-focused');
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (onboardingRoot.inert || onboardingRoot.classList.contains('popup-closing')) return;
+                e.stopPropagation();
+                setRemoteMode(true);
+
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                    const step3 = document.getElementById('step-3');
+                    if (step3.classList.contains('active')) {
+                        e.preventDefault();
+                        focusElement(document.getElementById('demoSearchInput'));
+                    }
+                    return;
+                }
+
+                const isTypingInput = document.activeElement &&
+                    document.activeElement.tagName === 'INPUT' &&
+                    document.activeElement.type !== 'checkbox';
+
+                if (e.key === 'ArrowRight') {
+                    if (!isTypingInput) {
+                        e.preventDefault();
+                        navigateDirection('right');
+                    }
+                } else if (e.key === 'ArrowLeft') {
+                    if (!isTypingInput) {
+                        e.preventDefault();
+                        navigateDirection('left');
+                    }
+                } else if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    navigateDirection('down');
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    navigateDirection('up');
+                } else if (e.key === 'Escape' || e.key === 'BrowserBack' || e.key === 'GoBack') {
+                    e.preventDefault();
+                    if (onboardingRoot.querySelector('.custom-dropdown.open')) {
+                        const openDd = onboardingRoot.querySelector('.custom-dropdown.open');
+                        const trig = openDd.querySelector('.dropdown-trigger');
+                        closeAllDropdowns();
+                        if (trig) focusElement(trig);
+                    } else if (currentStep > 1) {
+                        handleBackStep();
+                    } else {
+                        handleSkipOrClose();
+                    }
+                } else if (e.key === 'Tab') {
+                    const focusables = getFocusableElements();
+                    if (focusables.length) {
+                        e.preventDefault();
+                        const current = focusables.includes(document.activeElement)
+                            ? document.activeElement
+                            : focusables[0];
+                        const idx = focusables.indexOf(current);
+                        const nextIdx = e.shiftKey
+                            ? (idx - 1 + focusables.length) % focusables.length
+                            : (idx + 1) % focusables.length;
+                        focusElement(focusables[nextIdx]);
+                    }
+                }
+            }, true);
+
+            const prevButtons = new Map();
+            let lastStickMove = 0;
+
+            function pollGamepad() {
+                if (onboardingRoot.inert || onboardingRoot.classList.contains('popup-closing')) {
+                    gamepadFrame = null;
+                    return;
+                }
+                const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
+                const now = performance.now();
+
+                for (let gIdx = 0; gIdx < gamepads.length; gIdx++) {
+                    const gp = gamepads[gIdx];
+                    if (!gp) continue;
+
+                    const prev = prevButtons.get(gIdx) || [];
+                    const pressed = (idx) => gp.buttons[idx] && gp.buttons[idx].pressed;
+                    const justPressed = (idx) => pressed(idx) && !prev[idx];
+
+                    const axX = gp.axes[0] || 0;
+                    const axY = gp.axes[1] || 0;
+                    const anyInput = gp.buttons.some((b) => b && b.pressed) || Math.abs(axX) > 0.6 || Math.abs(axY) > 0.6;
+                    if (anyInput) {
+                        setRemoteMode(true);
+                    }
+
+                    if (justPressed(12)) navigateDirection('up');
+                    if (justPressed(13)) navigateDirection('down');
+                    if (justPressed(14)) navigateDirection('left');
+                    if (justPressed(15)) navigateDirection('right');
+
+                    if (now - lastStickMove > 190) {
+                        if (Math.abs(axX) > 0.6 || Math.abs(axY) > 0.6) {
+                            if (Math.abs(axX) > Math.abs(axY)) {
+                                navigateDirection(axX > 0 ? 'right' : 'left');
+                            } else {
+                                navigateDirection(axY > 0 ? 'down' : 'up');
+                            }
+                            lastStickMove = now;
+                        }
+                    }
+
+                    if (justPressed(0)) {
+                        activateFocusedElement();
+                    }
+
+                    if (justPressed(1)) {
+                        if (onboardingRoot.querySelector('.custom-dropdown.open')) {
+                            const openDd = onboardingRoot.querySelector('.custom-dropdown.open');
+                            const trig = openDd.querySelector('.dropdown-trigger');
+                            closeAllDropdowns();
+                            if (trig) focusElement(trig);
+                        } else if (currentStep > 1) {
+                            handleBackStep();
+                        } else {
+                            handleSkipOrClose();
+                        }
+                    }
+
+                    if (justPressed(4) && currentStep > 1) {
+                        handleBackStep();
+                    }
+                    if (justPressed(5)) {
+                        handleNextStep();
+                    }
+
+                    prevButtons.set(gIdx, gp.buttons.map((b) => Boolean(b && b.pressed)));
+                }
+
+                gamepadFrame = requestAnimationFrame(pollGamepad);
+            }
+
+            startGamepadPolling = () => {
+                if (gamepadFrame === null) {
+                    gamepadFrame = requestAnimationFrame(pollGamepad);
+                }
+            };
+        }
+
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', () => {
+            setupCustomDropdowns();
+            updateNavControls(1);
+            setupKeyboardAndGamepad();
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+
+            if (localStorage.getItem(WELCOME_TOUR_COMPLETED_KEY) !== 'true') {
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        openPopup();
+                    });
+                });
+            }
+
+            document.getElementById('closeModalBtn').addEventListener('click', handleSkipOrClose);
+            document.getElementById('importConfigBtn').addEventListener('click', () => {
+                closePopup(() => {
+                    openModal('pasteSettingsModal');
+                    document.getElementById('pasteSettingsInput').focus();
+                });
+            });
+            onboardingRoot.querySelector('.skip-link-btn').addEventListener('click', handleSkipOrClose);
+            onboardingRoot.querySelectorAll('.segmented-control .seg-btn').forEach((button) => {
+                button.addEventListener('click', () => selectViewMode(button));
+            });
+            document.getElementById('backStepBtn').addEventListener('click', handleBackStep);
+            document.getElementById('nextStepBtn').addEventListener('click', handleNextStep);
+            document.getElementById('replayWelcomeTourBtn').addEventListener('click', () => {
+                closeSettings();
+                resetOnboarding();
+                openPopup();
+            });
+        });
+    })();
+    </script>
 </body>
 </html>

@@ -1,0 +1,828 @@
+/* Global Reset & Typography */
+#onboardingModal,
+#onboardingModal * {
+            box-sizing: border-box;
+            font-family: 'Outfit', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+/* Focus highlight only active when using keyboard, TV remote, or gamepad */
+#onboardingModal :focus {
+            outline: none;
+        }
+body.remote-nav #onboardingModal :focus-visible,
+body.remote-nav #onboardingModal .tv-focused {
+            outline: 3px solid #FFFFFF !important;
+            outline-offset: 3px !important;
+            box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.22) !important;
+        }
+/* Modal Container - Fixed size & centered popup animation */
+#onboardingModal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: min(820px, calc(100vw - max(24px, env(safe-area-inset-left) + env(safe-area-inset-right))));
+            height: min(540px, calc(100dvh - max(24px, env(safe-area-inset-top) + env(safe-area-inset-bottom))));
+            background-color: #101010;
+            border-radius: 32px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+            z-index: 1000;
+            pointer-events: auto !important;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+            display: flex;
+            flex-direction: column;
+            transform: translate(-50%, -50%) scale(1);
+            opacity: 1;
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+        }
+#onboardingModal.popup-entering {
+            transform: translate(-50%, -50%) scale(0.88);
+            opacity: 0;
+        }
+#onboardingModal.popup-closing {
+            transform: translate(-50%, -50%) scale(0.88);
+            opacity: 0;
+            pointer-events: none;
+            transition: transform 0.22s cubic-bezier(0.4, 0, 1, 1), opacity 0.2s ease;
+        }
+/* Close Button */
+#onboardingModal .close-btn {
+            position: absolute;
+            top: 18px;
+            right: 18px;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background-color: #161616;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #FFFFFF;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            touch-action: manipulation;
+            z-index: 30;
+            transition: background-color 0.2s, border-color 0.2s, transform 0.15s;
+        }
+#onboardingModal .close-btn:hover {
+            background-color: #242424;
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+/* Steps Transition - Pure Fade Out / Fade In (no vertical shift) */
+#onboardingModal .step-pane {
+            display: none;
+            width: 100%;
+            flex: 1;
+            min-height: 0;
+            opacity: 0;
+            transition: opacity 0.22s ease;
+        }
+#onboardingModal .step-pane.active {
+            display: flex;
+            flex-direction: column;
+            opacity: 1;
+        }
+#onboardingModal .step-pane.fading-out {
+            opacity: 0 !important;
+            transition: opacity 0.18s ease !important;
+        }
+#onboardingModal .step-scroll {
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+        }
+/* Photo-ready slot 1: Glass Bubble Wrapper (Step 1) */
+#onboardingModal .glass-bubble-wrapper {
+            background-color: #000000;
+            height: 220px;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            border-bottom-left-radius: 32px;
+            border-bottom-right-radius: 32px;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+#onboardingModal .glass-bubble-wrapper img,
+#onboardingModal .glass-bubble-wrapper .media-slot {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+#onboardingModal .media-slot {
+            width: 100%;
+            height: 220px;
+            object-fit: cover;
+            display: block;
+            flex-shrink: 0;
+        }
+#onboardingModal .glass-bubble {
+            width: 156px;
+            height: 156px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.12) 0%, rgba(10, 15, 25, 0.85) 45%, rgba(0, 0, 0, 0.98) 100%);
+            box-shadow:
+                inset 0 4px 18px rgba(215, 235, 255, 0.65),
+                inset 0 -8px 20px rgba(130, 175, 255, 0.25),
+                inset 6px 0 14px rgba(180, 210, 255, 0.18),
+                inset -6px 0 14px rgba(180, 210, 255, 0.18),
+                0 0 35px rgba(160, 200, 255, 0.22),
+                0 0 6px rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(220, 238, 255, 0.32);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+#onboardingModal .glass-bubble::before {
+            content: '';
+            position: absolute;
+            top: 8px;
+            left: 22px;
+            right: 22px;
+            height: 35px;
+            border-radius: 50%;
+            background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.45) 0%, transparent 75%);
+            filter: blur(4px);
+            pointer-events: none;
+        }
+#onboardingModal .glass-bubble-letter {
+            font-size: 88px;
+            font-weight: 800;
+            color: #FFFFFF;
+            line-height: 1;
+            user-select: none;
+            text-shadow: 0 2px 15px rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+/* Subtle Import Config Button on Step 1 */
+#onboardingModal .import-config-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 38px;
+            padding: 8px 16px;
+            border-radius: 9999px;
+            background-color: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #9a9a9a;
+            font-size: 13.5px;
+            font-weight: 500;
+            line-height: 1;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+        }
+#onboardingModal .import-config-btn:hover {
+            background-color: rgba(255, 255, 255, 0.07);
+            border-color: rgba(255, 255, 255, 0.2);
+            color: #E5E5E5;
+        }
+#onboardingModal .skip-link-btn {
+            min-height: 38px;
+            padding: 8px 12px;
+            border-radius: 9999px;
+            font-size: 14px;
+            color: #8a8a8a;
+            background: transparent;
+            border: 0;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: color 0.2s, background-color 0.2s;
+        }
+#onboardingModal .skip-link-btn:hover {
+            color: #FFFFFF;
+            background-color: rgba(255, 255, 255, 0.04);
+        }
+/* Primary Pill Button - Exact icon + text alignment */
+#onboardingModal .pill-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            height: 44px;
+            min-width: 44px;
+            padding: 0 22px;
+            border-radius: 9999px;
+            background-color: #161616;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #FFFFFF;
+            font-size: 17px;
+            font-weight: 600;
+            line-height: 1;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: background-color 0.2s, border-color 0.2s, transform 0.15s;
+        }
+#onboardingModal .pill-btn svg,
+#onboardingModal .pill-btn i {
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+            display: block;
+        }
+#onboardingModal .pill-btn span {
+            display: inline-block;
+            line-height: 1;
+            transform: translateY(0.5px);
+        }
+#onboardingModal .pill-btn:hover {
+            background-color: #222222;
+            border-color: rgba(255, 255, 255, 0.38);
+        }
+#onboardingModal .pill-btn:active {
+            transform: scale(0.98);
+        }
+/* Back Circular Button */
+#onboardingModal .back-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background-color: #161616;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #FFFFFF;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: background-color 0.2s, border-color 0.2s, opacity 0.2s;
+        }
+#onboardingModal .back-btn svg,
+#onboardingModal .back-btn i {
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+            display: block;
+        }
+#onboardingModal .back-btn:hover:not(:disabled) {
+            background-color: #242424;
+            border-color: rgba(255, 255, 255, 0.32);
+        }
+#onboardingModal .back-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+/* Pagination Dots */
+#onboardingModal .pagination-dots {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+#onboardingModal .dot {
+            width: 14px;
+            height: 5px;
+            border-radius: 9999px;
+            background-color: #555555;
+            transition: width 0.25s ease, background-color 0.25s ease;
+        }
+#onboardingModal .dot.active {
+            width: 24px;
+            background-color: #FFFFFF;
+        }
+/* Always-Fixed Bottom Navigation Bar inside Modal */
+#onboardingModal .fixed-nav-bar {
+            width: 100%;
+            padding: 14px 32px max(20px, env(safe-area-inset-bottom));
+            background-color: #101010;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 16px;
+            flex-shrink: 0;
+            z-index: 25;
+        }
+#onboardingModal .nav-buttons-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+/* Photo-ready slot 2: Step 2 Icon Collage / Photo Container */
+#onboardingModal .icon-collage {
+            background-color: #131313;
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            padding: 0;
+            object-fit: cover;
+            display: block;
+        }
+#onboardingModal .icon-collage img,
+#onboardingModal .icon-collage .media-slot {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+#onboardingModal .icon-collage i,
+#onboardingModal .icon-collage svg {
+            width: 22px;
+            height: 22px;
+            color: #FFFFFF;
+            opacity: 0.12;
+        }
+/* Step 3 Search Bar Glow */
+#onboardingModal .search-glow-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 12px;
+        }
+#onboardingModal .search-glow {
+            position: absolute;
+            width: 440px;
+            max-width: 90%;
+            height: 150px;
+            background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.05) 45%, transparent 72%);
+            filter: blur(20px);
+            pointer-events: none;
+            z-index: 1;
+        }
+#onboardingModal .search-pill {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 340px;
+            min-height: 48px;
+            background-color: #161616;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 9999px;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.55);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+#onboardingModal .search-pill:focus-within {
+            border-color: rgba(255, 255, 255, 0.35);
+            box-shadow: 0 12px 40px rgba(255, 255, 255, 0.1);
+        }
+/* Cards */
+#onboardingModal .feature-card {
+            background-color: #181818;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 16px;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+#onboardingModal .feature-card:hover {
+            background-color: #1e1e1e;
+            border-color: rgba(255, 255, 255, 0.09);
+        }
+/* Step 4 Form Elements */
+#onboardingModal .setting-row {
+            position: relative;
+            background-color: #161616;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 16px;
+            padding: 12px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            z-index: 1;
+        }
+#onboardingModal .setting-row.has-open-dropdown {
+            z-index: 40;
+        }
+#onboardingModal .custom-input {
+            background-color: #0e0e0e;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 10px 14px;
+            min-height: 42px;
+            color: #FFFFFF;
+            font-size: 15px;
+            outline: none;
+            width: 100%;
+            max-width: 240px;
+            transition: border-color 0.2s;
+        }
+#onboardingModal .custom-input:focus {
+            border-color: rgba(255, 255, 255, 0.35);
+        }
+#onboardingModal .segmented-control {
+            display: flex;
+            background-color: #0e0e0e;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 4px;
+            gap: 4px;
+        }
+#onboardingModal .seg-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            min-height: 44px;
+            padding: 6px 14px;
+            border-radius: 10px;
+            font-size: 11.5px;
+            color: #8a8a8a;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: all 0.2s ease;
+        }
+#onboardingModal .seg-btn.active {
+            background-color: #2b2b2b;
+            color: #FFFFFF;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+        }
+/* Custom Dropdowns (Step 4 Clock) - Anchored directly below trigger */
+#onboardingModal .custom-dropdown {
+            position: relative;
+            display: inline-block;
+            min-width: 126px;
+        }
+#onboardingModal .custom-dropdown.open {
+            z-index: 50;
+        }
+#onboardingModal .dropdown-trigger {
+            width: 100%;
+            min-height: 38px;
+            padding: 7px 12px;
+            border-radius: 10px;
+            background-color: #0e0e0e;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #FFFFFF;
+            font-size: 13px;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: border-color 0.2s, background-color 0.2s;
+        }
+#onboardingModal .dropdown-trigger:hover,
+#onboardingModal .custom-dropdown.open .dropdown-trigger {
+            border-color: rgba(255, 255, 255, 0.3);
+            background-color: #151515;
+        }
+#onboardingModal .dropdown-menu {
+            position: absolute;
+            top: calc(100% + 6px);
+            right: 0;
+            min-width: 175px;
+            background-color: #141414;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 12px;
+            padding: 4px;
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.72);
+            z-index: 60;
+            display: none;
+            flex-direction: column;
+            gap: 2px;
+        }
+#onboardingModal .custom-dropdown.open .dropdown-menu {
+            display: flex;
+        }
+#onboardingModal .dropdown-option {
+            width: 100%;
+            padding: 8px 11px;
+            border-radius: 8px;
+            background: transparent;
+            border: 0;
+            color: #CCCCCC;
+            font-size: 13px;
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: background-color 0.15s, color 0.15s;
+        }
+#onboardingModal .dropdown-option:hover,
+#onboardingModal .dropdown-option.tv-focused {
+            background-color: #222222;
+            color: #FFFFFF;
+        }
+#onboardingModal .dropdown-option.selected {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: #FFFFFF;
+            font-weight: 600;
+        }
+/* Toggle Switch */
+#onboardingModal .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 52px;
+            height: 30px;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+#onboardingModal .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+#onboardingModal .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #2a2a2a;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            transition: 0.25s;
+            border-radius: 9999px;
+        }
+#onboardingModal .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 22px;
+            width: 22px;
+            left: 3px;
+            bottom: 3px;
+            background-color: #FFFFFF;
+            transition: 0.25s;
+            border-radius: 50%;
+        }
+#onboardingModal .toggle-switch input:checked + .toggle-slider {
+            background-color: #FFFFFF;
+        }
+#onboardingModal .toggle-switch input:checked + .toggle-slider:before {
+            transform: translateX(22px);
+            background-color: #101010;
+        }
+/* Large TV / Big Screen ergonomics */
+@media (min-width: 1280px) {#onboardingModal {
+                max-width: 900px;
+                height: 580px;
+            }
+#onboardingModal .pill-btn {
+                height: 48px;
+                padding: 0 26px;
+                font-size: 18.5px;
+            }
+#onboardingModal .back-btn {
+                width: 48px;
+                height: 48px;
+            }
+        }
+/* Mobile portrait & very small screens: dots below navigation buttons */
+@media (max-width: 720px) {#onboardingModal {
+                width: calc(100vw - max(16px, env(safe-area-inset-left) + env(safe-area-inset-right)));
+                height: calc(100dvh - max(16px, env(safe-area-inset-top) + env(safe-area-inset-bottom)));
+                border-radius: 24px;
+            }
+#onboardingModal .close-btn {
+                top: 12px;
+                right: 12px;
+                width: 44px;
+                height: 44px;
+            }
+#onboardingModal .glass-bubble-wrapper {
+                height: 175px;
+                border-bottom-left-radius: 24px;
+                border-bottom-right-radius: 24px;
+            }
+#onboardingModal .media-slot {
+                height: 175px;
+            }
+#onboardingModal .glass-bubble {
+                width: 126px;
+                height: 126px;
+            }
+#onboardingModal .glass-bubble-letter {
+                font-size: 70px;
+            }
+#onboardingModal .fixed-nav-bar {
+                padding: 12px 18px max(14px, env(safe-area-inset-bottom));
+                flex-direction: column;
+                align-items: stretch;
+                gap: 10px;
+            }
+#onboardingModal .nav-buttons-group {
+                order: 1;
+                width: 100%;
+                justify-content: space-between;
+            }
+#onboardingModal .pagination-dots {
+                order: 2;
+                justify-content: center;
+                padding-top: 2px;
+            }
+#onboardingModal .pill-btn {
+                height: 44px;
+                padding: 0 18px;
+                font-size: 16px;
+            }
+#onboardingModal .step-2-grid {
+                grid-template-columns: 1fr !important;
+            }
+#onboardingModal .icon-collage {
+                display: none !important;
+            }
+#onboardingModal .setting-row {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+#onboardingModal .custom-input {
+                max-width: 100%;
+            }
+#onboardingModal .custom-dropdown .dropdown-menu {
+                left: 0;
+                right: auto;
+            }
+#onboardingModal .segmented-control {
+                width: 100%;
+            }
+#onboardingModal .seg-btn {
+                flex: 1;
+            }
+#onboardingModal .step-3-cards,
+#onboardingModal .step-5-cards {
+                grid-template-columns: 1fr !important;
+            }
+        }
+/* Mobile landscape */
+@media (max-height: 500px) and (orientation: landscape) {#onboardingModal {
+                height: calc(100dvh - 12px);
+                border-radius: 20px;
+            }
+#onboardingModal .glass-bubble-wrapper {
+                height: 110px;
+            }
+#onboardingModal .media-slot {
+                height: 110px;
+            }
+#onboardingModal .glass-bubble {
+                width: 84px;
+                height: 84px;
+            }
+#onboardingModal .glass-bubble-letter {
+                font-size: 46px;
+            }
+#onboardingModal .fixed-nav-bar {
+                padding: 8px 24px 10px;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 8px;
+            }
+#onboardingModal .nav-buttons-group {
+                order: 1;
+                justify-content: flex-end;
+            }
+#onboardingModal .pagination-dots {
+                order: 2;
+            }
+        }
+
+/* Scoped utility styles used by the onboarding markup. */
+#onboardingModal [class~="-translate-x-1/2"] { transform: translateX(-50%); }
+#onboardingModal [class~="bg-[#222222]"] { background-color: #222222; }
+#onboardingModal [class~="bg-transparent"] { background-color: transparent; }
+#onboardingModal [class~="border-0"] { border-width: 0; }
+#onboardingModal [class~="duration-300"] { transition-duration: 300ms; }
+#onboardingModal [class~="flex"] { display: flex; }
+#onboardingModal [class~="flex-1"] { flex: 1 1 0%; }
+#onboardingModal [class~="flex-col"] { flex-direction: column; }
+#onboardingModal [class~="flex-wrap"] { flex-wrap: wrap; }
+#onboardingModal [class~="font-bold"] { font-weight: 700; }
+#onboardingModal [class~="font-medium"] { font-weight: 500; }
+#onboardingModal [class~="font-normal"] { font-weight: 400; }
+#onboardingModal [class~="gap-2"] { gap: 0.5rem; }
+#onboardingModal [class~="gap-2.5"] { gap: 0.625rem; }
+#onboardingModal [class~="gap-3"] { gap: 0.75rem; }
+#onboardingModal [class~="gap-4"] { gap: 1rem; }
+#onboardingModal [class~="grid"] { display: grid; }
+#onboardingModal [class~="grid-cols-3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#onboardingModal [class~="grid-cols-[28%_72%]"] { grid-template-columns: 28% 72%; }
+#onboardingModal [class~="h-3.5"] { height: 0.875rem; }
+#onboardingModal [class~="h-4"] { height: 1rem; }
+#onboardingModal [class~="h-5"] { height: 1.25rem; }
+#onboardingModal [class~="h-6"] { height: 1.5rem; }
+#onboardingModal [class~="h-7"] { height: 1.75rem; }
+#onboardingModal [class~="hidden"] { display: none; }
+#onboardingModal [class~="hover:underline"]:hover { text-decoration-line: underline; }
+#onboardingModal [class~="items-center"] { align-items: center; }
+#onboardingModal [class~="justify-between"] { justify-content: space-between; }
+#onboardingModal [class~="justify-center"] { justify-content: center; }
+#onboardingModal [class~="justify-start"] { justify-content: flex-start; }
+#onboardingModal [class~="leading-none"] { line-height: 1; }
+#onboardingModal [class~="leading-snug"] { line-height: 1.375; }
+#onboardingModal [class~="leading-tight"] { line-height: 1.25; }
+#onboardingModal [class~="max-w-md"] { max-width: 28rem; }
+#onboardingModal [class~="mb-1"] { margin-bottom: 0.25rem; }
+#onboardingModal [class~="mb-1.5"] { margin-bottom: 0.375rem; }
+#onboardingModal [class~="mb-2"] { margin-bottom: 0.5rem; }
+#onboardingModal [class~="mb-3"] { margin-bottom: 0.75rem; }
+#onboardingModal [class~="mb-4"] { margin-bottom: 1rem; }
+#onboardingModal [class~="ml-3"] { margin-left: 0.75rem; }
+#onboardingModal [class~="mt-0.5"] { margin-top: 0.125rem; }
+#onboardingModal [class~="my-1"] { margin-block: 0.25rem; }
+#onboardingModal [class~="opacity-0"] { opacity: 0; }
+#onboardingModal [class~="outline-none"] { outline: 2px solid transparent; outline-offset: 2px; }
+#onboardingModal [class~="overflow-y-auto"] { overflow-y: auto; }
+#onboardingModal [class~="p-4"] { padding: 1rem; }
+#onboardingModal [class~="p-5"] { padding: 1.25rem; }
+#onboardingModal [class~="pb-4"] { padding-bottom: 1rem; }
+#onboardingModal [class~="placeholder-[#777777]"] { color: #777777; }
+#onboardingModal [class~="pr-6"] { padding-right: 1.5rem; }
+#onboardingModal [class~="px-4"] { padding-inline: 1rem; }
+#onboardingModal [class~="px-5"] { padding-inline: 1.25rem; }
+#onboardingModal [class~="px-6"] { padding-inline: 1.5rem; }
+#onboardingModal [class~="py-2.5"] { padding-block: 0.625rem; }
+#onboardingModal [class~="py-3.5"] { padding-block: 0.875rem; }
+#onboardingModal [class~="py-4"] { padding-block: 1rem; }
+#onboardingModal [class~="rounded"] { border-radius: 0.25rem; }
+#onboardingModal [class~="rounded-full"] { border-radius: 9999px; }
+#onboardingModal [class~="select-none"] { user-select: none; }
+#onboardingModal [class~="shadow-2xl"] { box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); }
+#onboardingModal [class~="shrink-0"] { flex-shrink: 0; }
+@media (min-width: 640px) {
+    #onboardingModal [class~="sm:gap-4"] { gap: 1rem; }
+}
+@media (min-width: 640px) {
+    #onboardingModal [class~="sm:h-8"] { height: 2rem; }
+}
+@media (min-width: 640px) {
+    #onboardingModal [class~="sm:mb-4"] { margin-bottom: 1rem; }
+}
+@media (min-width: 640px) {
+    #onboardingModal [class~="sm:mb-5"] { margin-bottom: 1.25rem; }
+}
+@media (min-width: 640px) {
+    #onboardingModal [class~="sm:p-5"] { padding: 1.25rem; }
+}
+@media (min-width: 640px) {
+    #onboardingModal [class~="sm:p-9"] { padding: 2.25rem; }
+}
+@media (min-width: 640px) {
+    #onboardingModal [class~="sm:pr-10"] { padding-right: 2.5rem; }
+}
+@media (min-width: 640px) {
+    #onboardingModal [class~="sm:px-5"] { padding-inline: 1.25rem; }
+}
+@media (min-width: 640px) {
+    #onboardingModal [class~="sm:text-[16px]"] { font-size: 1rem; }
+}
+@media (min-width: 640px) {
+    #onboardingModal [class~="sm:text-[18px]"] { font-size: 1.125rem; }
+}
+@media (min-width: 640px) {
+    #onboardingModal [class~="sm:text-[19px]"] { font-size: 1.1875rem; }
+}
+@media (min-width: 640px) {
+    #onboardingModal [class~="sm:text-[20px]"] { font-size: 1.25rem; }
+}
+@media (min-width: 640px) {
+    #onboardingModal [class~="sm:text-[22px]"] { font-size: 1.375rem; }
+}
+@media (min-width: 640px) {
+    #onboardingModal [class~="sm:text-[42px]"] { font-size: 2.625rem; }
+}
+@media (min-width: 640px) {
+    #onboardingModal [class~="sm:w-8"] { width: 2rem; }
+}
+#onboardingModal [class~="text-[#666666]"] { color: #666666; }
+#onboardingModal [class~="text-[#888888]"] { color: #888888; }
+#onboardingModal [class~="text-[#999999]"] { color: #999999; }
+#onboardingModal [class~="text-[#A0A0A0]"] { color: #A0A0A0; }
+#onboardingModal [class~="text-[12px]"] { font-size: 0.75rem; }
+#onboardingModal [class~="text-[14px]"] { font-size: 0.875rem; }
+#onboardingModal [class~="text-[15.5px]"] { font-size: 0.96875rem; }
+#onboardingModal [class~="text-[15px]"] { font-size: 0.9375rem; }
+#onboardingModal [class~="text-[16px]"] { font-size: 1rem; }
+#onboardingModal [class~="text-[18px]"] { font-size: 1.125rem; }
+#onboardingModal [class~="text-[32px]"] { font-size: 2rem; }
+#onboardingModal [class~="text-center"] { text-align: center; }
+#onboardingModal [class~="text-sm"] { font-size: 0.875rem; line-height: 1.25rem; }
+#onboardingModal [class~="text-white"] { color: #fff; }
+#onboardingModal [class~="tracking-tight"] { letter-spacing: -0.025em; }
+#onboardingModal [class~="transition-all"] { transition-property: all; }
+#onboardingModal [class~="w-3.5"] { width: 0.875rem; }
+#onboardingModal [class~="w-4"] { width: 1rem; }
+#onboardingModal [class~="w-5"] { width: 1.25rem; }
+#onboardingModal [class~="w-6"] { width: 1.5rem; }
+#onboardingModal [class~="w-7"] { width: 1.75rem; }
+@media (min-width: 640px) {
+    #onboardingModal [class~="hidden"] { display: none; }
+    #onboardingModal [class~="sm:inline"] { display: inline; }
+}
+#onboardingModal [class~="placeholder-[#777777]"]::placeholder { color: #777777; opacity: 1; }
+#onboardingConfettiCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1001; }
+#onboardingToast { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%); z-index: 1002; padding: 0.625rem 1.25rem; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 9999px; background: #222; color: #fff; font-size: 0.875rem; line-height: 1.25rem; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); opacity: 0; pointer-events: none; transition: opacity 300ms ease; white-space: nowrap; }
+#onboardingToast.visible { opacity: 1; }
+#onboardingModal [class~="min-h-0"] { min-height: 0; }
+#onboardingModal [class~="text-[12.5px]"] { font-size: 0.78125rem; }
+@media (min-width: 640px) {
+    #onboardingModal [class~="sm:text-[17px]"] { font-size: 1.0625rem; }
+}
+#onboardingModal [class~="w-full"] { width: 100%; }
+#onboardingModal [class~="h-full"] { height: 100%; }
