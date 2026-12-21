@@ -10,7 +10,7 @@
     <meta name="og:image" content="https://github.com/CapybaraGalaxy/HOMESCREEN/blob/main/Media/og.png?raw=true">
     <meta name="og:url" content="https://capybaragalaxy.github.io/HOMESCREEN/Apps/html-preview.html">
     <meta name="og:locale" content="es_ES">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20class%3D%22lucide%20lucide-code-xml-icon%20lucide-code-xml%22%3E%3Cstyle%3E%20path%2C%20circle%2C%20rect%2C%20polygon%2C%20line%2C%20polyline%2C%20ellipse%20%7B%20stroke%3A%20%23000000%20!important%3B%20%7D%20%40media%20(prefers-color-scheme%3A%20dark)%20%7B%20path%2C%20circle%2C%20rect%2C%20polygon%2C%20line%2C%20polyline%2C%20ellipse%20%7B%20stroke%3A%20%23ffffff%20!important%3B%20%7D%20%7D%20%3C%2Fstyle%3E%3Cpath%20d%3D%22m18%2016%204-4-4-4%22%2F%3E%3Cpath%20d%3D%22m6%208-4%204%204%204%22%2F%3E%3Cpath%20d%3D%22m14.5%204-5%2016%22%2F%3E%3C%2Fsvg%3E">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20class%3D%22lucide%20lucide-code-xml-icon%20lucide-code-xml%22%3E%3Cstyle%3E%20path%2C%20circle%2C%20rect%2C%20polygon%2C%20line%2C%20polyline%2C%20ellipse%20%7B%20stroke%3A%20%23000000%20!important%3B%20%7D%20%40media%20(prefers-color-scheme%3A%20dark)%20%7B%20path%2C%20circle%2C%20rect%2C%20polygon%2C%20line%2C%20polyline%2C%20ellipse%20%7B%20stroke%3A%20%23ffffff%20!important%3B%20%7D%20%7D%20%3C%2Fstyle%3E%3Cpath%20d%3D%22m18%2016%204-4-4-4%22%2F%3E%3Cpath%20d%3D%22m6%208-4%204%204%204%22%2F%3E%3Cpath%20d%3D%22m14.5%204-5%2016%22%2F%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -263,6 +263,12 @@
             border-color: var(--glass-border);
         }
 
+        .btn.active-warn {
+            color: var(--accent-warn);
+            background: rgba(255, 159, 10, 0.12);
+            border-color: rgba(255, 159, 10, 0.3);
+        }
+
         .btn-saved {
             color: var(--accent-success) !important;
         }
@@ -306,6 +312,152 @@
             font-size: 12px;
             outline: none;
             cursor: pointer;
+        }
+
+        .sandbox-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 7px 14px;
+            background: rgba(255, 159, 10, 0.06);
+            border-bottom: 1px solid rgba(255, 159, 10, 0.16);
+            font-size: 12px;
+            color: #f5d08a;
+            flex-wrap: wrap;
+        }
+
+        .sandbox-bar-controls {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .sandbox-select {
+            background: var(--surface-hover);
+            color: var(--text-main);
+            border: 1px solid var(--glass-border);
+            border-radius: 7px;
+            padding: 3px 8px;
+            font-size: 11px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .sandbox-warning-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.72);
+            backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 200;
+        }
+
+        .sandbox-warning-modal.active {
+            display: flex;
+        }
+
+        .sandbox-warning-card {
+            width: 100%;
+            max-width: 480px;
+            background: #161618;
+            border: 1px solid rgba(255, 159, 10, 0.35);
+            border-radius: 18px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+        }
+
+        .sandbox-warning-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--accent-warn);
+        }
+
+        .sandbox-warning-desc {
+            font-size: 13px;
+            line-height: 1.45;
+            color: #d4d4d8;
+        }
+
+        .sandbox-warning-reasons {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 12px;
+            color: #f5d08a;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .sandbox-warning-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .sandbox-action-btn {
+            width: 100%;
+            padding: 9px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--glass-border);
+            background: var(--surface-hover);
+            color: var(--text-main);
+            font-size: 12.5px;
+            font-weight: 500;
+            cursor: pointer;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.2s var(--bezier);
+        }
+
+        .sandbox-action-btn:hover {
+            border-color: rgba(255, 255, 255, 0.25);
+            background: #242428;
+        }
+
+        .sandbox-action-btn.primary {
+            background: var(--text-main);
+            color: var(--bg);
+            border-color: transparent;
+        }
+
+        .sandbox-action-btn.primary:hover {
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        .sandbox-fix-inline {
+            margin-top: 6px;
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .sandbox-fix-btn {
+            background: rgba(255, 159, 10, 0.16);
+            color: #ffd68a;
+            border: 1px solid rgba(255, 159, 10, 0.35);
+            border-radius: 6px;
+            padding: 3px 8px;
+            font-size: 11px;
+            cursor: pointer;
+        }
+
+        .sandbox-fix-btn:hover {
+            background: rgba(255, 159, 10, 0.28);
         }
 
         .editor-body {
@@ -512,6 +664,37 @@
         </main>
     </div>
 
+    <div class="sandbox-warning-modal" id="sandbox-warning-modal" role="dialog" aria-modal="true" aria-labelledby="sandbox-modal-title">
+        <div class="sandbox-warning-card">
+            <div class="sandbox-warning-title" id="sandbox-modal-title">
+                <i data-lucide="shield-alert" size="18"></i>
+                <span>Aviso de seguridad / Sandbox antes de ejecutar</span>
+            </div>
+            <p class="sandbox-warning-desc">
+                El sandbox actual no tiene activado <strong>allow-same-origin</strong>, lo que suele provocar errores como <code>SecurityError: Window.localStorage getter: Forbidden in a sandboxed document without the 'allow-same-origin' flag</code> en apps que guardan datos locales.
+            </p>
+            <div class="sandbox-warning-reasons" id="sandbox-warning-reasons"></div>
+            <div class="sandbox-warning-actions">
+                <button type="button" class="sandbox-action-btn primary" id="btn-allow-project-run">
+                    <span>Activar <strong>allow-same-origin</strong> solo en este proyecto y ejecutar</span>
+                    <i data-lucide="folder-check" size="15"></i>
+                </button>
+                <button type="button" class="sandbox-action-btn" id="btn-allow-global-run">
+                    <span>Desactivar restricción globalmente (todos los proyectos) y ejecutar</span>
+                    <i data-lucide="globe" size="15"></i>
+                </button>
+                <button type="button" class="sandbox-action-btn" id="btn-run-anyway">
+                    <span>Ejecutar tal cual (mantener sandbox estricto)</span>
+                    <i data-lucide="play" size="15"></i>
+                </button>
+                <button type="button" class="sandbox-action-btn" id="btn-cancel-run">
+                    <span>Cancelar</span>
+                    <i data-lucide="x" size="15"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <iframe class="sandbox-viewport" id="sandbox" sandbox="allow-scripts allow-modals allow-forms"></iframe>
 
     <div class="floating-menu-trigger" id="float-menu" title="Volver al menú">
@@ -525,17 +708,27 @@
             canvas: `<!DOCTYPE html>\n<html lang="es">\n<head>\n  <meta charset="UTF-8">\n  <style>\n    body { margin: 0; background: #09090b; display: grid; place-items: center; height: 100vh; }\n    canvas { border: 1px solid #27272a; border-radius: 12px; }\n  </style>\n</head>\n<body>\n  <canvas id="c" width="320" height="220"></canvas>\n  <script>\n    const ctx = document.getElementById('c').getContext('2d');\n    let x = 20;\n    function draw() {\n      ctx.clearRect(0, 0, 320, 220);\n      ctx.fillStyle = '#38bdf8';\n      ctx.beginPath();\n      ctx.arc(x, 110, 18, 0, Math.PI * 2);\n      ctx.fill();\n      x = (x + 2) % 340;\n      requestAnimationFrame(draw);\n    }\n    draw();\n  <\/script>\n</body>\n</html>`
         };
 
+        const DEFAULT_PROJECT_NAMES = new Set([
+            'Proyecto Nuevo',
+            'Proyecto sin título',
+            'Sin título',
+            'Proyecto'
+        ]);
+
         let appData = {
             projects: [],
             currentProjectId: null,
             fontSize: 14,
             wordWrap: false,
-            splitView: false
+            splitView: false,
+            globalAllowSameOrigin: false
         };
 
         let searchQuery = '';
         let deleteConfirmTimer = null;
         let consoleLogs = [];
+        let pendingRunCode = null;
+        let warnedCodeSignatures = new Set();
 
         let floatX = window.innerWidth - 68;
         let floatY = 24;
@@ -546,7 +739,25 @@
             initGlobalControls();
             initFloatMenu();
             initConsoleBridge();
+            initSandboxWarningModal();
         });
+
+        function normalizeProject(p, idx = 0) {
+            const name = String(p?.name || 'Proyecto sin título');
+            const hasCustom = typeof p?.customName === 'boolean'
+                ? p.customName
+                : !DEFAULT_PROJECT_NAMES.has(name.trim());
+            const allowSameOrigin = (p?.allowSameOrigin === true || p?.allowSameOrigin === false)
+                ? p.allowSameOrigin
+                : null;
+            return {
+                id: p?.id || ('proj_' + Date.now() + '_' + idx),
+                name,
+                code: typeof p?.code === 'string' ? p.code : TEMPLATES.blank,
+                customName: hasCustom,
+                allowSameOrigin
+            };
+        }
 
         function loadData() {
             const saved = localStorage.getItem('neo_visualizer_data');
@@ -554,14 +765,22 @@
                 try {
                     const parsed = JSON.parse(saved);
                     appData = {
-                        projects: Array.isArray(parsed.projects) ? parsed.projects : [],
+                        projects: Array.isArray(parsed.projects) ? parsed.projects.map(normalizeProject) : [],
                         currentProjectId: parsed.currentProjectId || null,
                         fontSize: Number(parsed.fontSize) || 14,
                         wordWrap: Boolean(parsed.wordWrap),
-                        splitView: Boolean(parsed.splitView)
+                        splitView: Boolean(parsed.splitView),
+                        globalAllowSameOrigin: Boolean(parsed.globalAllowSameOrigin)
                     };
                 } catch (e) {
-                    appData = { projects: [], currentProjectId: null, fontSize: 14, wordWrap: false, splitView: false };
+                    appData = {
+                        projects: [],
+                        currentProjectId: null,
+                        fontSize: 14,
+                        wordWrap: false,
+                        splitView: false,
+                        globalAllowSameOrigin: false
+                    };
                 }
             }
             if (appData.projects.length > 0 && !appData.projects.some(p => p.id === appData.currentProjectId)) {
@@ -572,6 +791,108 @@
 
         function saveData() {
             localStorage.setItem('neo_visualizer_data', JSON.stringify(appData));
+        }
+
+        function decodeHtmlEntities(str) {
+            const txt = document.createElement('textarea');
+            txt.innerHTML = str;
+            return txt.value.trim();
+        }
+
+        function extractTitleFromHtml(html) {
+            if (!html || typeof html !== 'string') return '';
+
+            const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+            if (titleMatch && titleMatch[1]) {
+                const cleaned = decodeHtmlEntities(titleMatch[1]).replace(/\s+/g, ' ').trim();
+                if (cleaned && !DEFAULT_PROJECT_NAMES.has(cleaned)) {
+                    return cleaned.slice(0, 80);
+                }
+            }
+
+            const ogMatch =
+                html.match(/<meta[^>]+(?:property|name)=["']og:title["'][^>]+content=["']([^"']+)["']/i) ||
+                html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']og:title["']/i);
+            if (ogMatch && ogMatch[1]) {
+                const cleaned = decodeHtmlEntities(ogMatch[1]).replace(/\s+/g, ' ').trim();
+                if (cleaned) return cleaned.slice(0, 80);
+            }
+
+            const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
+            if (h1Match && h1Match[1]) {
+                const withoutTags = h1Match[1].replace(/<[^>]+>/g, ' ');
+                const cleaned = decodeHtmlEntities(withoutTags).replace(/\s+/g, ' ').trim();
+                if (cleaned) return cleaned.slice(0, 80);
+            }
+
+            return '';
+        }
+
+        function tryAutoUpdateProjectName(project, htmlCode) {
+            if (!project || project.customName) return false;
+            const extracted = extractTitleFromHtml(htmlCode);
+            if (!extracted || extracted === project.name) return false;
+
+            project.name = extracted;
+            const nameInput = document.getElementById('project-name-input');
+            if (nameInput && project.id === appData.currentProjectId && document.activeElement !== nameInput) {
+                nameInput.value = extracted;
+            }
+            renderProjectPills();
+            return true;
+        }
+
+        function isSameOriginAllowedForProject(project) {
+            if (!project) return appData.globalAllowSameOrigin;
+            if (project.allowSameOrigin === true) return true;
+            if (project.allowSameOrigin === false) return false;
+            return appData.globalAllowSameOrigin;
+        }
+
+        function getSandboxAttribute(project) {
+            const base = ['allow-scripts', 'allow-modals', 'allow-forms'];
+            if (isSameOriginAllowedForProject(project)) {
+                base.push('allow-same-origin');
+            }
+            return base.join(' ');
+        }
+
+        function applySandboxToIframes(project) {
+            const attr = getSandboxAttribute(project);
+            const mainSandbox = document.getElementById('sandbox');
+            const splitSandbox = document.getElementById('split-sandbox');
+            if (mainSandbox) mainSandbox.setAttribute('sandbox', attr);
+            if (splitSandbox) splitSandbox.setAttribute('sandbox', attr);
+        }
+
+        function detectSandboxRequirements(code) {
+            if (!code) return [];
+            const findings = [];
+            if (/\blocalStorage\b/.test(code)) {
+                findings.push('Usa localStorage (suele lanzar SecurityError sin allow-same-origin).');
+            }
+            if (/\bsessionStorage\b/.test(code)) {
+                findings.push('Usa sessionStorage (puede fallar sin allow-same-origin).');
+            }
+            if (/\bindexedDB\b/.test(code)) {
+                findings.push('Usa indexedDB (requiere contexto de origen en muchos navegadores).');
+            }
+            if (/document\.cookie\b/.test(code)) {
+                findings.push('Accede a document.cookie (restringido en sandbox sin allow-same-origin).');
+            }
+            return findings;
+        }
+
+        function isSandboxErrorMessage(msg) {
+            const text = String(msg || '');
+            return (
+                /SecurityError/i.test(text) ||
+                /sandboxed document/i.test(text) ||
+                /allow-same-origin/i.test(text) ||
+                /Window\.localStorage/i.test(text) ||
+                /Window\.sessionStorage/i.test(text) ||
+                /Access is denied for this document/i.test(text)
+            );
         }
 
         function initGlobalControls() {
@@ -602,10 +923,14 @@
                             if (Array.isArray(items)) {
                                 items.forEach((item, idx) => {
                                     if (item && typeof item.code === 'string') {
+                                        const extracted = extractTitleFromHtml(item.code);
+                                        const hasExplicitName = Boolean(item.name && !DEFAULT_PROJECT_NAMES.has(String(item.name).trim()));
                                         appData.projects.push({
                                             id: 'proj_' + Date.now() + '_' + idx,
-                                            name: String(item.name || `Importado ${idx + 1}`),
-                                            code: item.code
+                                            name: hasExplicitName ? String(item.name) : (extracted || `Importado ${idx + 1}`),
+                                            code: item.code,
+                                            customName: hasExplicitName,
+                                            allowSameOrigin: (item.allowSameOrigin === true || item.allowSameOrigin === false) ? item.allowSameOrigin : null
                                         });
                                     }
                                 });
@@ -620,10 +945,15 @@
                         }
                     } else {
                         const newId = 'proj_' + Date.now();
+                        const fileBaseName = file.name.replace(/\.(html|htm)$/i, '').trim();
+                        const extracted = extractTitleFromHtml(text);
+                        const chosenName = extracted || fileBaseName || 'Archivo HTML';
                         appData.projects.push({
                             id: newId,
-                            name: file.name.replace(/\.(html|htm)$/i, '') || 'Archivo HTML',
-                            code: text
+                            name: chosenName,
+                            code: text,
+                            customName: Boolean(!extracted && fileBaseName),
+                            allowSameOrigin: null
                         });
                         appData.currentProjectId = newId;
                         saveData();
@@ -692,8 +1022,14 @@
             workspace.classList.toggle('split-mode', appData.splitView);
 
             const current = appData.projects.find(p => p.id === appData.currentProjectId);
+            applySandboxToIframes(current);
 
             if (current) {
+                const sameOriginEnabled = isSameOriginAllowedForProject(current);
+                const projectModeVal = current.allowSameOrigin === null
+                    ? 'inherit'
+                    : (current.allowSameOrigin ? 'allow' : 'block');
+
                 workspace.innerHTML = `
                     <div class="editor-zone" id="editor-container">
                         <div class="editor-header">
@@ -730,6 +1066,23 @@
                                 <button type="button" class="btn btn-run" id="btn-run" title="Ejecutar (Ctrl/Cmd + Enter)">Run</button>
                             </div>
                         </div>
+                        <div class="sandbox-bar" id="sandbox-bar">
+                            <span>
+                                Sandbox: <strong>${sameOriginEnabled ? 'allow-same-origin ACTIVO' : 'allow-same-origin DESACTIVADO'}</strong>
+                                ${appData.globalAllowSameOrigin ? ' · Global: permitido' : ' · Global: estricto'}
+                            </span>
+                            <div class="sandbox-bar-controls">
+                                <label for="project-sandbox-mode" style="font-size:11px;color:#d4d4d8;">Proyecto:</label>
+                                <select id="project-sandbox-mode" class="sandbox-select" title="Ajuste de allow-same-origin en este proyecto">
+                                    <option value="inherit" ${projectModeVal === 'inherit' ? 'selected' : ''}>Usar global</option>
+                                    <option value="allow" ${projectModeVal === 'allow' ? 'selected' : ''}>Permitir aquí</option>
+                                    <option value="block" ${projectModeVal === 'block' ? 'selected' : ''}>Bloquear aquí</option>
+                                </select>
+                                <button type="button" class="sandbox-fix-btn" id="btn-toggle-global-sandbox">
+                                    ${appData.globalAllowSameOrigin ? 'Activar restricción global' : 'Desactivar restricción global'}
+                                </button>
+                            </div>
+                        </div>
                         <div class="editor-body">
                             <div class="line-numbers" id="line-numbers">1</div>
                             <textarea id="code-editor" class="code-textarea ${appData.wordWrap ? 'wrap-on' : ''}" spellcheck="false"></textarea>
@@ -743,7 +1096,7 @@
                         </div>
                     </div>
                     <div class="split-preview-pane">
-                        <iframe id="split-sandbox" sandbox="allow-scripts allow-modals allow-forms"></iframe>
+                        <iframe id="split-sandbox" sandbox="${getSandboxAttribute(current)}"></iframe>
                     </div>
                 `;
 
@@ -809,7 +1162,8 @@
             const codeEditor = document.getElementById('code-editor');
 
             if (current && nameInput && codeEditor) {
-                current.name = nameInput.value.trim() || 'Proyecto sin título';
+                const rawName = nameInput.value.trim();
+                current.name = rawName || 'Proyecto sin título';
                 current.code = codeEditor.value;
             }
         }
@@ -817,10 +1171,14 @@
         function createNewProject(templateKey = 'blank') {
             syncCurrentProjectState();
             const newId = 'proj_' + Date.now();
+            const tplCode = TEMPLATES[templateKey] || TEMPLATES.blank;
+            const extracted = extractTitleFromHtml(tplCode);
             appData.projects.push({
                 id: newId,
-                name: 'Proyecto Nuevo',
-                code: TEMPLATES[templateKey] || TEMPLATES.blank
+                name: extracted || 'Proyecto Nuevo',
+                code: tplCode,
+                customName: false,
+                allowSameOrigin: null
             });
             appData.currentProjectId = newId;
             saveData();
@@ -830,8 +1188,12 @@
         function setupWorkspaceEventListeners() {
             const nameInput = document.getElementById('project-name-input');
             const codeEditor = document.getElementById('code-editor');
+            const current = appData.projects.find(p => p.id === appData.currentProjectId);
 
             nameInput.addEventListener('input', () => {
+                if (!current) return;
+                const typed = nameInput.value.trim();
+                current.customName = Boolean(typed && !DEFAULT_PROJECT_NAMES.has(typed));
                 syncCurrentProjectState();
                 saveData();
                 const activePill = document.querySelector('.project-pill.active');
@@ -840,8 +1202,22 @@
 
             codeEditor.addEventListener('input', () => {
                 syncCurrentProjectState();
+                if (current) {
+                    tryAutoUpdateProjectName(current, codeEditor.value);
+                }
                 saveData();
                 updateLineNumbers();
+            });
+
+            codeEditor.addEventListener('paste', () => {
+                setTimeout(() => {
+                    syncCurrentProjectState();
+                    if (current) {
+                        tryAutoUpdateProjectName(current, codeEditor.value);
+                    }
+                    saveData();
+                    updateLineNumbers();
+                }, 0);
             });
 
             codeEditor.addEventListener('scroll', () => {
@@ -863,11 +1239,33 @@
                 }
             });
 
+            const projectSandboxSelect = document.getElementById('project-sandbox-mode');
+            if (projectSandboxSelect && current) {
+                projectSandboxSelect.addEventListener('change', (e) => {
+                    const val = e.target.value;
+                    current.allowSameOrigin = val === 'inherit' ? null : (val === 'allow');
+                    saveData();
+                    renderApp();
+                });
+            }
+
+            const toggleGlobalBtn = document.getElementById('btn-toggle-global-sandbox');
+            if (toggleGlobalBtn) {
+                toggleGlobalBtn.addEventListener('click', () => {
+                    appData.globalAllowSameOrigin = !appData.globalAllowSameOrigin;
+                    saveData();
+                    renderApp();
+                });
+            }
+
             document.getElementById('template-select').addEventListener('change', (e) => {
                 const key = e.target.value;
                 if (!key || !TEMPLATES[key]) return;
                 codeEditor.value = TEMPLATES[key];
                 syncCurrentProjectState();
+                if (current) {
+                    tryAutoUpdateProjectName(current, codeEditor.value);
+                }
                 saveData();
                 updateLineNumbers();
                 e.target.value = '';
@@ -875,13 +1273,15 @@
 
             document.getElementById('btn-duplicate').addEventListener('click', () => {
                 syncCurrentProjectState();
-                const current = appData.projects.find(p => p.id === appData.currentProjectId);
-                if (!current) return;
+                const proj = appData.projects.find(p => p.id === appData.currentProjectId);
+                if (!proj) return;
                 const copyId = 'proj_' + Date.now();
                 appData.projects.push({
                     id: copyId,
-                    name: `${current.name} (copia)`,
-                    code: current.code
+                    name: `${proj.name} (copia)`,
+                    code: proj.code,
+                    customName: true,
+                    allowSameOrigin: proj.allowSameOrigin
                 });
                 appData.currentProjectId = copyId;
                 saveData();
@@ -890,10 +1290,10 @@
 
             document.getElementById('btn-download-html').addEventListener('click', () => {
                 syncCurrentProjectState();
-                const current = appData.projects.find(p => p.id === appData.currentProjectId);
-                if (!current) return;
-                const slug = (current.name || 'proyecto').toLowerCase().replace(/[^a-z0-9-_]+/g, '-');
-                const blob = new Blob([current.code], { type: 'text/html;charset=utf-8' });
+                const proj = appData.projects.find(p => p.id === appData.currentProjectId);
+                if (!proj) return;
+                const slug = (proj.name || 'proyecto').toLowerCase().replace(/[^a-z0-9-_]+/g, '-');
+                const blob = new Blob([proj.code], { type: 'text/html;charset=utf-8' });
                 triggerDownload(blob, `${slug || 'proyecto'}.html`);
             });
 
@@ -986,6 +1386,53 @@
             });
         }
 
+        function initSandboxWarningModal() {
+            const modal = document.getElementById('sandbox-warning-modal');
+
+            document.getElementById('btn-allow-project-run').addEventListener('click', () => {
+                const code = pendingRunCode;
+                pendingRunCode = null;
+                modal.classList.remove('active');
+                const current = appData.projects.find(p => p.id === appData.currentProjectId);
+                if (current) {
+                    current.allowSameOrigin = true;
+                    saveData();
+                    renderApp();
+                }
+                if (code) launchExecution(code);
+            });
+
+            document.getElementById('btn-allow-global-run').addEventListener('click', () => {
+                const code = pendingRunCode;
+                pendingRunCode = null;
+                modal.classList.remove('active');
+                appData.globalAllowSameOrigin = true;
+                saveData();
+                renderApp();
+                if (code) launchExecution(code);
+            });
+
+            document.getElementById('btn-run-anyway').addEventListener('click', () => {
+                const code = pendingRunCode;
+                pendingRunCode = null;
+                modal.classList.remove('active');
+                if (code) launchExecution(code);
+            });
+
+            document.getElementById('btn-cancel-run').addEventListener('click', () => {
+                pendingRunCode = null;
+                modal.classList.remove('active');
+            });
+        }
+
+        function openSandboxWarningModal(code, reasons) {
+            pendingRunCode = code;
+            const reasonsBox = document.getElementById('sandbox-warning-reasons');
+            reasonsBox.innerHTML = reasons.map(r => `<div>• ${r}</div>`).join('');
+            document.getElementById('sandbox-warning-modal').classList.add('active');
+            lucide.createIcons();
+        }
+
         function injectConsoleBridge(html) {
             const bridge = `<script>
                 (function() {
@@ -1001,6 +1448,10 @@
                     console.error = function() { send('error', arguments); origErr.apply(console, arguments); };
                     window.addEventListener('error', function(e) {
                         send('error', [e.message + (e.lineno ? ' (línea ' + e.lineno + ')' : '')]);
+                    });
+                    window.addEventListener('unhandledrejection', function(e) {
+                        const reason = e.reason && (e.reason.message || String(e.reason));
+                        send('error', ['Promesa rechazada: ' + (reason || 'error desconocido')]);
                     });
                 })();
             <\/script>`;
@@ -1019,7 +1470,7 @@
         }
 
         function addConsoleLog(level, msg) {
-            consoleLogs.push({ level, msg });
+            consoleLogs.push({ level, msg, isSandboxIssue: level === 'error' && isSandboxErrorMessage(msg) });
             renderConsoleLogs();
         }
 
@@ -1029,20 +1480,72 @@
             if (!container || !summary) return;
             summary.textContent = `Consola (${consoleLogs.length})`;
             container.innerHTML = '';
+
+            const current = appData.projects.find(p => p.id === appData.currentProjectId);
+            const alreadyAllowed = isSameOriginAllowedForProject(current);
+
             consoleLogs.forEach(entry => {
                 const div = document.createElement('div');
                 div.className = `log-entry ${entry.level}`;
                 div.textContent = `[${entry.level.toUpperCase()}] ${entry.msg}`;
+
+                if (entry.isSandboxIssue && !alreadyAllowed) {
+                    const actionsDiv = document.createElement('div');
+                    actionsDiv.className = 'sandbox-fix-inline';
+
+                    const projBtn = document.createElement('button');
+                    projBtn.type = 'button';
+                    projBtn.className = 'sandbox-fix-btn';
+                    projBtn.textContent = 'Permitir allow-same-origin en este proyecto y reintentar';
+                    projBtn.onclick = () => {
+                        if (current) {
+                            current.allowSameOrigin = true;
+                            saveData();
+                            renderApp();
+                            const ed = document.getElementById('code-editor');
+                            if (ed) launchExecution(ed.value);
+                        }
+                    };
+
+                    const globBtn = document.createElement('button');
+                    globBtn.type = 'button';
+                    globBtn.className = 'sandbox-fix-btn';
+                    globBtn.textContent = 'Desactivar restricción globalmente y reintentar';
+                    globBtn.onclick = () => {
+                        appData.globalAllowSameOrigin = true;
+                        saveData();
+                        renderApp();
+                        const ed = document.getElementById('code-editor');
+                        if (ed) launchExecution(ed.value);
+                    };
+
+                    actionsDiv.appendChild(projBtn);
+                    actionsDiv.appendChild(globBtn);
+                    div.appendChild(actionsDiv);
+                }
+
                 container.appendChild(div);
             });
             container.scrollTop = container.scrollHeight;
         }
 
         function renderIntoIframe(iframeEl, code) {
+            const current = appData.projects.find(p => p.id === appData.currentProjectId);
             if (!iframeEl) return;
+            iframeEl.setAttribute('sandbox', getSandboxAttribute(current));
             consoleLogs = [];
             renderConsoleLogs();
             iframeEl.srcdoc = injectConsoleBridge(code);
+        }
+
+        function launchExecution(code) {
+            const current = appData.projects.find(p => p.id === appData.currentProjectId);
+            applySandboxToIframes(current);
+            if (appData.splitView) {
+                renderIntoIframe(document.getElementById('split-sandbox'), code);
+            } else {
+                runSandbox(code);
+            }
         }
 
         function executeCurrentCode(code) {
@@ -1055,13 +1558,23 @@
                 return;
             }
             syncCurrentProjectState();
+            const current = appData.projects.find(p => p.id === appData.currentProjectId);
+            if (current) {
+                tryAutoUpdateProjectName(current, code);
+            }
             saveData();
 
-            if (appData.splitView) {
-                renderIntoIframe(document.getElementById('split-sandbox'), code);
-            } else {
-                runSandbox(code);
+            if (!isSameOriginAllowedForProject(current)) {
+                const reasons = detectSandboxRequirements(code);
+                const sig = `${current?.id || 'none'}:${reasons.join('|')}`;
+                if (reasons.length > 0 && !warnedCodeSignatures.has(sig)) {
+                    warnedCodeSignatures.add(sig);
+                    openSandboxWarningModal(code, reasons);
+                    return;
+                }
             }
+
+            launchExecution(code);
         }
 
         function runSandbox(code) {
