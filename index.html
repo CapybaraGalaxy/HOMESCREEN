@@ -22,9 +22,12 @@
     <script src="./lucide.min.js"></script>
     <script src="./changelog.js"></script>
     <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="css/neo-profile.css">
     <link rel="stylesheet" href="notifications.css">
     <link rel="stylesheet" href="css/tools.css">
     <link rel="stylesheet" href="css/onboarding.css">
+    <script src="./vendor/blobatar.js" defer></script>
+    <script src="./js/neo-profile.js" defer></script>
     <style>
         body.hide-folder-close-btn #folderModal .modal-buttons .secondary,
         body.hide-folder-close-btn #hiddenFolderModal .modal-buttons .secondary,
@@ -73,7 +76,7 @@
         <div><strong>VERSIÓN LOCAL</strong> <span>· Ir a web</span></div>
     </a>
 
-    <div class="version-tag" id="versionTag" role="button" tabindex="0" aria-label="Versión actual. Pulsa para ver el registro de cambios o mantén pulsado para abrir las carpetas ocultas">1.8.1 -  TEST BUILD</div>
+    <div class="version-tag" id="versionTag" role="button" tabindex="0" aria-label="Versión actual. Pulsa para ver el registro de cambios o mantén pulsado para abrir las carpetas ocultas">1.8.1 - NEO PROFILE</div>
 
     <div class="ui-layer">
         <header class="header">
@@ -1899,6 +1902,11 @@ function appIconMarkup(app) {
 <div class="settings-layout">
     <!-- BARRA LATERAL (PESTAÑAS) -->
     <aside class="settings-sidebar" aria-label="Categorías de configuración">
+        <button class="settings-profile-card" id="settingsProfileCard" type="button" aria-label="Abrir Perfil">
+            <span class="settings-profile-avatar" id="settingsProfileAvatar" aria-hidden="true"></span>
+            <span class="settings-profile-copy"><strong id="settingsProfileName">Usuario</strong><small>Perfil personal</small></span>
+            <i data-lucide="chevron-right" aria-hidden="true"></i>
+        </button>
         <div class="settings-search-wrap">
             <label class="settings-global-search" for="settingsGlobalSearch">
                 <i data-lucide="search" aria-hidden="true"></i>
@@ -1937,7 +1945,7 @@ function appIconMarkup(app) {
                     <div>
                         <h4>Panel de Control</h4>
                     </div>
-                </div>
+                    </div>
                 <p class="settings-welcome-text">Personaliza la interfaz, gestiona tus accesos directos y ajusta el rendimiento.</p>
 
                 <span class="settings-section-title">Accesos Rápidos</span>
@@ -2439,6 +2447,83 @@ function appIconMarkup(app) {
 
     </div>
 </div>
+<section class="neo-profile-view" id="neoProfileView" aria-labelledby="neoProfileTitle" hidden>
+    <header class="neo-profile-header">
+        <button class="neo-profile-back" id="neoProfileBack" type="button"><i data-lucide="arrow-left" aria-hidden="true"></i><span>Volver a Ajustes</span></button>
+        <div><p>IDENTIDAD PERSONAL</p><h2 id="neoProfileTitle">Perfil</h2></div>
+    </header>
+    <div class="neo-profile-grid">
+        <section class="neo-profile-card neo-profile-editor" aria-labelledby="neoAvatarTitle">
+            <div class="neo-profile-preview-stage">
+                <div id="neoProfilePreview" class="neo-profile-preview" aria-label="Previsualización de NEO-Avatar-1"></div>
+                <span class="neo-profile-mode" id="neoProfileModeLabel">Automático</span>
+                <h3 id="neoAvatarTitle">NEO-Avatar-1</h3><p id="neoProfilePreviewName">Usuario</p>
+            </div>
+            <div class="neo-profile-mode-actions">
+                <button type="button" id="neoAvatarAuto" class="neo-profile-button neo-profile-button--quiet">Usar avatar automático</button>
+                <button type="button" id="neoAvatarEdit" class="neo-profile-button neo-profile-button--primary">Personalizar avatar</button>
+            </div>
+            <div class="neo-profile-controls" id="neoAvatarControls" hidden>
+                <details class="neo-profile-control-group" open>
+                    <summary>Apariencia</summary>
+                    <div class="neo-profile-control-grid">
+                        <div class="neo-profile-frame-field"><label for="neoAvatarFrame">Marco</label><select id="neoAvatarFrame" data-avatar-option="frame"><option value="none">Sin marco</option><option value="circle">Círculo</option><option value="squircle">Squircle</option><option value="rounded">Redondeado</option><option value="card">Tarjeta</option></select><span class="neo-frame-gallery" role="group" aria-label="Galería de marcos"><button type="button" data-frame-value="none" aria-label="Sin marco">○</button><button type="button" data-frame-value="circle" aria-label="Círculo">●</button><button type="button" data-frame-value="squircle" aria-label="Squircle">▣</button><button type="button" data-frame-value="rounded" aria-label="Redondeado">▢</button><button type="button" data-frame-value="card" aria-label="Tarjeta">▤</button></span></div>
+                        <label>Fondo<select data-avatar-option="backdrop"><option value="none">Ninguno</option><option value="subtle">Sutil</option><option value="radial">Radial</option><option value="grid">Cuadrícula</option><option value="solid">Sólido</option></select></label>
+                        <label id="neoBackdropColorField">Color de fondo<input type="color" data-avatar-option="backdropColor"></label>
+                        <label>Tamaño del SVG exportado<select data-avatar-option="size"><option value="96">96 px</option><option value="100%">100%</option><option value="120px">120 px</option><option value="160px">160 px</option></select></label>
+                        <label class="neo-profile-seed-field">Semilla<input type="text" maxlength="64" data-avatar-option="seed" autocomplete="off"></label>
+                        <label>Forma<select data-avatar-option="shapeOverride"><option value="auto">Automática</option><option value="organic">Orgánica</option><option value="round">Redonda</option><option value="boxy">Cuadrada suave</option><option value="nub">Nub</option><option value="cloud">Nube</option></select></label>
+                        <label>Ojos<select data-avatar-option="eyesOverride"><option value="auto">Automáticos</option><option value="meh">Serenos</option><option value="happy">Felices</option><option value="normal">Normales</option><option value="wink">Guiño</option><option value="surprised">Sorpresa</option><option value="glasses">Gafas</option></select></label>
+                        <label>Paleta<select data-avatar-option="colorOverride"><option value="auto">Automática</option><option value="darkMono">Monocroma</option><option value="vibrant">Vibrante</option><option value="pastel">Pastel</option><option value="neon">Neón</option><option value="warm">Cálida</option><option value="cool">Fría</option></select></label>
+                        <label>Accesorio<select data-avatar-option="accessoryOverride"><option value="auto">Automático</option><option value="none">Ninguno</option><option value="blush">Rubor</option><option value="shine">Destello</option><option value="antenna">Antena</option></select></label>
+                        <div class="neo-profile-toggle"><span>Mostrar boca</span><input type="checkbox" aria-label="Mostrar boca" data-avatar-option="includeMouth"></div>
+                        <label>Boca<select data-avatar-option="mouthOverride"><option value="auto">Automática</option><option value="flat">Recta</option><option value="smile">Sonrisa</option><option value="open">Abierta</option><option value="neutral">Neutra</option><option value="cute">Dulce</option></select></label>
+                    </div>
+                </details>
+                <details class="neo-profile-control-group"><summary>Proporciones</summary>
+                    <label class="neo-profile-range">Tamaño de los ojos <output data-avatar-value="eyeScale">1</output><input type="range" min="0.5" max="1.5" step="0.05" data-avatar-option="eyeScale"></label>
+                    <label class="neo-profile-range">Tamaño del cuerpo <output data-avatar-value="bodyScale">1</output><input type="range" min="0.6" max="1.4" step="0.05" data-avatar-option="bodyScale"></label>
+                </details>
+                <details class="neo-profile-control-group"><summary>Iluminación</summary>
+                    <div class="neo-profile-toggle"><span>Sombra de contacto</span><input type="checkbox" aria-label="Sombra de contacto" data-avatar-option="showShadow"></div>
+                    <div class="neo-profile-toggle"><span>Luz de borde</span><input type="checkbox" aria-label="Luz de borde" data-avatar-option="showRimLight"></div>
+                    <div class="neo-profile-toggle"><span>Contorno</span><input type="checkbox" aria-label="Contorno" data-avatar-option="showBorder"></div>
+                </details>
+                <details class="neo-profile-control-group"><summary>Animaciones</summary>
+                    <div class="neo-profile-toggle"><span>Activar animaciones</span><input type="checkbox" aria-label="Activar animaciones" data-avatar-option="animated"></div>
+                    <div class="neo-profile-toggle"><span>Movimiento idle</span><input type="checkbox" aria-label="Movimiento idle" data-avatar-option="idle"></div>
+                    <div class="neo-profile-toggle"><span>Parpadeo</span><input type="checkbox" aria-label="Parpadeo" data-avatar-option="blink"></div>
+                    <div class="neo-profile-toggle"><span>Reacción hover</span><input type="checkbox" aria-label="Reacción hover" data-avatar-option="hover"></div>
+                    <div class="neo-profile-toggle"><span>Seguimiento de mirada</span><input type="checkbox" aria-label="Seguimiento de mirada" data-avatar-option="gaze"></div>
+                </details>
+                <div class="neo-profile-editor-actions">
+                    <button type="button" id="neoAvatarReset" class="neo-profile-button neo-profile-button--quiet">Restablecer</button>
+                    <button type="button" id="neoAvatarCancel" class="neo-profile-button neo-profile-button--quiet">Cancelar</button>
+                    <button type="button" id="neoAvatarSave" class="neo-profile-button neo-profile-button--primary">Guardar</button>
+                    <button type="button" id="neoAvatarExport" class="neo-profile-button neo-profile-button--quiet">Exportar SVG</button>
+                </div>
+            </div>
+        </section>
+        <aside class="neo-profile-side">
+            <section class="neo-profile-card neo-profile-identity">
+                <h3>Identidad</h3><label for="neoProfileUsername">Nombre de usuario</label>
+                <div class="neo-profile-name-row"><input id="neoProfileUsername" type="text" maxlength="32" autocomplete="nickname"><button type="button" id="neoProfileSaveName" class="neo-profile-button neo-profile-button--primary">Guardar</button></div>
+                <p class="neo-profile-help">Este es el nombre existente que usa Homescreen para el saludo.</p>
+                <p class="neo-profile-status" id="neoProfileStatus" role="status" aria-live="polite"></p>
+            </section>
+            <section class="neo-profile-card">
+                <div class="neo-profile-section-heading"><h3>Presets</h3><button type="button" id="neoPresetSave" class="neo-profile-button neo-profile-button--quiet">Guardar actual</button></div>
+                <div class="neo-profile-presets" id="neoProfilePresets"></div>
+            </section>
+            <section class="neo-profile-card neo-profile-data">
+                <h3>Tus datos</h3>
+                <dl><div><dt>Almacenamiento</dt><dd>Solo en este dispositivo</dd></div><div><dt>Presets</dt><dd id="neoProfilePresetCount">0</dd></div><div><dt>Espacio aproximado</dt><dd id="neoProfileStorageSize">—</dd></div><div><dt>Última modificación</dt><dd id="neoProfileUpdatedAt">—</dd></div><div><dt>Copia de seguridad</dt><dd id="neoProfileBackupStatus">No configurada</dd></div></dl>
+                <p>Tu perfil, nombre de usuario y NEO-Avatar-1 se guardan localmente en este dispositivo. No necesitas una cuenta ni se envían a un servidor. Si borras los datos del navegador o cambias de dispositivo, puedes perderlos si no tienes una copia de seguridad.</p>
+                <p>El perfil solo se incluye al crear una copia local descargada o copiada. No se envía mediante la sincronización con GitHub Gist.</p>
+            </section>
+        </aside>
+    </div>
+</section>
     </div>
     <script>
         const body = document.getElementById('mainBody');
@@ -2530,18 +2615,7 @@ function appIconMarkup(app) {
             group.append(summary, content);
             const wrapper = document.createElement('div');
             wrapper.className = 'settings-accordion-wrap';
-            const linkButton = document.createElement('button');
-            linkButton.className = 'settings-deep-link settings-group-deep-link';
-            linkButton.type = 'button';
-            linkButton.dataset.settingsLinkTarget = group.id;
-            linkButton.setAttribute('aria-label', `Copiar enlace a ${title}`);
-            linkButton.title = `Copiar enlace a ${title}`;
-            const linkIcon = document.createElement('i');
-            linkIcon.dataset.lucide = 'link';
-            linkIcon.setAttribute('aria-hidden', 'true');
-            linkButton.appendChild(linkIcon);
-            linkButton.addEventListener('click', () => copySettingsDeepLink(group.id));
-            wrapper.append(group, linkButton);
+            wrapper.append(group);
             panel.appendChild(wrapper);
             return { group, content };
         }
@@ -3307,7 +3381,6 @@ function appIconMarkup(app) {
 
         function bindSettingsDeepLinks() {
             document.querySelectorAll('.settings-accordion-content .setting-item-row').forEach(row => {
-                if (row.querySelector('.settings-deep-link')) return;
                 const group = row.closest('.settings-accordion');
                 if (!group) return;
                 let target = row.querySelector('input[id], .switch[id], .custom-dropdown[id], button[id], select[id], textarea[id]');
@@ -3322,25 +3395,134 @@ function appIconMarkup(app) {
                     row.id = id;
                     target = row;
                 }
-                const label = row.querySelector('.setting-label')?.textContent?.trim() || 'este ajuste';
-                const linkButton = document.createElement('button');
-                linkButton.className = 'settings-deep-link settings-row-deep-link';
-                linkButton.type = 'button';
-                linkButton.dataset.settingsLinkTarget = target.id;
-                linkButton.setAttribute('aria-label', `Copiar enlace a ${label}`);
-                linkButton.title = `Copiar enlace a ${label}`;
-                const icon = document.createElement('i');
-                icon.dataset.lucide = 'link';
-                icon.setAttribute('aria-hidden', 'true');
-                linkButton.appendChild(icon);
-                linkButton.addEventListener('click', event => {
-                    event.stopPropagation();
-                    copySettingsDeepLink(target.id);
-                });
-                row.classList.add('has-settings-deep-link');
-                row.appendChild(linkButton);
+                row.dataset.settingsDeepLinkTarget = target.id;
             });
-            if (window.lucide) window.lucide.createIcons();
+            bindSettingsContextMenu();
+        }
+
+        function bindSettingsContextMenu() {
+            if (setPanel.dataset.contextMenuBound === 'true') return;
+            setPanel.dataset.contextMenuBound = 'true';
+            const excluded = 'input, textarea, select, button, a, [contenteditable="true"], [draggable="true"], [role="slider"], [role="switch"], [role="checkbox"], [role="button"], .custom-dropdown, .switch, .settings-range-control, .setting-range-control, .settings-global-search, .neo-profile-view, .neo-profile-editor, .neo-profile-controls';
+            let hold = null;
+            let suppressClick = null;
+            let menu = null;
+            let outsideHandler = null;
+            let escapeHandler = null;
+
+            const eligibleTarget = target => {
+                if (!(target instanceof Element) || target.closest(excluded)) return null;
+                const anchor = target.closest('.settings-accordion-summary, .settings-accordion-content .setting-item-row');
+                if (!anchor || !setPanel.contains(anchor)) return null;
+                const selection = window.getSelection?.();
+                if (selection && !selection.isCollapsed) return null;
+                const group = anchor.closest('.settings-accordion');
+                const deepTarget = anchor.matches('.settings-accordion-summary')
+                    ? group?.id
+                    : anchor.dataset.settingsDeepLinkTarget || anchor.id;
+                return deepTarget ? { anchor, targetId: deepTarget } : null;
+            };
+
+            const closeMenu = () => {
+                if (!menu) return;
+                menu.remove();
+                menu = null;
+                if (outsideHandler) document.removeEventListener('pointerdown', outsideHandler, true);
+                if (escapeHandler) document.removeEventListener('keydown', escapeHandler, true);
+                outsideHandler = null;
+                escapeHandler = null;
+            };
+
+            const showMenu = (targetId, x, y) => {
+                closeMenu();
+                menu = document.createElement('div');
+                menu.className = 'settings-context-menu';
+                menu.setAttribute('role', 'menu');
+                const copy = document.createElement('button');
+                copy.type = 'button';
+                copy.setAttribute('role', 'menuitem');
+                copy.innerHTML = '<i data-lucide="link" aria-hidden="true"></i><span>Copiar enlace</span>';
+                copy.addEventListener('click', async () => {
+                    closeMenu();
+                    await copySettingsDeepLink(targetId);
+                });
+                menu.appendChild(copy);
+                document.body.appendChild(menu);
+                const rect = menu.getBoundingClientRect();
+                menu.style.left = `${Math.max(8, Math.min(x, window.innerWidth - rect.width - 8))}px`;
+                menu.style.top = `${Math.max(8, Math.min(y, window.innerHeight - rect.height - 8))}px`;
+                if (window.lucide) window.lucide.createIcons({ nodes: [menu] });
+                copy.focus();
+                outsideHandler = event => {
+                    if (!menu?.contains(event.target)) closeMenu();
+                };
+                escapeHandler = event => {
+                    if (event.key === 'Escape') {
+                        closeMenu();
+                        event.stopPropagation();
+                    }
+                };
+                document.addEventListener('pointerdown', outsideHandler, true);
+                document.addEventListener('keydown', escapeHandler, true);
+            };
+
+            const stopHold = () => {
+                if (!hold) return;
+                window.clearTimeout(hold.timer);
+                window.removeEventListener('pointermove', onPointerMove, true);
+                window.removeEventListener('pointerup', onPointerEnd, true);
+                window.removeEventListener('pointercancel', onPointerEnd, true);
+                window.removeEventListener('lostpointercapture', onPointerEnd, true);
+                hold = null;
+            };
+            const onPointerMove = event => {
+                if (!hold || event.pointerId !== hold.pointerId) return;
+                if (Math.hypot(event.clientX - hold.x, event.clientY - hold.y) > 9) stopHold();
+            };
+            const onPointerEnd = event => {
+                if (hold && event.pointerId === hold.pointerId) stopHold();
+            };
+
+            setPanel.addEventListener('contextmenu', event => {
+                const target = eligibleTarget(event.target);
+                if (!target) return;
+                event.preventDefault();
+                showMenu(target.targetId, event.clientX, event.clientY);
+            });
+            setPanel.addEventListener('pointerdown', event => {
+                stopHold();
+                if (event.pointerType !== 'touch') return;
+                const target = eligibleTarget(event.target);
+                if (!target) return;
+                hold = {
+                    pointerId: event.pointerId,
+                    x: event.clientX,
+                    y: event.clientY,
+                    anchor: target.anchor,
+                    targetId: target.targetId,
+                    timer: window.setTimeout(() => {
+                        if (!hold) return;
+                        const active = hold;
+                        stopHold();
+                        suppressClick = active.anchor;
+                        window.setTimeout(() => { suppressClick = null; }, 700);
+                        showMenu(active.targetId, active.x, active.y);
+                    }, 560)
+                };
+                window.addEventListener('pointermove', onPointerMove, true);
+                window.addEventListener('pointerup', onPointerEnd, true);
+                window.addEventListener('pointercancel', onPointerEnd, true);
+                window.addEventListener('lostpointercapture', onPointerEnd, true);
+            });
+            setPanel.addEventListener('scroll', stopHold, true);
+            setPanel.addEventListener('click', event => {
+                if (!suppressClick || !(event.target instanceof Element)) return;
+                if (suppressClick.contains(event.target) || event.target.contains(suppressClick)) {
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                    suppressClick = null;
+                }
+            }, true);
         }
 
         function openSettingsDeepLink(targetId, expectedCategory = '', expectedGroupKey = '', updateHash = true) {
@@ -6185,6 +6367,8 @@ function appIconMarkup(app) {
 
             async function getBackupConfig() {
                 const config = getSettingsConfig();
+                if (!window.NeoAvatarProfile) throw new Error('El perfil NEO-Avatar-1 no está disponible para la copia.');
+                config.neoAvatar1 = window.NeoAvatarProfile.getBackupProfile();
                 if (!window.HomescreenCustomTools) throw new Error('El gestor de herramientas no está disponible.');
                 config._homescreenCustomTools = await window.HomescreenCustomTools.exportBackup();
                 if (window.HomescreenWorkspace) config._homescreenWorkspace = await window.HomescreenWorkspace.exportBackup();
@@ -6247,6 +6431,12 @@ function appIconMarkup(app) {
                     settingsKeys.forEach(key => {
                         if (source[key] !== undefined) config[key] = serializeSettingsValue(key, source[key]);
                     });
+                    const avatarBackup = Object.prototype.hasOwnProperty.call(source, 'neoAvatar1')
+                        ? window.NeoAvatarProfile?.validateBackup(source.neoAvatar1)
+                        : null;
+                    if (Object.prototype.hasOwnProperty.call(source, 'neoAvatar1') && !avatarBackup) {
+                        throw new Error('El perfil NEO-Avatar-1 no está disponible para importar la copia.');
+                    }
                     if (!Object.prototype.hasOwnProperty.call(source, 'backgroundType') &&
                         Object.prototype.hasOwnProperty.call(source, 'bg')) {
                         config.backgroundType = source.bg === true || source.bg === 'true' ? 'particles' : 'none';
@@ -6267,6 +6457,7 @@ function appIconMarkup(app) {
                         await window.HomescreenWorkspace.importBackup(source._homescreenWorkspace);
                     }
                     Object.entries(config).forEach(([key, value]) => localStorage.setItem(key, value));
+                    if (avatarBackup) window.NeoAvatarProfile.importBackup(source.neoAvatar1);
                     markSetupComplete('import');
                     showToast(successMessage, 'refresh-cw');
                     setTimeout(() => { location.reload(); }, 1200);
