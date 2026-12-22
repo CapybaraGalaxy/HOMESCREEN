@@ -1,0 +1,1776 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Generador de Avatares Blobatar</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --bg: #050505;
+            --surface: #0a0a0c;
+            --surface-hover: #121215;
+            --glass: rgba(10, 10, 12, 0.72);
+            --glass-border: rgba(255, 255, 255, 0.055);
+            --text-main: #EEEEEE;
+            --text-muted: #6E6E78;
+            --accent-danger: #FF453A;
+            --accent-success: #34C759;
+            --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+            --ease-spring: cubic-bezier(0.34, 1.48, 0.64, 1);
+            --ease-blink: cubic-bezier(0.45, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            min-height: 100dvh;
+            overflow-x: hidden;
+            display: flex;
+            justify-content: center;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 920px;
+            min-height: 100dvh;
+            padding: env(safe-area-inset-top) 20px calc(env(safe-area-inset-bottom) + 28px) 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-top: 12px;
+        }
+
+        .header-title-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .app-icon-badge {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: radial-gradient(circle at top left, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.01));
+            border: 1px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.35s var(--ease-spring), border-color 0.25s var(--ease-smooth);
+        }
+
+        .app-icon-badge:hover {
+            transform: rotate(-6deg) scale(1.04);
+            border-color: rgba(255, 255, 255, 0.14);
+        }
+
+        h1 {
+            font-size: 1.1rem;
+            font-weight: 500;
+            letter-spacing: -0.01em;
+            color: var(--text-main);
+        }
+
+        .badge-counter {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+            background: rgba(255, 255, 255, 0.025);
+            padding: 3px 9px;
+            border-radius: 6px;
+            border: 1px solid var(--glass-border);
+            transition: transform 0.28s var(--ease-spring), color 0.25s var(--ease-smooth), border-color 0.25s var(--ease-smooth);
+        }
+
+        .badge-counter.pulse {
+            transform: scale(1.06);
+            color: var(--text-main);
+            border-color: rgba(255, 255, 255, 0.14);
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 16px;
+        }
+
+        @media (min-width: 768px) {
+            .main-layout {
+                grid-template-columns: 320px 1fr;
+            }
+        }
+
+        .preview-panel {
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 22px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            position: sticky;
+            top: 20px;
+            height: fit-content;
+            transition: border-color 0.3s var(--ease-smooth);
+        }
+
+        .svg-display-wrapper {
+            width: 224px;
+            height: 224px;
+            border-radius: 50%;
+            background:
+                radial-gradient(circle at 50% 28%, rgba(255, 255, 255, 0.045) 0%, rgba(12, 12, 16, 0.78) 62%, rgba(0, 0, 0, 0.95) 100%);
+            border: 1px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: visible;
+            cursor: pointer;
+            outline: none;
+            transition:
+                border-color 0.35s var(--ease-smooth),
+                box-shadow 0.45s var(--ease-smooth),
+                transform 0.35s var(--ease-spring);
+        }
+
+        .svg-display-wrapper.hover-enabled:hover,
+        .svg-display-wrapper.hover-enabled:focus-visible {
+            border-color: rgba(255, 255, 255, 0.16);
+            box-shadow: 0 16px 38px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        .svg-display-wrapper svg {
+            width: 192px;
+            height: 192px;
+            overflow: visible;
+        }
+
+        /* Secuenciación y easing orgánico para cuerpo, sombra y ojos */
+        .blob-motion-root {
+            transform-box: fill-box;
+            transform-origin: center bottom;
+            transition: transform 0.42s var(--ease-spring);
+        }
+
+        .blob-motion-root.idle-active {
+            animation: blob-body-idle 4.2s var(--ease-smooth) infinite;
+        }
+
+        .blob-contact-shadow {
+            transform-box: fill-box;
+            transform-origin: center center;
+            transition:
+                transform 0.42s var(--ease-spring),
+                opacity 0.42s var(--ease-smooth);
+        }
+
+        .blob-contact-shadow.idle-active {
+            animation: blob-shadow-idle 4.2s var(--ease-smooth) infinite;
+        }
+
+        .svg-display-wrapper.hover-enabled:hover .blob-motion-root,
+        .svg-display-wrapper.hover-enabled:focus-visible .blob-motion-root {
+            animation: none;
+            transform: translateY(-7px) scaleX(1.065) scaleY(0.945);
+        }
+
+        .svg-display-wrapper.hover-enabled:hover .blob-contact-shadow,
+        .svg-display-wrapper.hover-enabled:focus-visible .blob-contact-shadow {
+            animation: none;
+            transform: translateY(3px) scaleX(0.88) scaleY(0.84);
+            opacity: 0.24;
+        }
+
+        .svg-display-wrapper.hover-enabled:hover .blob-eye-left,
+        .svg-display-wrapper.hover-enabled:focus-visible .blob-eye-left {
+            transform: translateY(-2.4px) scale(1.055) rotate(-1.5deg);
+            transition: transform 0.28s var(--ease-spring) 0.02s;
+        }
+
+        .svg-display-wrapper.hover-enabled:hover .blob-eye-right,
+        .svg-display-wrapper.hover-enabled:focus-visible .blob-eye-right {
+            transform: translateY(-2.4px) scale(1.055) rotate(1.5deg);
+            transition: transform 0.28s var(--ease-spring) 0.055s;
+        }
+
+        .blob-eye-left,
+        .blob-eye-right {
+            transform-box: fill-box;
+            transform-origin: center center;
+            transition: transform 0.34s var(--ease-spring);
+        }
+
+        .blob-eye-left.idle-active {
+            animation: blob-eye-left-idle 4.2s var(--ease-smooth) 0.06s infinite;
+        }
+
+        .blob-eye-right.idle-active {
+            animation: blob-eye-right-idle 4.2s var(--ease-smooth) 0.11s infinite;
+        }
+
+        .blob-eye-lid {
+            transform-box: fill-box;
+            transform-origin: center center;
+            transition: transform 0.11s var(--ease-blink);
+        }
+
+        .blob-eye-lid.blink-steady-left {
+            animation: blob-blink-smooth 5.4s var(--ease-blink) 0s infinite;
+        }
+
+        .blob-eye-lid.blink-steady-right {
+            animation: blob-blink-smooth 5.4s var(--ease-blink) 0.05s infinite;
+        }
+
+        .blob-eye-lid.is-blinking {
+            transform: scaleY(0.06) !important;
+        }
+
+        .blob-shine-primary,
+        .blob-shine-secondary {
+            transform-box: fill-box;
+            transform-origin: center center;
+            transition: opacity 0.12s var(--ease-smooth), transform 0.28s var(--ease-spring);
+        }
+
+        .blob-shine-primary.blink-steady,
+        .blob-shine-secondary.blink-steady {
+            animation: blob-shine-smooth 5.4s var(--ease-blink) 0s infinite;
+        }
+
+        .blob-shine-primary.is-blinking,
+        .blob-shine-secondary.is-blinking {
+            opacity: 0 !important;
+        }
+
+        .svg-display-wrapper.hover-enabled:hover .blob-shine-primary,
+        .svg-display-wrapper.hover-enabled:focus-visible .blob-shine-primary {
+            transform: scale(1.14);
+        }
+
+        @keyframes blob-body-idle {
+            0%, 100% {
+                transform: translateY(0) scaleX(1) scaleY(1);
+            }
+            38% {
+                transform: translateY(-3.2px) scaleX(0.972) scaleY(1.036);
+            }
+            74% {
+                transform: translateY(1.6px) scaleX(1.028) scaleY(0.972);
+            }
+        }
+
+        @keyframes blob-shadow-idle {
+            0%, 100% {
+                transform: scaleX(1) scaleY(1);
+                opacity: 0.36;
+            }
+            38% {
+                transform: scaleX(0.92) scaleY(0.9);
+                opacity: 0.27;
+            }
+            74% {
+                transform: scaleX(1.04) scaleY(1.03);
+                opacity: 0.42;
+            }
+        }
+
+        @keyframes blob-eye-left-idle {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            40% {
+                transform: translateY(-1.3px);
+            }
+            76% {
+                transform: translateY(0.8px);
+            }
+        }
+
+        @keyframes blob-eye-right-idle {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            42% {
+                transform: translateY(-1.5px);
+            }
+            78% {
+                transform: translateY(0.9px);
+            }
+        }
+
+        @keyframes blob-blink-smooth {
+            0%, 90.5%, 100% {
+                transform: scaleY(1);
+            }
+            93.5% {
+                transform: scaleY(0.06);
+            }
+            96.5% {
+                transform: scaleY(1.04);
+            }
+        }
+
+        @keyframes blob-shine-smooth {
+            0%, 90%, 100% {
+                opacity: 0.92;
+            }
+            92.5%, 95% {
+                opacity: 0.04;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .blob-motion-root,
+            .blob-contact-shadow,
+            .blob-eye-left,
+            .blob-eye-right,
+            .blob-eye-lid,
+            .blob-shine-primary,
+            .blob-shine-secondary {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
+
+        .preview-hint {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            text-align: center;
+            line-height: 1.4;
+            transition: color 0.25s var(--ease-smooth);
+        }
+
+        .preview-actions {
+            display: flex;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .btn {
+            flex: 1;
+            height: 38px;
+            border-radius: 8px;
+            border: 1px solid var(--glass-border);
+            background: var(--surface-hover);
+            color: var(--text-main);
+            font-size: 0.82rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            cursor: pointer;
+            transition:
+                background 0.22s var(--ease-smooth),
+                border-color 0.22s var(--ease-smooth),
+                transform 0.28s var(--ease-spring);
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.12);
+            transform: translateY(-1px);
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-primary {
+            background: var(--text-main);
+            color: var(--bg);
+            border: none;
+            font-weight: 600;
+        }
+
+        .btn-primary:hover {
+            background: #DCDCDC;
+        }
+
+        .controls-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            transition: border-color 0.25s var(--ease-smooth);
+        }
+
+        .card:hover {
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .card-title {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .card-title-left {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .mini-action-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+            font-size: 0.72rem;
+            font-weight: 500;
+            text-transform: none;
+            letter-spacing: 0;
+            padding: 4px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition:
+                background 0.2s var(--ease-smooth),
+                border-color 0.2s var(--ease-smooth),
+                transform 0.25s var(--ease-spring);
+        }
+
+        .mini-action-btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.16);
+            transform: translateY(-1px);
+        }
+
+        .mini-action-btn:active {
+            transform: scale(0.96);
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-wrapper i {
+            position: absolute;
+            left: 12px;
+            color: var(--text-muted);
+            pointer-events: none;
+            transition: color 0.2s var(--ease-smooth);
+        }
+
+        input[type="text"] {
+            width: 100%;
+            height: 40px;
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            padding: 0 12px 0 38px;
+            color: var(--text-main);
+            font-size: 0.9rem;
+            outline: none;
+            transition:
+                border-color 0.24s var(--ease-smooth),
+                background 0.24s var(--ease-smooth),
+                box-shadow 0.24s var(--ease-smooth);
+        }
+
+        input[type="text"]:focus {
+            border-color: rgba(255, 255, 255, 0.22);
+            background: rgba(0, 0, 0, 0.85);
+            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.03);
+        }
+
+        .folders-scroll-area {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding-bottom: 2px;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .folders-scroll-area::-webkit-scrollbar {
+            display: none;
+        }
+
+        .pill-btn {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--glass-border);
+            color: var(--text-muted);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 400;
+            white-space: nowrap;
+            cursor: pointer;
+            transition:
+                background 0.24s var(--ease-smooth),
+                color 0.24s var(--ease-smooth),
+                border-color 0.24s var(--ease-smooth),
+                transform 0.28s var(--ease-spring);
+        }
+
+        .pill-btn:hover {
+            color: var(--text-main);
+            border-color: rgba(255, 255, 255, 0.14);
+            transform: translateY(-1px);
+        }
+
+        .pill-btn:active {
+            transform: scale(0.96);
+        }
+
+        .pill-btn.active {
+            background: var(--text-main);
+            color: var(--bg);
+            border-color: var(--text-main);
+            font-weight: 500;
+        }
+
+        .trait-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        @media (max-width: 480px) {
+            .trait-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .control-row {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        select {
+            width: 100%;
+            height: 36px;
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            padding: 0 10px;
+            color: var(--text-main);
+            font-size: 0.8rem;
+            outline: none;
+            cursor: pointer;
+            transition: border-color 0.22s var(--ease-smooth), background 0.22s var(--ease-smooth);
+        }
+
+        select:hover,
+        select:focus {
+            border-color: rgba(255, 255, 255, 0.2);
+            background: rgba(0, 0, 0, 0.82);
+        }
+
+        .toggles-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding-top: 2px;
+        }
+
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 7px 10px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.015);
+            border: 1px solid rgba(255, 255, 255, 0.035);
+            transition: background 0.22s var(--ease-smooth), border-color 0.22s var(--ease-smooth);
+        }
+
+        .toggle-row:hover {
+            background: rgba(255, 255, 255, 0.028);
+            border-color: rgba(255, 255, 255, 0.065);
+        }
+
+        .toggle-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+        }
+
+        .toggle-label {
+            font-size: 0.8rem;
+            color: var(--text-main);
+            font-weight: 400;
+        }
+
+        .toggle-sub {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 36px;
+            height: 20px;
+            flex-shrink: 0;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(255, 255, 255, 0.06);
+            transition: background-color 0.26s var(--ease-smooth), border-color 0.26s var(--ease-smooth);
+            border-radius: 20px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 12px;
+            width: 12px;
+            left: 3px;
+            bottom: 3px;
+            background-color: var(--text-muted);
+            transition: transform 0.3s var(--ease-spring), background-color 0.24s var(--ease-smooth);
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--text-main);
+            border-color: var(--text-main);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(16px);
+            background-color: var(--bg);
+        }
+
+        .code-block {
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            padding: 10px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.72rem;
+            line-height: 1.45;
+            color: #9A9AA3;
+            max-height: 190px;
+            overflow: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+            transition: opacity 0.25s var(--ease-smooth);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container" id="main-view">
+        <header>
+            <div class="header-title-area">
+                <div class="app-icon-badge">
+                    <i data-lucide="sparkles" size="18" style="color: var(--text-main);"></i>
+                </div>
+                <h1>Generador de Avatares</h1>
+            </div>
+            <div class="badge-counter" id="seed-hash-badge">0x0000</div>
+        </header>
+
+        <main class="main-layout">
+            <section class="preview-panel">
+                <div
+                    class="svg-display-wrapper hover-enabled"
+                    id="avatar-container"
+                    tabindex="0"
+                    role="button"
+                    aria-label="Vista previa interactiva del blob sin boca. Haz clic o mueve el cursor para probar su reacción"
+                >
+                </div>
+                <p class="preview-hint" id="preview-hint">
+                    Mueve el cursor o haz clic sobre el blob para probar su reacción
+                </p>
+                <div class="preview-actions">
+                    <button class="btn btn-primary" type="button" onclick="downloadSVG()">
+                        <i data-lucide="download" size="14"></i> SVG
+                    </button>
+                    <button class="btn" type="button" onclick="copySVGCode(this)">
+                        <i data-lucide="copy" size="14"></i> Código
+                    </button>
+                    <button class="btn" type="button" aria-label="Semilla aleatoria" onclick="randomizeSeed()">
+                        <i data-lucide="shuffle" size="14"></i>
+                    </button>
+                </div>
+            </section>
+
+            <section class="controls-panel">
+                <div class="card">
+                    <div class="card-title">
+                        <span class="card-title-left">
+                            <i data-lucide="key" size="14"></i> Semilla Determinista
+                        </span>
+                    </div>
+                    <div class="input-group">
+                        <div class="input-wrapper" id="seed-input-container">
+                            <i data-lucide="user" size="16"></i>
+                            <input type="text" id="seed-input" placeholder="Nombre, email o ID..." autocomplete="off">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        <span class="card-title-left">
+                            <i data-lucide="shapes" size="14"></i> Silueta Orgánica
+                        </span>
+                    </div>
+                    <div class="folders-scroll-area" id="shape-pills">
+                        <button class="pill-btn active" type="button" data-shape="auto" onclick="setShapeOverride('auto')">Auto</button>
+                        <button class="pill-btn" type="button" data-shape="organic" onclick="setShapeOverride('organic')">Orgánica</button>
+                        <button class="pill-btn" type="button" data-shape="round" onclick="setShapeOverride('round')">Pera Suave</button>
+                        <button class="pill-btn" type="button" data-shape="boxy" onclick="setShapeOverride('boxy')">Almohada</button>
+                        <button class="pill-btn" type="button" data-shape="nub" onclick="setShapeOverride('nub')">Oruga</button>
+                        <button class="pill-btn" type="button" data-shape="cloud" onclick="setShapeOverride('cloud')">Nube</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        <span class="card-title-left">
+                            <i data-lucide="sliders" size="14"></i> Rasgos Sin Boca y Animación
+                        </span>
+                        <button class="mini-action-btn" type="button" onclick="triggerManualBlink()">
+                            <i data-lucide="eye" size="12"></i> Pestañear
+                        </button>
+                    </div>
+
+                    <div class="trait-grid">
+                        <div class="control-row">
+                            <label for="eyes-override">Estilo de Ojos</label>
+                            <select id="eyes-override" onchange="updateOverrides()">
+                                <option value="auto">Auto</option>
+                                <option value="capsule">Cápsula Alargada</option>
+                                <option value="softArc">Arco Tierno</option>
+                                <option value="curious">Curiosos</option>
+                                <option value="wink">Guiño Dulce</option>
+                                <option value="sleepy">Soñolientos</option>
+                                <option value="glasses">Gafas Redondas</option>
+                            </select>
+                        </div>
+
+                        <div class="control-row">
+                            <label for="color-override">Paleta de Color</label>
+                            <select id="color-override" onchange="updateOverrides()">
+                                <option value="auto">Auto</option>
+                                <option value="pastel">Pastel Suave</option>
+                                <option value="darkMono">Monocromo</option>
+                                <option value="vibrant">Vibrante</option>
+                                <option value="neon">Neón</option>
+                                <option value="warm">Cálido</option>
+                                <option value="cool">Frío</option>
+                            </select>
+                        </div>
+
+                        <div class="control-row">
+                            <label for="accessory-override">Complemento</label>
+                            <select id="accessory-override" onchange="updateOverrides()">
+                                <option value="auto">Auto</option>
+                                <option value="blush">Sonrojo</option>
+                                <option value="shine">Destello</option>
+                                <option value="none">Ninguno</option>
+                                <option value="antenna">Brotes</option>
+                            </select>
+                        </div>
+
+                        <div class="control-row">
+                            <label for="blink-cadence">Ritmo de Pestañeo</label>
+                            <select id="blink-cadence" onchange="updateOverrides()">
+                                <option value="organic">Orgánico (Aleatorio)</option>
+                                <option value="steady">Constante (CSS)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="toggles-stack">
+                        <div class="toggle-row">
+                            <div class="toggle-meta">
+                                <span class="toggle-label">Animación Idle</span>
+                                <span class="toggle-sub">Respiración secuenciada en cuerpo, sombra y ojos</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="idle-toggle" onchange="updateAnimationToggles()">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="toggle-row">
+                            <div class="toggle-meta">
+                                <span class="toggle-label">Pestañeo</span>
+                                <span class="toggle-sub">Parpadeo suave con desfase y brillo sincronizado</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="blink-toggle" onchange="updateAnimationToggles()">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="toggle-row">
+                            <div class="toggle-meta">
+                                <span class="toggle-label">Hover y Mirada</span>
+                                <span class="toggle-sub">Reacción elástica al pasar el cursor y mirada sutil</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="hover-toggle" onchange="updateAnimationToggles()">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="toggle-row">
+                            <div class="toggle-meta">
+                                <span class="toggle-label">Transiciones Suaves</span>
+                                <span class="toggle-sub">Interpolación continua de siluetas y rasgos</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="morph-toggle" onchange="updateAnimationToggles()">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        <span class="card-title-left">
+                            <i data-lucide="code" size="14"></i> Salida SVG
+                        </span>
+                    </div>
+                    <div class="code-block" id="svg-code-preview">
+                        &lt;svg ... /&gt;
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        /**
+         * Estado global del editor Blobatar.
+         * Sin bocas en ningún modo; incluye interpolación suave de formas y estados,
+         * animaciones secuenciadas en idle, pestañeo y reacción/mirada en hover.
+         */
+        let appState = {
+            seed: "miel_suave@blob.es",
+            shapeOverride: "auto",
+            eyesOverride: "auto",
+            colorOverride: "auto",
+            accessoryOverride: "auto",
+            blinkCadence: "organic",
+            idleEnabled: true,
+            blinkEnabled: true,
+            hoverEnabled: true,
+            smoothTransitions: true
+        };
+
+        const PALETTES = {
+            pastel: ["#A7E8BD", "#FBCFE8", "#BAE6FD", "#FDE68A", "#DDD6FE"],
+            darkMono: ["#2A2A2E", "#18181A", "#3A3A40", "#121214", "#4A4A52"],
+            vibrant: ["#D13835", "#D97724", "#C79C2E", "#2A9D8F", "#7678ED"],
+            neon: ["#00B4D8", "#00F5D4", "#F72585", "#7209B7", "#3F37C9"],
+            warm: ["#E5989B", "#F6BD60", "#F28482", "#E07A5F"],
+            cool: ["#5C80BC", "#4EA8DE", "#64DFDF", "#748CAB"]
+        };
+
+        // 24 puntos en anillo alrededor de (100, 100) para interpolar cualquier silueta orgánica
+        // mediante curvas Catmull-Rom convertidas a segmentos cúbicos Bézier suaves.
+        const NUM_MORPH_POINTS = 24;
+
+        // Estado interpolado para transiciones continuas entre siluetas y matices expresivos
+        let morphAnimId = null;
+        let currentBodyPoints = null;
+        let targetBodyPoints = null;
+        let currentNuance = null;
+        let targetNuance = null;
+
+        // Estado de mirada sutil hacia el puntero dentro de la vista previa
+        let gazeRafId = null;
+        let pointerTarget = { x: 0, y: 0 };
+        let pointerSmoothed = { x: 0, y: 0 };
+
+        let organicBlinkTimer = null;
+        let hoverBlinkCooldown = 0;
+
+        /**
+         * Hash determinista a partir de una cadena de texto.
+         */
+        function stringToHash(str) {
+            let hash = 0;
+            for (let i = 0; i < str.length; i++) {
+                const char = str.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash |= 0;
+            }
+            return Math.abs(hash);
+        }
+
+        function getDeterministicTrait(hash, offset, options) {
+            const index = (hash + offset) % options.length;
+            return options[index];
+        }
+
+        /**
+         * Easing cúbico suave para interpolación de formas y matices.
+         */
+        function easeOutCubic(t) {
+            return 1 - Math.pow(1 - t, 3);
+        }
+
+        function lerp(a, b, t) {
+            return a + (b - a) * t;
+        }
+
+        function hexToRgb(hex) {
+            const clean = hex.replace('#', '');
+            const num = parseInt(clean, 16);
+            return {
+                r: (num >> 16) & 255,
+                g: (num >> 8) & 255,
+                b: num & 255
+            };
+        }
+
+        function lerpHexColor(hexA, hexB, t) {
+            const a = hexToRgb(hexA);
+            const b = hexToRgb(hexB);
+            const r = Math.round(lerp(a.r, b.r, t));
+            const g = Math.round(lerp(a.g, b.g, t));
+            const bl = Math.round(lerp(a.b, b.b, t));
+            return `#${[r, g, bl].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+        }
+
+        /**
+         * Calcula los 24 puntos radiales orgánicos de la silueta elegida para permitir
+         * morfología fluida entre formas (orgánica, pera suave, almohada, oruga, nube).
+         */
+        function computeShapePoints(shapeType, hash) {
+            const cx = 100;
+            const cy = 102;
+            const dA = ((hash % 9) - 4) * 0.65;
+            const dB = (((hash >> 3) % 9) - 4) * 0.65;
+            const dC = (((hash >> 6) % 9) - 4) * 0.55;
+
+            const pts = [];
+            for (let i = 0; i < NUM_MORPH_POINTS; i++) {
+                // Empezamos arriba (-PI/2) y avanzamos en sentido horario
+                const angle = -Math.PI / 2 + (i / NUM_MORPH_POINTS) * Math.PI * 2;
+                const cos = Math.cos(angle);
+                const sin = Math.sin(angle);
+
+                let rx = 70;
+                let ry = 70;
+                let shiftX = 0;
+                let shiftY = 0;
+
+                switch (shapeType) {
+                    case 'round': {
+                        // Pera suave / gota acogedora con base algo más ancha
+                        const lowerBoost = sin > 0 ? sin * 7 : 0;
+                        rx = 69 + lowerBoost + dA * 0.7;
+                        ry = 75 + dB * 0.6;
+                        shiftX = dC * 0.4;
+                        shiftY = -1;
+                        break;
+                    }
+                    case 'boxy': {
+                        // Almohada orgánica con esquinas redondeadas suaves (superelipse modulada)
+                        const cos4 = Math.pow(Math.abs(cos), 4);
+                        const sin4 = Math.pow(Math.abs(sin), 4);
+                        const squircle = 1 + 0.14 * (cos4 + sin4 - 0.5);
+                        rx = 72 * squircle + dA * 0.6;
+                        ry = 68 * squircle + dB * 0.6;
+                        shiftX = dC * 0.35;
+                        break;
+                    }
+                    case 'nub': {
+                        // Oruga / brote con inclinación y volumen asimétrico
+                        const tiltWave = Math.sin(angle - 0.55) * 7.5;
+                        rx = 68 + tiltWave + dA * 0.75;
+                        ry = 74 - Math.cos(angle + 0.4) * 4 + dB * 0.6;
+                        shiftX = 2.5 + dC * 0.5;
+                        shiftY = -1.5;
+                        break;
+                    }
+                    case 'cloud': {
+                        // Nube orgánica con lóbulos suaves alrededor del perímetro
+                        const lobes = Math.cos(angle * 4 - 0.6) * 5.2 + Math.sin(angle * 3 + 0.4) * 3.1;
+                        rx = 71 + lobes + dA * 0.55;
+                        ry = 67 + lobes * 0.85 + dB * 0.55;
+                        shiftY = 1.5;
+                        break;
+                    }
+                    case 'organic':
+                    default: {
+                        // Silueta orgánica asimétrica con cintura sutil y base suave
+                        const asym = Math.sin(angle * 2 + 0.35) * 4.5 + Math.cos(angle * 3 - 0.2) * 2.8;
+                        const topPinch = sin < -0.5 ? -3.5 * (-sin - 0.5) : 0;
+                        const bottomSpread = sin > 0.4 ? 4.5 * (sin - 0.4) : 0;
+                        rx = 70 + asym + bottomSpread + dA * 0.7;
+                        ry = 72 + asym * 0.7 + topPinch + dB * 0.65;
+                        shiftX = dC * 0.45;
+                        break;
+                    }
+                }
+
+                pts.push({
+                    x: cx + shiftX + cos * rx,
+                    y: cy + shiftY + sin * ry
+                });
+            }
+
+            return pts;
+        }
+
+        /**
+         * Convierte un array de puntos cerrados en un path SVG suave con curvas cúbicas Bézier
+         * (fórmula Catmull-Rom a Bezier cúbica).
+         */
+        function pointsToSmoothClosedPath(pts) {
+            const n = pts.length;
+            if (n < 3) return '';
+
+            const fmt = (val) => Number(val.toFixed(2));
+            let d = `M ${fmt(pts[0].x)} ${fmt(pts[0].y)}`;
+
+            for (let i = 0; i < n; i++) {
+                const p0 = pts[(i - 1 + n) % n];
+                const p1 = pts[i];
+                const p2 = pts[(i + 1) % n];
+                const p3 = pts[(i + 2) % n];
+
+                // Tensión suave (0.16) para evitar picos y mantener curvas orgánicas
+                const cp1x = p1.x + (p2.x - p0.x) / 6;
+                const cp1y = p1.y + (p2.y - p0.y) / 6;
+                const cp2x = p2.x - (p3.x - p1.x) / 6;
+                const cp2y = p2.y - (p3.y - p1.y) / 6;
+
+                d += ` C ${fmt(cp1x)} ${fmt(cp1y)}, ${fmt(cp2x)} ${fmt(cp2y)}, ${fmt(p2.x)} ${fmt(p2.y)}`;
+            }
+
+            return `${d} Z`;
+        }
+
+        /**
+         * Calcula los matices sin boca a partir del hash: separación entre ojos,
+         * altura vertical, inclinación ligera y colores.
+         */
+        function computeNuanceMetrics(state) {
+            const seedText = state.seed || "default";
+            const hash = stringToHash(seedText);
+
+            const shapes = ['organic', 'round', 'boxy', 'nub', 'cloud'];
+            const shapeType = state.shapeOverride === 'auto'
+                ? getDeterministicTrait(hash, 1, shapes)
+                : state.shapeOverride;
+
+            const eyesList = ['capsule', 'softArc', 'curious', 'wink', 'sleepy', 'glasses'];
+            const eyeType = state.eyesOverride === 'auto'
+                ? getDeterministicTrait(hash, 2, eyesList)
+                : state.eyesOverride;
+
+            const paletteKeys = Object.keys(PALETTES);
+            const paletteName = state.colorOverride === 'auto'
+                ? getDeterministicTrait(hash, 4, paletteKeys)
+                : state.colorOverride;
+            const palette = PALETTES[paletteName] || PALETTES.pastel;
+
+            const mainColor = palette[hash % palette.length];
+            const secondaryColor = palette[(hash + 1) % palette.length];
+            const eyeInkColor = paletteName === 'darkMono' ? '#ECECEC' : '#1E2430';
+
+            const accessories = ['blush', 'shine', 'none', 'antenna'];
+            const accessoryType = state.accessoryOverride === 'auto'
+                ? getDeterministicTrait(hash, 5, accessories)
+                : state.accessoryOverride;
+
+            // Matices orgánicos sutiles sin boca
+            const spreadOffset = ((hash % 9) - 4) * 0.9; // entre -3.6 y +3.6 px de separación
+            const heightOffset = (((hash >> 3) % 9) - 4) * 0.85; // entre -3.4 y +3.4 px de altura
+            const tiltDeg = (((hash >> 5) % 9) - 4) * 0.85; // ligera inclinación orgánica en grados
+
+            return {
+                shapeType,
+                eyeType,
+                paletteName,
+                mainColor,
+                secondaryColor,
+                eyeInkColor,
+                accessoryType,
+                spreadOffset,
+                heightOffset,
+                tiltDeg
+            };
+        }
+
+        /**
+         * Construye los ojos alargados y orgánicos (sin boca), inspirados en
+         * M41.94 51.68C40.8 60.9 40.76 60.97 37.3 60.54C33.84 60.11 33.82 60.04 34.96 50.82C36.1 41.6 36.14 41.53 39.6 41.96C43.06 42.39 43.08 42.47 41.94 51.68Z
+         */
+        function buildOrganicEyesSVG(nuance, useCssBlink, idleActive, shineColor, gazeOffset) {
+            const { eyeType, eyeInkColor, spreadOffset, heightOffset, tiltDeg } = nuance;
+
+            const leftLidClass = useCssBlink ? 'blob-eye-lid blink-steady-left' : 'blob-eye-lid';
+            const rightLidClass = useCssBlink ? 'blob-eye-lid blink-steady-right' : 'blob-eye-lid';
+            const shineClass = useCssBlink ? 'blob-shine-primary blink-steady' : 'blob-shine-primary';
+            const secShineClass = useCssBlink ? 'blob-shine-secondary blink-steady' : 'blob-shine-secondary';
+
+            const leftIdleClass = idleActive ? 'blob-eye-left idle-active' : 'blob-eye-left';
+            const rightIdleClass = idleActive ? 'blob-eye-right idle-active' : 'blob-eye-right';
+
+            const gx = gazeOffset.x.toFixed(2);
+            const gy = gazeOffset.y.toFixed(2);
+
+            const lx = (72.5 - spreadOffset).toFixed(2);
+            const rx = (127.5 + spreadOffset).toFixed(2);
+            const cy = (101.0 + heightOffset).toFixed(2);
+
+            // Cápsula orgánica inclinada centrada en (0,0) y posicionada con transform
+            const capsulePath = `M 5.6 0.4 C 3.4 17.8, 3.3 17.9, -3.2 17.1 C -9.7 16.3, -9.8 16.2, -7.6 -1.2 C -5.4 -18.6, -5.3 -18.7, 1.2 -17.9 C 7.7 -17.1, 7.8 -17.0, 5.6 0.4 Z`;
+
+            switch (eyeType) {
+                case 'softArc': {
+                    return `
+                        <g transform="translate(${gx}, ${gy})">
+                            <g class="${leftIdleClass}">
+                                <g transform="translate(${lx}, ${cy}) rotate(${(-tiltDeg).toFixed(2)})">
+                                    <g class="${leftLidClass}">
+                                        <path d="M -9.5 2.5 C -6.5 -9.5, 6.5 -9.5, 9.5 2.5" fill="none" stroke="${eyeInkColor}" stroke-width="5.2" stroke-linecap="round"/>
+                                    </g>
+                                </g>
+                            </g>
+                            <g class="${rightIdleClass}">
+                                <g transform="translate(${rx}, ${cy}) rotate(${tiltDeg.toFixed(2)})">
+                                    <g class="${rightLidClass}">
+                                        <path d="M -9.5 2.5 C -6.5 -9.5, 6.5 -9.5, 9.5 2.5" fill="none" stroke="${eyeInkColor}" stroke-width="5.2" stroke-linecap="round"/>
+                                    </g>
+                                </g>
+                            </g>
+                        </g>
+                    `;
+                }
+
+                case 'curious': {
+                    const tallCapsule = `M 6.4 0.6 C 3.8 21.2, 3.7 21.4, -3.8 20.4 C -11.3 19.4, -11.4 19.3, -8.8 -1.3 C -6.2 -21.9, -6.1 -22.1, 1.4 -21.1 C 8.9 -20.1, 9.0 -20.0, 6.4 0.6 Z`;
+                    return `
+                        <g transform="translate(${gx}, ${gy})">
+                            <g class="${leftIdleClass}">
+                                <g transform="translate(${lx}, ${cy}) rotate(${(-1.8 - tiltDeg).toFixed(2)})">
+                                    <g class="${leftLidClass}">
+                                        <path d="${tallCapsule}" fill="${eyeInkColor}"/>
+                                    </g>
+                                    <circle class="${shineClass}" cx="1.6" cy="-8.8" r="2.7" fill="${shineColor}" opacity="0.92"/>
+                                    <circle class="${secShineClass}" cx="-2.4" cy="8.5" r="1.35" fill="${shineColor}" opacity="0.62"/>
+                                </g>
+                            </g>
+                            <g class="${rightIdleClass}">
+                                <g transform="translate(${rx}, ${cy}) rotate(${(1.8 + tiltDeg).toFixed(2)})">
+                                    <g class="${rightLidClass}">
+                                        <path d="${tallCapsule}" fill="${eyeInkColor}"/>
+                                    </g>
+                                    <circle class="${shineClass}" cx="1.6" cy="-8.8" r="2.7" fill="${shineColor}" opacity="0.92"/>
+                                    <circle class="${secShineClass}" cx="-2.4" cy="8.5" r="1.35" fill="${shineColor}" opacity="0.62"/>
+                                </g>
+                            </g>
+                        </g>
+                    `;
+                }
+
+                case 'wink': {
+                    return `
+                        <g transform="translate(${gx}, ${gy})">
+                            <g class="${leftIdleClass}">
+                                <g transform="translate(${lx}, ${cy}) rotate(${(-1.4 - tiltDeg).toFixed(2)})">
+                                    <g class="${leftLidClass}">
+                                        <path d="${capsulePath}" fill="${eyeInkColor}"/>
+                                    </g>
+                                    <circle class="${shineClass}" cx="1.4" cy="-8.2" r="2.35" fill="${shineColor}" opacity="0.92"/>
+                                    <circle class="${secShineClass}" cx="-2.2" cy="7.2" r="1.15" fill="${shineColor}" opacity="0.58"/>
+                                </g>
+                            </g>
+                            <g class="${rightIdleClass}">
+                                <g transform="translate(${rx}, ${cy}) rotate(${tiltDeg.toFixed(2)})">
+                                    <g class="${rightLidClass}">
+                                        <path d="M -9 2.5 C -6 -7.2, 6 -7.2, 9 2.5" fill="none" stroke="${eyeInkColor}" stroke-width="5" stroke-linecap="round"/>
+                                    </g>
+                                </g>
+                            </g>
+                        </g>
+                    `;
+                }
+
+                case 'sleepy': {
+                    return `
+                        <g transform="translate(${gx}, ${gy})">
+                            <g class="${leftIdleClass}">
+                                <g transform="translate(${lx}, ${cy}) rotate(${(-tiltDeg).toFixed(2)})">
+                                    <g class="${leftLidClass}">
+                                        <path d="M -9.5 -1 Q 0 5.5 9.5 -1" fill="none" stroke="${eyeInkColor}" stroke-width="5" stroke-linecap="round"/>
+                                    </g>
+                                </g>
+                            </g>
+                            <g class="${rightIdleClass}">
+                                <g transform="translate(${rx}, ${cy}) rotate(${tiltDeg.toFixed(2)})">
+                                    <g class="${rightLidClass}">
+                                        <path d="M -9.5 -1 Q 0 5.5 9.5 -1" fill="none" stroke="${eyeInkColor}" stroke-width="5" stroke-linecap="round"/>
+                                    </g>
+                                </g>
+                            </g>
+                        </g>
+                    `;
+                }
+
+                case 'glasses': {
+                    const miniCapsule = `M 4.4 0.3 C 2.9 12.2, 2.8 12.3, -1.8 11.7 C -6.4 11.1, -6.5 11.0, -5.0 -0.9 C -3.5 -12.8, -3.4 -12.9, 1.2 -12.3 C 5.8 -11.7, 5.9 -11.6, 4.4 0.3 Z`;
+                    return `
+                        <g transform="translate(${gx}, ${gy})">
+                            <g class="${leftIdleClass}">
+                                <g transform="translate(${lx}, ${cy})">
+                                    <g class="${leftLidClass}">
+                                        <path d="${miniCapsule}" fill="${eyeInkColor}"/>
+                                    </g>
+                                    <circle class="${shineClass}" cx="1.2" cy="-5.8" r="1.85" fill="${shineColor}" opacity="0.92"/>
+                                    <circle class="${secShineClass}" cx="-1.5" cy="4.8" r="0.95" fill="${shineColor}" opacity="0.58"/>
+                                    <circle cx="0" cy="0" r="19.5" fill="none" stroke="${eyeInkColor}" stroke-width="3.2"/>
+                                </g>
+                            </g>
+                            <g class="${rightIdleClass}">
+                                <g transform="translate(${rx}, ${cy})">
+                                    <g class="${rightLidClass}">
+                                        <path d="${miniCapsule}" fill="${eyeInkColor}"/>
+                                    </g>
+                                    <circle class="${shineClass}" cx="1.2" cy="-5.8" r="1.85" fill="${shineColor}" opacity="0.92"/>
+                                    <circle class="${secShineClass}" cx="-1.5" cy="4.8" r="0.95" fill="${shineColor}" opacity="0.58"/>
+                                    <circle cx="0" cy="0" r="19.5" fill="none" stroke="${eyeInkColor}" stroke-width="3.2"/>
+                                </g>
+                            </g>
+                            <path d="M ${Number(lx) + 19.5} ${Number(cy) - 1} Q 100 ${Number(cy) - 4} ${Number(rx) - 19.5} ${Number(cy) - 1}" fill="none" stroke="${eyeInkColor}" stroke-width="3.2" stroke-linecap="round"/>
+                        </g>
+                    `;
+                }
+
+                case 'capsule':
+                default: {
+                    return `
+                        <g transform="translate(${gx}, ${gy})">
+                            <g class="${leftIdleClass}">
+                                <g transform="translate(${lx}, ${cy}) rotate(${(-1.4 - tiltDeg).toFixed(2)})">
+                                    <g class="${leftLidClass}">
+                                        <path d="${capsulePath}" fill="${eyeInkColor}"/>
+                                    </g>
+                                    <circle class="${shineClass}" cx="1.5" cy="-8.2" r="2.45" fill="${shineColor}" opacity="0.92"/>
+                                    <circle class="${secShineClass}" cx="-2.2" cy="7.4" r="1.2" fill="${shineColor}" opacity="0.6"/>
+                                </g>
+                            </g>
+                            <g class="${rightIdleClass}">
+                                <g transform="translate(${rx}, ${cy}) rotate(${(1.4 + tiltDeg).toFixed(2)})">
+                                    <g class="${rightLidClass}">
+                                        <path d="${capsulePath}" fill="${eyeInkColor}"/>
+                                    </g>
+                                    <circle class="${shineClass}" cx="1.5" cy="-8.2" r="2.45" fill="${shineColor}" opacity="0.92"/>
+                                    <circle class="${secShineClass}" cx="-2.2" cy="7.4" r="1.2" fill="${shineColor}" opacity="0.6"/>
+                                </g>
+                            </g>
+                        </g>
+                    `;
+                }
+            }
+        }
+
+        /**
+         * Complementos discretos sin boca (sonrojo, destello o brotes).
+         */
+        function buildAccessorySVG(nuance, gazeOffset) {
+            const { accessoryType, secondaryColor, eyeInkColor, spreadOffset, heightOffset } = nuance;
+            const gx = (gazeOffset.x * 0.45).toFixed(2);
+            const gy = (gazeOffset.y * 0.45).toFixed(2);
+            const blushXLeft = (56 - spreadOffset * 0.65).toFixed(2);
+            const blushXRight = (144 + spreadOffset * 0.65).toFixed(2);
+            const blushY = (113 + heightOffset * 0.65).toFixed(2);
+
+            switch (accessoryType) {
+                case 'shine':
+                    return `<path d="M 149 46 L 152.5 54.5 L 161 58 L 152.5 61.5 L 149 70 L 145.5 61.5 L 137 58 L 145.5 54.5 Z" fill="#FFFFFF" opacity="0.58"/>`;
+
+                case 'antenna':
+                    return `<path d="M 100 31 C 99 21, 95 16, 89 14" fill="none" stroke="${eyeInkColor}" stroke-width="3.2" stroke-linecap="round"/>
+                            <ellipse cx="86" cy="13" rx="6.5" ry="4" transform="rotate(-18 86 13)" fill="${secondaryColor}" stroke="${eyeInkColor}" stroke-width="2"/>`;
+
+                case 'none':
+                    return '';
+
+                case 'blush':
+                default:
+                    return `<g transform="translate(${gx}, ${gy})">
+                                <ellipse cx="${blushXLeft}" cy="${blushY}" rx="7.8" ry="4.5" fill="#FF6B8B" opacity="0.34"/>
+                                <ellipse cx="${blushXRight}" cy="${blushY}" rx="7.8" ry="4.5" fill="#FF6B8B" opacity="0.34"/>
+                            </g>`;
+            }
+        }
+
+        /**
+         * Ensambla el SVG del blob a partir de unos puntos de silueta dados y un objeto de matices.
+         */
+        function buildSVGFromPointsAndNuance(points, nuance, state, gazeOffset, includeEditorClasses = true) {
+            const bodyPath = pointsToSmoothClosedPath(points);
+            const useCssBlink = includeEditorClasses && state.blinkEnabled && state.blinkCadence === 'steady';
+            const idleActive = includeEditorClasses && Boolean(state.idleEnabled);
+
+            const eyesSVG = buildOrganicEyesSVG(nuance, useCssBlink, idleActive, '#FFFFFF', gazeOffset);
+            const accSVG = buildAccessorySVG(nuance, gazeOffset);
+
+            const motionClassAttr = includeEditorClasses
+                ? `class="blob-motion-root${idleActive ? ' idle-active' : ''}"`
+                : '';
+            const shadowClassAttr = includeEditorClasses
+                ? `class="blob-contact-shadow${idleActive ? ' idle-active' : ''}"`
+                : '';
+
+            // Luz cenital / borde superior suave + sombra de contacto en la base
+            return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="100%" height="100%">
+  <defs>
+    <linearGradient id="blobGrad" x1="18%" y1="4%" x2="82%" y2="96%">
+      <stop offset="0%" stop-color="${nuance.mainColor}" />
+      <stop offset="100%" stop-color="${nuance.secondaryColor}" />
+    </linearGradient>
+    <radialGradient id="blobZenithLight" cx="42%" cy="18%" r="58%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28" />
+      <stop offset="65%" stop-color="#FFFFFF" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="blobRimStroke" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.35" />
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.05" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.14" />
+    </linearGradient>
+  </defs>
+  <ellipse ${shadowClassAttr} cx="100" cy="182" rx="54" ry="7.5" fill="#000000" opacity="0.36" />
+  <g ${motionClassAttr}>
+    <path d="${bodyPath}" fill="url(#blobGrad)" />
+    <path d="${bodyPath}" fill="url(#blobZenithLight)" />
+    <path d="${bodyPath}" fill="none" stroke="url(#blobRimStroke)" stroke-width="1.6" />
+    ${accSVG}
+    ${eyesSVG}
+  </g>
+</svg>`;
+        }
+
+        /**
+         * Genera el SVG final limpio (sin clases ni animaciones internas del editor) para exportar o copiar.
+         */
+        function generateCleanExportSVG(state) {
+            const hash = stringToHash(state.seed || "default");
+            const nuance = computeNuanceMetrics(state);
+            const finalPoints = computeShapePoints(nuance.shapeType, hash);
+            return buildSVGFromPointsAndNuance(finalPoints, nuance, state, { x: 0, y: 0 }, false);
+        }
+
+        /**
+         * Actualiza el DOM de la vista previa y el bloque de código SVG.
+         */
+        function renderSceneFrame(points, nuance) {
+            const svgStr = buildSVGFromPointsAndNuance(points, nuance, appState, pointerSmoothed, true);
+            const container = document.getElementById('avatar-container');
+            container.innerHTML = svgStr;
+            document.getElementById('svg-code-preview').textContent = generateCleanExportSVG(appState);
+        }
+
+        /**
+         * Anima suavemente la transición entre las siluetas y colores anteriores y los nuevos.
+         */
+        function startStateTransition(nextPoints, nextNuance) {
+            if (morphAnimId) {
+                cancelAnimationFrame(morphAnimId);
+                morphAnimId = null;
+            }
+
+            if (!appState.smoothTransitions || !currentBodyPoints || !currentNuance) {
+                currentBodyPoints = nextPoints.map(p => ({ ...p }));
+                targetBodyPoints = nextPoints.map(p => ({ ...p }));
+                currentNuance = { ...nextNuance };
+                targetNuance = { ...nextNuance };
+                renderSceneFrame(currentBodyPoints, currentNuance);
+                return;
+            }
+
+            const startPoints = currentBodyPoints.map(p => ({ ...p }));
+            targetBodyPoints = nextPoints.map(p => ({ ...p }));
+
+            const startNuance = { ...currentNuance };
+            targetNuance = { ...nextNuance };
+
+            const duration = 380;
+            const startTime = performance.now();
+
+            const step = (now) => {
+                const rawT = Math.min(1, (now - startTime) / duration);
+                const easedT = easeOutCubic(rawT);
+
+                const blendedPoints = startPoints.map((sp, idx) => ({
+                    x: lerp(sp.x, targetBodyPoints[idx].x, easedT),
+                    y: lerp(sp.y, targetBodyPoints[idx].y, easedT)
+                }));
+
+                const blendedNuance = {
+                    ...targetNuance,
+                    mainColor: lerpHexColor(startNuance.mainColor, targetNuance.mainColor, easedT),
+                    secondaryColor: lerpHexColor(startNuance.secondaryColor, targetNuance.secondaryColor, easedT),
+                    eyeInkColor: lerpHexColor(startNuance.eyeInkColor, targetNuance.eyeInkColor, easedT),
+                    spreadOffset: lerp(startNuance.spreadOffset, targetNuance.spreadOffset, easedT),
+                    heightOffset: lerp(startNuance.heightOffset, targetNuance.heightOffset, easedT),
+                    tiltDeg: lerp(startNuance.tiltDeg, targetNuance.tiltDeg, easedT)
+                };
+
+                currentBodyPoints = blendedPoints;
+                currentNuance = blendedNuance;
+                renderSceneFrame(currentBodyPoints, currentNuance);
+
+                if (rawT < 1) {
+                    morphAnimId = requestAnimationFrame(step);
+                } else {
+                    morphAnimId = null;
+                }
+            };
+
+            morphAnimId = requestAnimationFrame(step);
+        }
+
+        /**
+         * Bucle suave de mirada al cursor usando requestAnimationFrame.
+         */
+        function startGazeLoop() {
+            if (gazeRafId) cancelAnimationFrame(gazeRafId);
+
+            const tick = () => {
+                const activeGazeX = appState.hoverEnabled ? pointerTarget.x : 0;
+                const activeGazeY = appState.hoverEnabled ? pointerTarget.y : 0;
+
+                const smoothFactor = appState.smoothTransitions ? 0.14 : 1;
+                pointerSmoothed.x = lerp(pointerSmoothed.x, activeGazeX, smoothFactor);
+                pointerSmoothed.y = lerp(pointerSmoothed.y, activeGazeY, smoothFactor);
+
+                if (
+                    currentBodyPoints &&
+                    currentNuance &&
+                    (Math.abs(pointerSmoothed.x - activeGazeX) > 0.02 ||
+                     Math.abs(pointerSmoothed.y - activeGazeY) > 0.02 ||
+                     Math.abs(pointerSmoothed.x) > 0.02 ||
+                     Math.abs(pointerSmoothed.y) > 0.02)
+                ) {
+                    if (!morphAnimId) {
+                        renderSceneFrame(currentBodyPoints, currentNuance);
+                    }
+                }
+
+                gazeRafId = requestAnimationFrame(tick);
+            };
+
+            gazeRafId = requestAnimationFrame(tick);
+        }
+
+        /**
+         * Ejecuta un pestañeo con micro-desfase entre ojo izquierdo y derecho.
+         */
+        function triggerManualBlink() {
+            if (!appState.blinkEnabled) return;
+            const lids = document.querySelectorAll('#avatar-container .blob-eye-lid');
+            const shines = document.querySelectorAll('#avatar-container .blob-shine-primary, #avatar-container .blob-shine-secondary');
+            if (!lids.length) return;
+
+            lids.forEach((lid, idx) => {
+                setTimeout(() => lid.classList.add('is-blinking'), idx * 38);
+            });
+            shines.forEach((shine, idx) => {
+                setTimeout(() => shine.classList.add('is-blinking'), idx * 32);
+            });
+
+            setTimeout(() => {
+                lids.forEach(lid => lid.classList.remove('is-blinking'));
+                shines.forEach(shine => shine.classList.remove('is-blinking'));
+            }, 185);
+        }
+
+        /**
+         * Programa intervalos orgánicos de pestañeo.
+         */
+        function scheduleOrganicBlinkLoop() {
+            if (organicBlinkTimer) {
+                clearTimeout(organicBlinkTimer);
+                organicBlinkTimer = null;
+            }
+
+            if (!appState.blinkEnabled || appState.blinkCadence !== 'organic') {
+                return;
+            }
+
+            const nextDelay = 2100 + Math.random() * 3500;
+            organicBlinkTimer = setTimeout(() => {
+                triggerManualBlink();
+
+                if (Math.random() < 0.22) {
+                    setTimeout(() => {
+                        triggerManualBlink();
+                    }, 270);
+                }
+
+                scheduleOrganicBlinkLoop();
+            }, nextDelay);
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem('blobatar_state', JSON.stringify(appState));
+            } catch (e) {
+                console.error('Error guardando estado:', e);
+            }
+        }
+
+        function renderApp() {
+            const seedText = appState.seed || "default";
+            const hashVal = stringToHash(seedText);
+            const badgeEl = document.getElementById('seed-hash-badge');
+            badgeEl.innerText = `0x${hashVal.toString(16).toUpperCase().padStart(4, '0')}`;
+            badgeEl.classList.add('pulse');
+            setTimeout(() => badgeEl.classList.remove('pulse'), 220);
+
+            const container = document.getElementById('avatar-container');
+            container.classList.toggle('hover-enabled', Boolean(appState.hoverEnabled));
+
+            const hintEl = document.getElementById('preview-hint');
+            hintEl.textContent = appState.hoverEnabled
+                ? 'Mueve el cursor o haz clic sobre el blob para probar su reacción'
+                : 'Haz clic sobre el blob para probar un pestañeo';
+
+            document.getElementById('seed-input').value = appState.seed;
+            document.getElementById('eyes-override').value = appState.eyesOverride;
+            document.getElementById('color-override').value = appState.colorOverride;
+            document.getElementById('accessory-override').value = appState.accessoryOverride;
+            document.getElementById('blink-cadence').value = appState.blinkCadence;
+
+            document.getElementById('idle-toggle').checked = Boolean(appState.idleEnabled);
+            document.getElementById('blink-toggle').checked = Boolean(appState.blinkEnabled);
+            document.getElementById('hover-toggle').checked = Boolean(appState.hoverEnabled);
+            document.getElementById('morph-toggle').checked = Boolean(appState.smoothTransitions);
+
+            const pills = document.querySelectorAll('#shape-pills .pill-btn');
+            pills.forEach(pill => {
+                const shapeAttr = pill.getAttribute('data-shape');
+                pill.classList.toggle('active', shapeAttr === appState.shapeOverride);
+            });
+
+            const nextNuance = computeNuanceMetrics(appState);
+            const nextPoints = computeShapePoints(nextNuance.shapeType, hashVal);
+            startStateTransition(nextPoints, nextNuance);
+
+            scheduleOrganicBlinkLoop();
+        }
+
+        function setShapeOverride(shape) {
+            appState.shapeOverride = shape;
+            saveData();
+            renderApp();
+        }
+
+        function updateOverrides() {
+            appState.eyesOverride = document.getElementById('eyes-override').value;
+            appState.colorOverride = document.getElementById('color-override').value;
+            appState.accessoryOverride = document.getElementById('accessory-override').value;
+            appState.blinkCadence = document.getElementById('blink-cadence').value;
+            saveData();
+            renderApp();
+        }
+
+        function updateAnimationToggles() {
+            appState.idleEnabled = document.getElementById('idle-toggle').checked;
+            appState.blinkEnabled = document.getElementById('blink-toggle').checked;
+            appState.hoverEnabled = document.getElementById('hover-toggle').checked;
+            appState.smoothTransitions = document.getElementById('morph-toggle').checked;
+
+            if (!appState.hoverEnabled) {
+                pointerTarget = { x: 0, y: 0 };
+            }
+
+            saveData();
+            renderApp();
+        }
+
+        function randomizeSeed() {
+            const randomSeeds = [
+                "nube_pastel",
+                "ojitos_suaves",
+                "miel_org",
+                "brisa_lenta",
+                "brote_verde",
+                "suspiro_azul",
+                "chispita_09"
+            ];
+            appState.seed = randomSeeds[Math.floor(Math.random() * randomSeeds.length)] + "_" + Math.floor(Math.random() * 100);
+            saveData();
+            renderApp();
+        }
+
+        function downloadSVG() {
+            const svgData = generateCleanExportSVG(appState);
+            const blob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const downloadLink = document.createElement('a');
+            downloadLink.href = url;
+            downloadLink.download = `blobatar-${(appState.seed || 'avatar').toLowerCase().replace(/[^a-z0-9]/g, '_')}.svg`;
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            document.body.removeChild(downloadLink);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function copySVGCode(btnEl) {
+            const svgData = generateCleanExportSVG(appState);
+            const finishFeedback = () => {
+                if (!btnEl) return;
+                const originalHTML = btnEl.innerHTML;
+                btnEl.innerHTML = `<i data-lucide="check" size="14"></i> Copiado`;
+                lucide.createIcons();
+                setTimeout(() => {
+                    btnEl.innerHTML = originalHTML;
+                    lucide.createIcons();
+                }, 1500);
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(svgData).then(finishFeedback).catch(() => {
+                    const ta = document.createElement('textarea');
+                    ta.value = svgData;
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(ta);
+                    finishFeedback();
+                });
+            } else {
+                const ta = document.createElement('textarea');
+                ta.value = svgData;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                finishFeedback();
+            }
+        }
+
+        window.onload = () => {
+            const savedState = localStorage.getItem('blobatar_state');
+            if (savedState) {
+                try {
+                    const parsed = JSON.parse(savedState);
+                    if (typeof parsed.animated === 'boolean' && typeof parsed.idleEnabled !== 'boolean') {
+                        parsed.idleEnabled = parsed.animated;
+                    }
+                    appState = { ...appState, ...parsed };
+                } catch (e) {
+                    console.error('Error cargando estado guardado:', e);
+                }
+            }
+
+            const seedInput = document.getElementById('seed-input');
+            seedInput.addEventListener('input', (e) => {
+                appState.seed = e.target.value;
+                saveData();
+                renderApp();
+            });
+
+            const previewStage = document.getElementById('avatar-container');
+
+            previewStage.addEventListener('click', () => {
+                triggerManualBlink();
+            });
+
+            previewStage.addEventListener('mousemove', (e) => {
+                if (!appState.hoverEnabled) return;
+                const rect = previewStage.getBoundingClientRect();
+                const normX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                const normY = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+                const clampedX = Math.max(-1, Math.min(1, normX));
+                const clampedY = Math.max(-1, Math.min(1, normY));
+                pointerTarget = {
+                    x: clampedX * 4.2,
+                    y: clampedY * 3.2
+                };
+            });
+
+            previewStage.addEventListener('mouseenter', () => {
+                if (!appState.hoverEnabled || !appState.blinkEnabled) return;
+                const now = Date.now();
+                if (now - hoverBlinkCooldown > 1400) {
+                    hoverBlinkCooldown = now;
+                    setTimeout(() => triggerManualBlink(), 150);
+                }
+            });
+
+            previewStage.addEventListener('mouseleave', () => {
+                pointerTarget = { x: 0, y: 0 };
+            });
+
+            renderApp();
+            startGazeLoop();
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>

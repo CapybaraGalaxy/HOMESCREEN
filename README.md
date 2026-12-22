@@ -85,15 +85,14 @@ La disponibilidad y el comportamiento concreto de cada modo dependen de la versi
 
 La aplicación dispone de un área de configuración desde la que se pueden ajustar diferentes aspectos de la experiencia. Las opciones se organizan por categorías para facilitar su localización.
 
-Entre los ámbitos de configuración del proyecto se encuentran:
+La navegación se organiza en cuatro categorías:
 
-- Inicio y comportamiento general.
-- Pantalla de inicio y presentación de los elementos.
-- Aplicaciones y accesos.
-- Apariencia.
-- Sonido y respuesta táctil.
-- Copia de seguridad y sincronización en la nube.
-- Sistema e información de la aplicación.
+- **Inicio:** panel y accesos rápidos.
+- **Personalización:** fondo, distribución, elementos de inicio, reloj, carpetas, estilo y rendimiento.
+- **Aplicaciones:** asistente para añadir aplicaciones y gestor.
+- **Sistema:** actualizaciones, copias, sincronización, preferencias, herramientas y mantenimiento.
+
+Los fondos admiten imágenes propias; la imagen original y las versiones procesadas se guardan localmente en IndexedDB. Las preferencias de oscurecimiento y desenfoque se conservan en el navegador.
 
 Los nombres, opciones y controles pueden evolucionar. Consulta la propia aplicación para conocer los ajustes disponibles en cada momento.
 
@@ -117,7 +116,7 @@ La lista anterior describe las áreas del proyecto, no garantiza que cada elemen
 
 El botón **+**, situado sobre Notificaciones, abre las herramientas flotantes nativas: nota rápida, calculadora, lista de tareas, Pomodoro y cronómetro. Sus ventanas se pueden mover, redimensionar, minimizar, maximizar y restaurar; Pomodoro y cronómetro también admiten burbujas PiP.
 
-En **Herramientas personalizadas** se pueden guardar documentos HTML con metadatos `homescreen-tool`, editarlos, duplicarlos, exportarlos o eliminarlos. Se ejecutan en un `iframe` con `sandbox`, almacenamiento IndexedDB separado por herramienta y una API limitada (`hs.storage`, `hs.notify`, `hs.window`, `hs.pip` y `hs.icons`). La política del iframe bloquea por defecto las conexiones, los marcos y la navegación. En **Ajustes > Opciones Avanzadas** se puede activar el permiso de conexiones HTTPS y WSS para herramientas de confianza; el permiso está desactivado de forma predeterminada y los cambios se aplican al volver a abrir las ventanas. Google Fonts y los recursos de Lucide permitidos siguen disponibles independientemente del permiso de conexiones. Los iconos Lucide locales se pueden insertar con `await hs.icons.render(document.querySelector('#icono'), 'heart')` o recuperar como SVG con `await hs.icons.svg('heart')`. Solo se permiten recursos HTTPS de `cdnjs.cloudflare.com`, `cdn.jsdelivr.net`, `unpkg.com`, `fonts.googleapis.com`, `fonts.gstatic.com`, `images.unsplash.com` y `raw.githubusercontent.com`; los scripts externos y las hojas de estilo de CDN requieren SRI (Google Fonts es la excepción). Los recursos multimedia remotos siguen bloqueados. La tienda oficial puede instalar o actualizar herramientas mediante enlaces `?hs_install=ID`, conservando sus datos persistentes durante una actualización. Las copias JSON y la sincronización de ajustes con Gist incluyen el código y los datos persistentes de estas herramientas; las copias anteriores siguen siendo compatibles.
+En **Herramientas personalizadas** se pueden guardar documentos HTML con metadatos `homescreen-tool`, editarlos, duplicarlos, exportarlos o eliminarlos. Se ejecutan en un `iframe` con `sandbox`, almacenamiento IndexedDB separado por herramienta y una API limitada (`hs.storage`, `hs.notify`, `hs.window`, `hs.pip` y `hs.icons`). La política del iframe bloquea por defecto las conexiones, los marcos y la navegación. En **Ajustes > Sistema > Herramientas avanzadas** se puede activar el permiso de conexiones HTTPS y WSS para herramientas de confianza; el permiso está desactivado de forma predeterminada y los cambios se aplican al volver a abrir las ventanas. Google Fonts y los recursos de Lucide permitidos siguen disponibles independientemente del permiso de conexiones. Los iconos Lucide locales se pueden insertar con `await hs.icons.render(document.querySelector('#icono'), 'heart')` o recuperar como SVG con `await hs.icons.svg('heart')`. Solo se permiten recursos HTTPS de `cdnjs.cloudflare.com`, `cdn.jsdelivr.net`, `unpkg.com`, `fonts.googleapis.com`, `fonts.gstatic.com`, `images.unsplash.com` y `raw.githubusercontent.com`; los scripts externos y las hojas de estilo de CDN requieren SRI (Google Fonts es la excepción). Los recursos multimedia remotos siguen bloqueados. La tienda oficial puede instalar o actualizar herramientas mediante enlaces `?hs_install=ID`, conservando sus datos persistentes durante una actualización. Las copias JSON y la sincronización de ajustes con Gist incluyen el código y los datos persistentes de estas herramientas; las copias anteriores siguen siendo compatibles.
 
 ## Datos, privacidad y funcionamiento local
 
@@ -131,7 +130,7 @@ Esto tiene varias implicaciones:
 - Los datos locales no se sincronizan automáticamente entre dispositivos salvo que una función específica indique lo contrario.
 - Borrar los datos del sitio, el almacenamiento del navegador o el perfil del navegador puede eliminar información guardada localmente.
 
-La sincronización opcional de **Ajustes → Sistema y Datos → Sincronización con GitHub Gist** permite guardar la configuración en un Gist; los Gists nuevos se crean como privados y los existentes mantienen su visibilidad actual. Requiere un Personal Access Token de GitHub con permiso de lectura y escritura para Gists. El token se guarda únicamente en el almacenamiento local de ese navegador, se envía a la API de GitHub para las operaciones de sincronización y no se incluye en el archivo de configuración. Protege el token como una credencial y revócalo desde GitHub cuando ya no lo necesites.
+La sincronización opcional de **Ajustes → Sistema → Copias de seguridad y sincronización → GitHub Gist** permite guardar la configuración en un Gist; los Gists nuevos se crean como privados y los existentes mantienen su visibilidad actual. Requiere un Personal Access Token de GitHub con permiso de lectura y escritura para Gists. El token se guarda únicamente en el almacenamiento local de ese navegador, se envía a la API de GitHub para las operaciones de sincronización y no se incluye en el archivo de configuración. Protege el token como una credencial y revócalo desde GitHub cuando ya no lo necesites.
 
 **Importante:** “local” no significa que todos los datos estén garantizados frente a pérdidas. El almacenamiento del navegador puede borrarse, limitarse o quedar inaccesible. Si la aplicación ofrece herramientas de copia de seguridad o exportación, utilízalas periódicamente para conservar la información que te importe.
 

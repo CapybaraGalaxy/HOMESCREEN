@@ -14,6 +14,7 @@
     const refreshStatus = document.getElementById("notificationsRefreshStatus");
     const list = document.getElementById("notificationsList");
     const summary = document.getElementById("notificationsSummary");
+    const floatingRoot = document.getElementById("floatingNotifications");
 
     if (!trigger || !panel || !closeButton || !refreshButton || !list || !summary) return;
 
@@ -70,8 +71,10 @@
     function writeJson(key, value) {
         try {
             localStorage.setItem(key, JSON.stringify(value));
+            return true;
         } catch (error) {
             console.warn("No se pudo guardar el estado de las notificaciones.", error);
+            return false;
         }
     }
 
@@ -125,6 +128,11 @@
         if (action.type === "internal") {
             const url = resolveInternalUrl(action.url);
             return url ? { type: "internal", url: action.url } : null;
+        }
+        if (action.type === "settings") {
+            return typeof action.target === "string" && /^[a-z][a-z0-9_-]*$/i.test(action.target)
+                ? { type: "settings", target: action.target }
+                : null;
         }
         if (action.type === "external") {
             const url = resolveExternalUrl(action.url);
@@ -388,7 +396,13 @@
 
     function performAction(notification) {
         const action = notification.action;
-        if (action.type === "internal") {
+        if (action.type === "settings") {
+            closePanel();
+            if (typeof window.openHomescreenSettingsLink !== "function" ||
+                !window.openHomescreenSettingsLink(action.target)) {
+                console.error(`No se pudo abrir el ajuste de notificación "${action.target}".`);
+            }
+        } else if (action.type === "internal") {
             closePanel();
             const url = resolveInternalUrl(action.url);
             if (url) window.location.assign(url);
@@ -426,6 +440,7 @@
             mainButton.type = "button";
         }
         const actionLabels = {
+            settings: "Abrir en Ajustes",
             internal: "Abrir página",
             external: "Abrir enlace",
             changelog: "Ver cambios",
@@ -433,8 +448,9 @@
         };
         if (notification.action.type !== "none") {
             mainButton.setAttribute("aria-label", `${notification.title}. ${actionLabels[notification.action.type]}`);
-            mainButton.addEventListener("click", () => {
+            mainButton.addEventListener("click", event => {
                 if (Date.now() < suppressCardClickUntil) return;
+                event.stopPropagation();
                 performAction(notification);
             });
         }
@@ -521,6 +537,147 @@
         render();
         updateBadge();
     }
+
+    const floatingDismissTimers = new WeakMap();
+
+    function dismissFloatingNotification(card) {
+        const timer = floatingDismissTimers.get(card);
+        if (timer) window.clearTimeout(timer);
+        floatingDismissTimers.delete(card);
+        if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+            card.remove();
+            return;
+        }
+        card.classList.add("is-dismissing");
+        window.setTimeout(() => card.remove(), 220);
+    }
+
+    function showFloatingNotification(notification, requestedActions = []) {
+        if (!floatingRoot) return false;
+        const existingCard = [...floatingRoot.children]
+            .find(card => card.dataset.notificationId === notification.id);
+        if (existingCard) {
+            const timer = floatingDismissTimers.get(existingCard);
+            if (timer) window.clearTimeout(timer);
+            floatingDismissTimers.delete(existingCard);
+            existingCard.remove();
+        }
+
+        const card = document.createElement("article");
+        card.className = "floating-notification";
+        card.dataset.notificationId = notification.id;
+        card.setAttribute("role", "status");
+        const icon = makeIcon(notification.icon, "floating-notification-icon");
+        const content = document.createElement("div");
+        content.className = "floating-notification-content";
+        const title = document.createElement("strong");
+        title.textContent = notification.title;
+        const message = document.createElement("p");
+        message.textContent = notification.message;
+        content.append(title, message);
+        const dismissButton = document.createElement("button");
+        dismissButton.type = "button";
+        dismissButton.className = "floating-notification-dismiss";
+        dismissButton.setAttribute("aria-label", "Descartar notificación");
+        dismissButton.appendChild(makeIcon("x"));
+        dismissButton.addEventListener("click", () => dismissFloatingNotification(card));
+        card.append(icon, content, dismissButton);
+
+        const actions = Array.isArray(requestedActions) ? requestedActions.slice(0, 3) : [];
+        const actionRow = document.createElement("div");
+        actionRow.className = "floating-notification-actions";
+        actions.forEach(action => {
+            if (!action || typeof action.label !== "string" || !action.label.trim() ||
+                action.label.length > 80 || typeof action.target !== "string" ||
+                !/^[a-z][a-z0-9_-]*$/i.test(action.target)) return;
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "floating-notification-action";
+            button.textContent = action.label.trim();
+            button.addEventListener("click", event => {
+                event.stopPropagation();
+                if (typeof window.openHomescreenSettingsLink !== "function" ||
+                    !window.openHomescreenSettingsLink(action.target)) {
+                    console.error(`No se pudo abrir el ajuste de notificación "${action.target}".`);
+                    return;
+                }
+                dismissFloatingNotification(card);
+            });
+            actionRow.appendChild(button);
+        });
+        if (actionRow.childElementCount) card.appendChild(actionRow);
+        floatingRoot.prepend(card);
+        while (floatingRoot.children.length > 3) {
+            const oldestCard = floatingRoot.lastElementChild;
+            const timer = floatingDismissTimers.get(oldestCard);
+            if (timer) window.clearTimeout(timer);
+            floatingDismissTimers.delete(oldestCard);
+            oldestCard.remove();
+        }
+        if (window.lucide) window.lucide.createIcons();
+
+        const scheduleDismiss = () => {
+            if (card.matches(":hover") || card.contains(document.activeElement)) return;
+            const timer = window.setTimeout(() => dismissFloatingNotification(card), 12000);
+            floatingDismissTimers.set(card, timer);
+        };
+        card.addEventListener("mouseenter", () => {
+            const timer = floatingDismissTimers.get(card);
+            if (timer) window.clearTimeout(timer);
+            floatingDismissTimers.delete(card);
+        });
+        card.addEventListener("mouseleave", scheduleDismiss);
+        card.addEventListener("focusin", () => {
+            const timer = floatingDismissTimers.get(card);
+            if (timer) window.clearTimeout(timer);
+            floatingDismissTimers.delete(card);
+        });
+        card.addEventListener("focusout", event => {
+            if (!card.contains(event.relatedTarget)) scheduleDismiss();
+        });
+        scheduleDismiss();
+        return true;
+    }
+
+    function publishLocalNotification(source) {
+        if (!source || typeof source !== "object" || Array.isArray(source)) {
+            console.error("No se publicó una notificación local: los datos no son válidos.");
+            return false;
+        }
+        let notification;
+        try {
+            notification = validateFeed({
+                schemaVersion: 1,
+                project: "Homescreen NEO",
+                updatedAt: new Date().toISOString(),
+                notifications: [source]
+            }).notifications[0];
+        } catch (error) {
+            console.error("No se publicó una notificación local porque su contenido no es válido.", error);
+            return false;
+        }
+
+        const now = Date.now();
+        const localNotifications = getLocalUpdateNotifications().filter(item =>
+            item.id !== notification.id &&
+            (item.expiresAt === null || Date.parse(item.expiresAt) > now)
+        );
+        localNotifications.unshift(notification);
+        localNotifications.length = Math.min(localNotifications.length, 30);
+        const saved = writeJson(UPDATE_NOTIFICATIONS_STORAGE_KEY, localNotifications);
+        const mergedNotifications = new Map((feed?.notifications || []).map(item => [item.id, item]));
+        localNotifications.forEach(item => mergedNotifications.set(item.id, item));
+        applyFeed({
+            schemaVersion: 1,
+            project: feed?.project || "Homescreen NEO",
+            updatedAt: new Date().toISOString(),
+            notifications: [...mergedNotifications.values()]
+        });
+        showFloatingNotification(notification, source.floatingActions);
+        return saved;
+    }
+
+    window.publishHomescreenNotification = publishLocalNotification;
 
     async function checkFeed(force = false) {
         const now = Date.now();
