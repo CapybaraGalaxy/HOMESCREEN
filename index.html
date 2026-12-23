@@ -232,6 +232,61 @@
         <div class="modal-buttons"><button class="modal-btn secondary" id="appConfirmCancelBtn" type="button">Cancelar</button><button class="modal-btn primary" id="appConfirmActionBtn" type="button">Confirmar</button></div>
     </div>
 
+    <div class="custom-modal neo-profile-modal" id="neoPresetModal" role="dialog" aria-modal="true" aria-labelledby="neoPresetModalTitle">
+        <div class="modal-title"><i data-lucide="bookmark-plus"></i><span id="neoPresetModalTitle">Guardar preset</span></div>
+        <div class="neo-modal-preset-head">
+            <div class="neo-modal-preset-preview" id="neoPresetModalPreview" aria-hidden="true"></div>
+            <div class="neo-modal-preset-copy">
+                <strong id="neoPresetModalHeading">Nuevo diseño</strong>
+                <span id="neoPresetModalMeta">Guarda la apariencia actual para reutilizarla cuando quieras.</span>
+            </div>
+        </div>
+        <label class="app-form-field neo-modal-field" for="neoPresetNameInput">
+            <span>Nombre del preset</span>
+            <input id="neoPresetNameInput" type="text" maxlength="32" autocomplete="off" placeholder="Ej. Nocturno neón">
+        </label>
+        <p class="neo-modal-error" id="neoPresetNameError" role="alert" hidden></p>
+        <div class="modal-buttons">
+            <button class="modal-btn secondary" id="neoPresetModalCancelBtn" type="button">Cancelar</button>
+            <button class="modal-btn neo-modal-btn-accent" id="neoPresetModalConfirmBtn" type="button">Guardar</button>
+        </div>
+    </div>
+
+    <div class="custom-modal neo-profile-modal neo-export-modal" id="neoAvatarExportModal" role="dialog" aria-modal="true" aria-labelledby="neoExportModalTitle">
+        <div class="modal-title"><i data-lucide="download"></i><span id="neoExportModalTitle">Exportar avatar</span></div>
+        <div class="neo-export-preview-wrap">
+            <div class="neo-export-preview" id="neoExportPreview" aria-label="Vista previa de exportación"></div>
+            <span class="neo-export-filename" id="neoExportFilename">NEO-Avatar-Usuario.png</span>
+        </div>
+        <div class="neo-export-options">
+            <div class="neo-export-group">
+                <span class="neo-export-label">Formato</span>
+                <div class="neo-segmented" role="radiogroup" aria-label="Formato de exportación">
+                    <button type="button" class="neo-segmented-btn is-active" data-export-format="png" role="radio" aria-checked="true">
+                        <strong>PNG</strong><small>Recomendado</small>
+                    </button>
+                    <button type="button" class="neo-segmented-btn" data-export-format="svg" role="radio" aria-checked="false">
+                        <strong>SVG</strong><small>Vectorial</small>
+                    </button>
+                </div>
+            </div>
+            <div class="neo-export-group" id="neoExportSizeGroup">
+                <span class="neo-export-label">Tamaño</span>
+                <div class="neo-segmented neo-segmented--3" role="radiogroup" aria-label="Tamaño de exportación PNG">
+                    <button type="button" class="neo-segmented-btn" data-export-size="512" role="radio" aria-checked="false">512 px</button>
+                    <button type="button" class="neo-segmented-btn is-active" data-export-size="1024" role="radio" aria-checked="true">1024 px</button>
+                    <button type="button" class="neo-segmented-btn" data-export-size="2048" role="radio" aria-checked="false">2048 px</button>
+                </div>
+            </div>
+            <p class="neo-export-note" id="neoExportNote">Imagen PNG de alta resolución (1024 × 1024 px), lista para usar en cualquier plataforma.</p>
+        </div>
+        <p class="neo-modal-error" id="neoExportError" role="alert" hidden></p>
+        <div class="modal-buttons">
+            <button class="modal-btn secondary" id="neoExportCancelBtn" type="button">Cancelar</button>
+            <button class="modal-btn neo-modal-btn-accent" id="neoExportDownloadBtn" type="button">Descargar PNG</button>
+        </div>
+    </div>
+
     <div class="custom-modal hs-install-modal" id="toolInstallModal" role="dialog" aria-modal="true" aria-labelledby="toolInstallTitle">
         <div class="modal-title"><i id="toolInstallIcon" data-lucide="download"></i><span id="toolInstallTitle">Instalar herramienta</span></div>
         <div class="hs-install-content" id="toolInstallContent"></div>
@@ -1904,7 +1959,7 @@ function appIconMarkup(app) {
     <aside class="settings-sidebar" aria-label="Categorías de configuración">
         <button class="settings-profile-card" id="settingsProfileCard" type="button" aria-label="Abrir Perfil">
             <span class="settings-profile-avatar" id="settingsProfileAvatar" aria-hidden="true"></span>
-            <span class="settings-profile-copy"><strong id="settingsProfileName">Usuario</strong><small>Perfil personal</small></span>
+            <span class="settings-profile-copy"><strong id="settingsProfileName">Usuario</strong></span>
             <i data-lucide="chevron-right" aria-hidden="true"></i>
         </button>
         <div class="settings-search-wrap">
@@ -2283,7 +2338,11 @@ function appIconMarkup(app) {
                         <input type="checkbox" id="githubGistSyncFavorites" checked>
                         <span>Favoritos</span>
                     </label>
-                    <p class="setting-desc gist-sync-note">Favoritos y datos de uso se eligen por separado. Al fusionar, se unen las listas guardadas sin duplicados. Para el uso se conserva el contador mayor de cada app; nunca se suman contadores, así que resincronizar no lo duplica ni representa estadísticas globales acumuladas.</p>
+                    <label class="gist-sync-option">
+                        <input type="checkbox" id="githubGistSyncProfile" checked>
+                        <span>Perfil y avatar NEO-Avatar-1 (incluye presets)</span>
+                    </label>
+                    <p class="setting-desc gist-sync-note">Cada tipo de dato se elige por separado. Al fusionar, se unen listas sin duplicados, en uso se conserva el contador mayor de cada app y en el perfil se mantiene la configuración más reciente junto con la combinación de presets.</p>
                 </div>
                 <div class="gist-sync-status" aria-live="polite">
                     <span id="githubGistLastSync">Todavía no hay sincronizaciones en este navegador.</span>
@@ -2447,79 +2506,271 @@ function appIconMarkup(app) {
 
     </div>
 </div>
-<section class="neo-profile-view" id="neoProfileView" aria-labelledby="neoProfileTitle" hidden>
+<section class="neo-profile-view" id="neoProfileView" aria-labelledby="neoProfileTitle" data-editing="false" hidden>
     <header class="neo-profile-header">
-        <button class="neo-profile-back" id="neoProfileBack" type="button"><i data-lucide="arrow-left" aria-hidden="true"></i><span>Volver a Ajustes</span></button>
-        <div><p>IDENTIDAD PERSONAL</p><h2 id="neoProfileTitle">Perfil</h2></div>
+        <button class="neo-profile-back" id="neoProfileBack" type="button"><i data-lucide="arrow-left" aria-hidden="true"></i><span id="neoProfileBackLabel">Volver a Ajustes</span></button>
+        <div class="neo-profile-header-copy">
+            <h2 id="neoProfileTitle">Perfil</h2>
+        </div>
     </header>
-    <div class="neo-profile-grid">
-        <section class="neo-profile-card neo-profile-editor" aria-labelledby="neoAvatarTitle">
+    <div class="neo-profile-layout">
+        <section class="neo-profile-card neo-profile-stage-col" aria-labelledby="neoAvatarTitle">
             <div class="neo-profile-preview-stage">
                 <div id="neoProfilePreview" class="neo-profile-preview" aria-label="Previsualización de NEO-Avatar-1"></div>
-                <span class="neo-profile-mode" id="neoProfileModeLabel">Automático</span>
-                <h3 id="neoAvatarTitle">NEO-Avatar-1</h3><p id="neoProfilePreviewName">Usuario</p>
+                <div class="neo-profile-preview-meta">
+                    <span class="neo-profile-mode" id="neoProfileModeLabel">Automático</span>
+                    <h3 id="neoAvatarTitle">NEO-Avatar-1</h3>
+                    <p id="neoProfilePreviewName">Usuario</p>
+                </div>
             </div>
-            <div class="neo-profile-mode-actions">
-                <button type="button" id="neoAvatarAuto" class="neo-profile-button neo-profile-button--quiet">Usar avatar automático</button>
-                <button type="button" id="neoAvatarEdit" class="neo-profile-button neo-profile-button--primary">Personalizar avatar</button>
+            <div class="neo-profile-mode-actions" id="neoProfileViewActions">
+                <button type="button" id="neoAvatarEdit" class="neo-profile-button neo-profile-button--primary">
+                    <i data-lucide="sliders-horizontal" aria-hidden="true"></i><span>Personalizar avatar</span>
+                </button>
+                <div class="neo-profile-mode-secondary">
+                    <button type="button" id="neoAvatarAuto" class="neo-profile-button neo-profile-button--quiet">Usar automático</button>
+                    <button type="button" id="neoProfileExportBtn" class="neo-profile-button neo-profile-button--quiet">
+                        <i data-lucide="download" aria-hidden="true"></i><span>Exportar</span>
+                    </button>
+                </div>
             </div>
-            <div class="neo-profile-controls" id="neoAvatarControls" hidden>
+            <div class="neo-profile-stage-tools" id="neoEditorStageTools" hidden>
+                <button type="button" id="neoEditorSavePresetBtn" class="neo-profile-button neo-profile-button--quiet">
+                    <i data-lucide="bookmark-plus" aria-hidden="true"></i><span>Guardar preset</span>
+                </button>
+                <button type="button" id="neoAvatarExport" class="neo-profile-button neo-profile-button--quiet">
+                    <i data-lucide="download" aria-hidden="true"></i><span>Exportar</span>
+                </button>
+                <button type="button" id="neoAvatarReset" class="neo-profile-button neo-profile-button--quiet">
+                    <i data-lucide="rotate-ccw" aria-hidden="true"></i><span>Restablecer</span>
+                </button>
+            </div>
+        </section>
+
+        <section class="neo-profile-editor-col" id="neoAvatarControls" aria-label="Controles de personalización de NEO-Avatar-1" hidden>
+            <div class="neo-profile-controls">
                 <details class="neo-profile-control-group" open>
-                    <summary>Apariencia</summary>
-                    <div class="neo-profile-control-grid">
-                        <div class="neo-profile-frame-field"><label for="neoAvatarFrame">Marco</label><select id="neoAvatarFrame" data-avatar-option="frame"><option value="none">Sin marco</option><option value="circle">Círculo</option><option value="squircle">Squircle</option><option value="rounded">Redondeado</option><option value="card">Tarjeta</option></select><span class="neo-frame-gallery" role="group" aria-label="Galería de marcos"><button type="button" data-frame-value="none" aria-label="Sin marco">○</button><button type="button" data-frame-value="circle" aria-label="Círculo">●</button><button type="button" data-frame-value="squircle" aria-label="Squircle">▣</button><button type="button" data-frame-value="rounded" aria-label="Redondeado">▢</button><button type="button" data-frame-value="card" aria-label="Tarjeta">▤</button></span></div>
-                        <label>Fondo<select data-avatar-option="backdrop"><option value="none">Ninguno</option><option value="subtle">Sutil</option><option value="radial">Radial</option><option value="grid">Cuadrícula</option><option value="solid">Sólido</option></select></label>
-                        <label id="neoBackdropColorField">Color de fondo<input type="color" data-avatar-option="backdropColor"></label>
-                        <label>Tamaño del SVG exportado<select data-avatar-option="size"><option value="96">96 px</option><option value="100%">100%</option><option value="120px">120 px</option><option value="160px">160 px</option></select></label>
-                        <label class="neo-profile-seed-field">Semilla<input type="text" maxlength="64" data-avatar-option="seed" autocomplete="off"></label>
-                        <label>Forma<select data-avatar-option="shapeOverride"><option value="auto">Automática</option><option value="organic">Orgánica</option><option value="round">Redonda</option><option value="boxy">Cuadrada suave</option><option value="nub">Nub</option><option value="cloud">Nube</option></select></label>
-                        <label>Ojos<select data-avatar-option="eyesOverride"><option value="auto">Automáticos</option><option value="meh">Serenos</option><option value="happy">Felices</option><option value="normal">Normales</option><option value="wink">Guiño</option><option value="surprised">Sorpresa</option><option value="glasses">Gafas</option></select></label>
-                        <label>Paleta<select data-avatar-option="colorOverride"><option value="auto">Automática</option><option value="darkMono">Monocroma</option><option value="vibrant">Vibrante</option><option value="pastel">Pastel</option><option value="neon">Neón</option><option value="warm">Cálida</option><option value="cool">Fría</option></select></label>
-                        <label>Accesorio<select data-avatar-option="accessoryOverride"><option value="auto">Automático</option><option value="none">Ninguno</option><option value="blush">Rubor</option><option value="shine">Destello</option><option value="antenna">Antena</option></select></label>
-                        <div class="neo-profile-toggle"><span>Mostrar boca</span><input type="checkbox" aria-label="Mostrar boca" data-avatar-option="includeMouth"></div>
-                        <label>Boca<select data-avatar-option="mouthOverride"><option value="auto">Automática</option><option value="flat">Recta</option><option value="smile">Sonrisa</option><option value="open">Abierta</option><option value="neutral">Neutra</option><option value="cute">Dulce</option></select></label>
+                    <summary><span><i data-lucide="palette" aria-hidden="true"></i>Apariencia</span><i class="neo-chevron" data-lucide="chevron-down" aria-hidden="true"></i></summary>
+                    <div class="neo-profile-control-body">
+                        <div class="neo-profile-frame-field">
+                            <span class="neo-field-label">Marco</span>
+                            <input type="hidden" id="neoAvatarFrame" data-avatar-option="frame" value="circle">
+                            <div class="neo-frame-gallery" role="group" aria-label="Marco del avatar">
+                                <button type="button" data-frame-value="none" aria-pressed="false" aria-label="Sin marco">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.5"/></svg>
+                                    <span>Ninguno</span>
+                                </button>
+                                <button type="button" data-frame-value="circle" aria-pressed="true" aria-label="Círculo">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+                                    <span>Círculo</span>
+                                </button>
+                                <button type="button" data-frame-value="squircle" aria-pressed="false" aria-label="Squircle">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+                                    <span>Squircle</span>
+                                </button>
+                                <button type="button" data-frame-value="rounded" aria-pressed="false" aria-label="Redondeado">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+                                    <span>Redond.</span>
+                                </button>
+                                <button type="button" data-frame-value="card" aria-pressed="false" aria-label="Tarjeta">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.8"/></svg>
+                                    <span>Tarjeta</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="neo-profile-control-grid">
+                            <label class="app-form-field"><span>Fondo</span>
+                                <select data-avatar-option="backdrop">
+                                    <option value="none">Ninguno</option>
+                                    <option value="subtle">Sutil</option>
+                                    <option value="radial">Radial</option>
+                                    <option value="grid">Cuadrícula</option>
+                                    <option value="solid">Sólido</option>
+                                </select>
+                            </label>
+                            <div class="app-form-field" id="neoBackdropColorField">
+                                <span>Color de fondo</span>
+                                <div class="neo-color-control">
+                                    <input type="color" id="neoBackdropColorPicker" data-avatar-option="backdropColor" aria-label="Selector visual de color de fondo">
+                                    <input type="text" id="neoBackdropColorHex" maxlength="7" spellcheck="false" autocomplete="off" placeholder="#222832" aria-label="Color de fondo en hexadecimal">
+                                </div>
+                            </div>
+                            <label class="app-form-field"><span>Forma</span>
+                                <select data-avatar-option="shapeOverride">
+                                    <option value="auto">Automática</option>
+                                    <option value="organic">Orgánica</option>
+                                    <option value="round">Redonda</option>
+                                    <option value="boxy">Cuadrada suave</option>
+                                    <option value="nub">Nub</option>
+                                    <option value="cloud">Nube</option>
+                                </select>
+                            </label>
+                            <label class="app-form-field"><span>Ojos</span>
+                                <select data-avatar-option="eyesOverride">
+                                    <option value="auto">Automáticos</option>
+                                    <option value="meh">Serenos</option>
+                                    <option value="happy">Felices</option>
+                                    <option value="normal">Normales</option>
+                                    <option value="wink">Guiño</option>
+                                    <option value="surprised">Sorpresa</option>
+                                    <option value="glasses">Gafas</option>
+                                </select>
+                            </label>
+                            <label class="app-form-field"><span>Paleta</span>
+                                <select data-avatar-option="colorOverride">
+                                    <option value="auto">Automática</option>
+                                    <option value="darkMono">Monocroma</option>
+                                    <option value="vibrant">Vibrante</option>
+                                    <option value="pastel">Pastel</option>
+                                    <option value="neon">Neón</option>
+                                    <option value="warm">Cálida</option>
+                                    <option value="cool">Fría</option>
+                                </select>
+                            </label>
+                            <label class="app-form-field"><span>Accesorio</span>
+                                <select data-avatar-option="accessoryOverride">
+                                    <option value="auto">Automático</option>
+                                    <option value="none">Ninguno</option>
+                                    <option value="blush">Rubor</option>
+                                    <option value="shine">Destello</option>
+                                    <option value="antenna">Antena</option>
+                                </select>
+                            </label>
+                        </div>
+
+                        <div class="neo-profile-switch-row">
+                            <span class="neo-switch-copy"><strong>Mostrar boca</strong><small>Añade una expresión debajo de los ojos</small></span>
+                            <button type="button" class="switch" role="switch" aria-checked="false" aria-label="Mostrar boca" data-avatar-switch="includeMouth"></button>
+                        </div>
+                        <label class="app-form-field neo-mouth-field" id="neoMouthField">
+                            <span>Boca</span>
+                            <select data-avatar-option="mouthOverride">
+                                <option value="auto">Automática</option>
+                                <option value="flat">Recta</option>
+                                <option value="smile">Sonrisa</option>
+                                <option value="open">Abierta</option>
+                                <option value="neutral">Neutra</option>
+                                <option value="cute">Dulce</option>
+                            </select>
+                        </label>
                     </div>
                 </details>
-                <details class="neo-profile-control-group"><summary>Proporciones</summary>
-                    <label class="neo-profile-range">Tamaño de los ojos <output data-avatar-value="eyeScale">1</output><input type="range" min="0.5" max="1.5" step="0.05" data-avatar-option="eyeScale"></label>
-                    <label class="neo-profile-range">Tamaño del cuerpo <output data-avatar-value="bodyScale">1</output><input type="range" min="0.6" max="1.4" step="0.05" data-avatar-option="bodyScale"></label>
+
+                <details class="neo-profile-control-group">
+                    <summary><span><i data-lucide="move-diagonal-2" aria-hidden="true"></i>Proporciones</span><i class="neo-chevron" data-lucide="chevron-down" aria-hidden="true"></i></summary>
+                    <div class="neo-profile-control-body">
+                        <div class="neo-range-block">
+                            <div class="neo-range-head">
+                                <label for="neoEyeScaleInput">Tamaño de los ojos</label>
+                                <div class="neo-range-meta">
+                                    <output id="neoEyeScaleValue" data-avatar-value="eyeScale">100%</output>
+                                    <button type="button" class="neo-range-reset" data-reset-range="eyeScale" title="Restaurar 100%" aria-label="Restaurar tamaño de ojos al 100%" hidden>Restaurar</button>
+                                </div>
+                            </div>
+                            <div class="settings-range-control neo-range-control">
+                                <input id="neoEyeScaleInput" type="range" min="0.5" max="1.5" step="0.05" data-avatar-option="eyeScale">
+                            </div>
+                        </div>
+                    </div>
                 </details>
-                <details class="neo-profile-control-group"><summary>Iluminación</summary>
-                    <div class="neo-profile-toggle"><span>Sombra de contacto</span><input type="checkbox" aria-label="Sombra de contacto" data-avatar-option="showShadow"></div>
-                    <div class="neo-profile-toggle"><span>Luz de borde</span><input type="checkbox" aria-label="Luz de borde" data-avatar-option="showRimLight"></div>
-                    <div class="neo-profile-toggle"><span>Contorno</span><input type="checkbox" aria-label="Contorno" data-avatar-option="showBorder"></div>
+
+                <details class="neo-profile-control-group">
+                    <summary><span><i data-lucide="sun" aria-hidden="true"></i>Iluminación</span><i class="neo-chevron" data-lucide="chevron-down" aria-hidden="true"></i></summary>
+                    <div class="neo-profile-control-body neo-profile-switch-list">
+                        <div class="neo-profile-switch-row">
+                            <span class="neo-switch-copy"><strong>Sombra de contacto</strong><small>Proyecta una base suave bajo el avatar</small></span>
+                            <button type="button" class="switch on" role="switch" aria-checked="true" aria-label="Sombra de contacto" data-avatar-switch="showShadow"></button>
+                        </div>
+                        <div class="neo-profile-switch-row">
+                            <span class="neo-switch-copy"><strong>Luz de borde</strong><small>Añade volumen y reflejo superior</small></span>
+                            <button type="button" class="switch on" role="switch" aria-checked="true" aria-label="Luz de borde" data-avatar-switch="showRimLight"></button>
+                        </div>
+                        <div class="neo-profile-switch-row">
+                            <span class="neo-switch-copy"><strong>Contorno</strong><small>Perfila sutilmente la silueta</small></span>
+                            <button type="button" class="switch on" role="switch" aria-checked="true" aria-label="Contorno" data-avatar-switch="showBorder"></button>
+                        </div>
+                    </div>
                 </details>
-                <details class="neo-profile-control-group"><summary>Animaciones</summary>
-                    <div class="neo-profile-toggle"><span>Activar animaciones</span><input type="checkbox" aria-label="Activar animaciones" data-avatar-option="animated"></div>
-                    <div class="neo-profile-toggle"><span>Movimiento idle</span><input type="checkbox" aria-label="Movimiento idle" data-avatar-option="idle"></div>
-                    <div class="neo-profile-toggle"><span>Parpadeo</span><input type="checkbox" aria-label="Parpadeo" data-avatar-option="blink"></div>
-                    <div class="neo-profile-toggle"><span>Reacción hover</span><input type="checkbox" aria-label="Reacción hover" data-avatar-option="hover"></div>
-                    <div class="neo-profile-toggle"><span>Seguimiento de mirada</span><input type="checkbox" aria-label="Seguimiento de mirada" data-avatar-option="gaze"></div>
+
+                <details class="neo-profile-control-group">
+                    <summary><span><i data-lucide="sparkles" aria-hidden="true"></i>Animaciones</span><i class="neo-chevron" data-lucide="chevron-down" aria-hidden="true"></i></summary>
+                    <div class="neo-profile-control-body">
+                        <div class="neo-profile-switch-row">
+                            <span class="neo-switch-copy"><strong>Activar animaciones</strong><small>Movimiento suave, parpadeo, hover y mirada</small></span>
+                            <button type="button" class="switch" role="switch" aria-checked="false" aria-label="Activar animaciones" data-avatar-switch="animated"></button>
+                        </div>
+                        <p class="neo-profile-inline-note" id="neoMotionNote" hidden>Tu sistema tiene activada la reducción de movimiento, por lo que las animaciones permanecen en pausa.</p>
+                    </div>
                 </details>
-                <div class="neo-profile-editor-actions">
-                    <button type="button" id="neoAvatarReset" class="neo-profile-button neo-profile-button--quiet">Restablecer</button>
+
+                <details class="neo-profile-control-group neo-profile-control-group--advanced">
+                    <summary><span><i data-lucide="settings-2" aria-hidden="true"></i>Avanzado</span><i class="neo-chevron" data-lucide="chevron-down" aria-hidden="true"></i></summary>
+                    <div class="neo-profile-control-body">
+                        <label class="app-form-field" for="neoAvatarSeedInput">
+                            <span>Semilla personalizada</span>
+                            <div class="neo-seed-row">
+                                <input id="neoAvatarSeedInput" type="text" maxlength="64" data-avatar-option="seed" autocomplete="off" spellcheck="false">
+                                <button type="button" id="neoSeedUseUsernameBtn" class="neo-profile-button neo-profile-button--quiet">Usar nombre</button>
+                            </div>
+                        </label>
+                        <p class="neo-profile-inline-note">Determina los rasgos automáticos de tu avatar. Normalmente no necesitas cambiarla.</p>
+                    </div>
+                </details>
+            </div>
+
+            <div class="neo-profile-editor-actions">
+                <div class="neo-editor-quick-mobile">
+                    <button type="button" id="neoEditorSavePresetMobileBtn" class="neo-profile-button neo-profile-button--quiet" aria-label="Guardar como preset">
+                        <i data-lucide="bookmark-plus" aria-hidden="true"></i><span>Preset</span>
+                    </button>
+                    <button type="button" id="neoEditorExportMobileBtn" class="neo-profile-button neo-profile-button--quiet" aria-label="Exportar avatar">
+                        <i data-lucide="download" aria-hidden="true"></i><span>Exportar</span>
+                    </button>
+                    <button type="button" id="neoEditorResetMobileBtn" class="neo-profile-button neo-profile-button--quiet" aria-label="Restablecer valores">
+                        <i data-lucide="rotate-ccw" aria-hidden="true"></i><span>Restablecer</span>
+                    </button>
+                </div>
+                <div class="neo-editor-primary-actions">
                     <button type="button" id="neoAvatarCancel" class="neo-profile-button neo-profile-button--quiet">Cancelar</button>
-                    <button type="button" id="neoAvatarSave" class="neo-profile-button neo-profile-button--primary">Guardar</button>
-                    <button type="button" id="neoAvatarExport" class="neo-profile-button neo-profile-button--quiet">Exportar SVG</button>
+                    <button type="button" id="neoAvatarSave" class="neo-profile-button neo-profile-button--primary">
+                        <i data-lucide="check" aria-hidden="true"></i><span>Guardar</span>
+                    </button>
                 </div>
             </div>
         </section>
-        <aside class="neo-profile-side">
+
+        <aside class="neo-profile-side" id="neoProfileSide">
             <section class="neo-profile-card neo-profile-identity">
-                <h3>Identidad</h3><label for="neoProfileUsername">Nombre de usuario</label>
-                <div class="neo-profile-name-row"><input id="neoProfileUsername" type="text" maxlength="32" autocomplete="nickname"><button type="button" id="neoProfileSaveName" class="neo-profile-button neo-profile-button--primary">Guardar</button></div>
-                <p class="neo-profile-help">Este es el nombre existente que usa Homescreen para el saludo.</p>
+                <h3>Identidad</h3>
+                <label class="app-form-field" for="neoProfileUsername"><span>Nombre de usuario</span></label>
+                <div class="neo-profile-name-row">
+                    <input id="neoProfileUsername" type="text" maxlength="32" autocomplete="nickname" placeholder="Tu nombre">
+                    <button type="button" id="neoProfileSaveName" class="neo-profile-button neo-profile-button--primary">Guardar</button>
+                </div>
+                <p class="neo-profile-help">Este es el nombre que usa Homescreen para el saludo y tu avatar automático.</p>
                 <p class="neo-profile-status" id="neoProfileStatus" role="status" aria-live="polite"></p>
             </section>
-            <section class="neo-profile-card">
-                <div class="neo-profile-section-heading"><h3>Presets</h3><button type="button" id="neoPresetSave" class="neo-profile-button neo-profile-button--quiet">Guardar actual</button></div>
+            <section class="neo-profile-card neo-profile-presets-card">
+                <div class="neo-profile-section-heading">
+                    <h3>Presets <span class="neo-preset-badge" id="neoProfilePresetBadge">0</span></h3>
+                    <button type="button" id="neoPresetSave" class="neo-profile-button neo-profile-button--quiet">
+                        <i data-lucide="bookmark-plus" aria-hidden="true"></i><span>Guardar actual</span>
+                    </button>
+                </div>
                 <div class="neo-profile-presets" id="neoProfilePresets"></div>
             </section>
             <section class="neo-profile-card neo-profile-data">
                 <h3>Tus datos</h3>
-                <dl><div><dt>Almacenamiento</dt><dd>Solo en este dispositivo</dd></div><div><dt>Presets</dt><dd id="neoProfilePresetCount">0</dd></div><div><dt>Espacio aproximado</dt><dd id="neoProfileStorageSize">—</dd></div><div><dt>Última modificación</dt><dd id="neoProfileUpdatedAt">—</dd></div><div><dt>Copia de seguridad</dt><dd id="neoProfileBackupStatus">No configurada</dd></div></dl>
-                <p>Tu perfil, nombre de usuario y NEO-Avatar-1 se guardan localmente en este dispositivo. No necesitas una cuenta ni se envían a un servidor. Si borras los datos del navegador o cambias de dispositivo, puedes perderlos si no tienes una copia de seguridad.</p>
-                <p>El perfil solo se incluye al crear una copia local descargada o copiada. No se envía mediante la sincronización con GitHub Gist.</p>
+                <dl>
+                    <div><dt>Almacenamiento</dt><dd>Local en este dispositivo</dd></div>
+                    <div><dt>Presets guardados</dt><dd id="neoProfilePresetCount">0 / 40</dd></div>
+                    <div><dt>Espacio aproximado</dt><dd id="neoProfileStorageSize">—</dd></div>
+                    <div><dt>Última modificación</dt><dd id="neoProfileUpdatedAt">—</dd></div>
+                    <div><dt>Copia local</dt><dd id="neoProfileBackupStatus">—</dd></div>
+                    <div><dt>GitHub Gist</dt><dd id="neoProfileGistStatus">—</dd></div>
+                </dl>
+                <p>Tu perfil, nombre de usuario, NEO-Avatar-1 y presets se guardan localmente en este dispositivo. Puedes incluirlos en tus copias de seguridad locales y sincronizarlos opcionalmente con GitHub Gist desde <strong>Ajustes › Sistema › Copias de seguridad</strong>.</p>
             </section>
         </aside>
     </div>
@@ -3534,6 +3785,7 @@ function appIconMarkup(app) {
                 return false;
             }
             ensureSettingsInitialized();
+            window.NeoAvatarProfile?.resetView?.();
             if (!setPanel.classList.contains('active')) {
                 clearGlobalShortcutBuffer();
                 setPanel.classList.add('active');
@@ -4498,8 +4750,20 @@ function appIconMarkup(app) {
             externalBackdrop.setAttribute('aria-hidden', String(!hasExternalStyleModal));
         }
 
-        function closeSettings(skipWizardGuard = false) {
+        function closeSettings(skipWizardGuard = false, skipProfileGuard = false) {
             if (!setPanel || !setPanel.classList.contains('active')) return;
+            if (!skipProfileGuard && window.NeoAvatarProfile?.hasUnsavedChanges?.()) {
+                requestAppConfirmation({
+                    title: 'Descartar cambios del avatar',
+                    message: 'Tienes cambios sin guardar en el editor de avatar. ¿Quieres descartarlos y cerrar los ajustes?',
+                    confirmLabel: 'Descartar',
+                    onConfirm: () => {
+                        window.NeoAvatarProfile?.resetView?.();
+                        closeSettings(skipWizardGuard, true);
+                    }
+                });
+                return;
+            }
             if (!skipWizardGuard &&
                 document.querySelector('.settings-tab-panel[data-panel="apps"].active') &&
                 appWizardHasChanges()) {
@@ -4509,11 +4773,12 @@ function appIconMarkup(app) {
                     confirmLabel: 'Descartar',
                     onConfirm: () => {
                         resetAppWizard();
-                        closeSettings(true);
+                        closeSettings(true, skipProfileGuard);
                     }
                 });
                 return;
             }
+            window.NeoAvatarProfile?.resetView?.();
             setPanel.classList.remove('active');
             syncOverlayState();
             if (history.state && history.state.panel === 'settings') history.back();
@@ -4787,6 +5052,7 @@ function appIconMarkup(app) {
                 if(typeof filterSearchPersistent === 'function') filterSearchPersistent("", false);
             }
             if (state.panel !== 'settings' && state.modalId !== 'changelogModal' && setPanel && setPanel.classList.contains('active')) {
+                window.NeoAvatarProfile?.resetView?.();
                 setPanel.classList.remove('active');
             }
             if (!state.modalId) document.querySelectorAll('.custom-modal.active').forEach(m => {
@@ -4837,6 +5103,8 @@ function appIconMarkup(app) {
                 const activeModals = document.querySelectorAll('.custom-modal.active');
                 if (activeModals.length) {
                     activeModals.forEach(m => closeModal(m.id));
+                } else if (window.NeoAvatarProfile?.handleEscape?.()) {
+                    return;
                 } else if (setPanel.classList.contains('active')) closeSettings();
             }
 
@@ -6243,6 +6511,8 @@ function appIconMarkup(app) {
                     if (willOpen) {
                         clearGlobalShortcutBuffer();
                         ensureSettingsInitialized();
+                        window.NeoAvatarProfile?.resetView?.();
+                        activateSettingsTab('welcome', true);
                         setPanel.classList.add('active');
                         overlay.classList.add('active');
                         history.pushState({ panel: 'settings' }, "");
@@ -6375,6 +6645,13 @@ function appIconMarkup(app) {
                 return config;
             }
 
+            function recordLocalBackupTimestamp() {
+                try {
+                    localStorage.setItem('homescreenLastLocalBackupAt', new Date().toISOString());
+                    window.NeoAvatarProfile?.refreshData?.();
+                } catch (_) {}
+            }
+
             async function downloadSettingsJson() {
                 try {
                     const json = JSON.stringify(await getBackupConfig(), null, 2);
@@ -6384,6 +6661,7 @@ function appIconMarkup(app) {
                     a.href = url; a.download = 'homescreen-config.json';
                     document.body.appendChild(a); a.click(); document.body.removeChild(a);
                     URL.revokeObjectURL(url);
+                    recordLocalBackupTimestamp();
                     showToast('Configuración exportada', 'download');
                 } catch (error) {
                     console.error('No se pudo exportar la copia de seguridad.', error);
@@ -6402,6 +6680,7 @@ function appIconMarkup(app) {
                 }
                 if (navigator.clipboard && navigator.clipboard.writeText) {
                     navigator.clipboard.writeText(json).then(() => {
+                        recordLocalBackupTimestamp();
                         showToast('JSON copiado al portapapeles', 'copy');
                     }).catch(() => {
                         fallbackCopyToClipboard(json);
@@ -6417,7 +6696,7 @@ function appIconMarkup(app) {
                 document.body.appendChild(helper);
                 helper.focus();
                 helper.select();
-                try { document.execCommand('copy'); showToast('JSON copiado al portapapeles', 'copy'); }
+                try { document.execCommand('copy'); recordLocalBackupTimestamp(); showToast('JSON copiado al portapapeles', 'copy'); }
                 catch (err) { showToast('No se pudo copiar el JSON', 'alert-circle'); }
                 document.body.removeChild(helper);
             }
@@ -6431,10 +6710,12 @@ function appIconMarkup(app) {
                     settingsKeys.forEach(key => {
                         if (source[key] !== undefined) config[key] = serializeSettingsValue(key, source[key]);
                     });
-                    const avatarBackup = Object.prototype.hasOwnProperty.call(source, 'neoAvatar1')
+                    const hasAvatarField = Object.prototype.hasOwnProperty.call(source, 'neoAvatar1') &&
+                        source.neoAvatar1 !== null && source.neoAvatar1 !== undefined;
+                    const avatarBackup = hasAvatarField
                         ? window.NeoAvatarProfile?.validateBackup(source.neoAvatar1)
                         : null;
-                    if (Object.prototype.hasOwnProperty.call(source, 'neoAvatar1') && !avatarBackup) {
+                    if (hasAvatarField && !avatarBackup) {
                         throw new Error('El perfil NEO-Avatar-1 no está disponible para importar la copia.');
                     }
                     if (!Object.prototype.hasOwnProperty.call(source, 'backgroundType') &&
@@ -6480,6 +6761,7 @@ function appIconMarkup(app) {
             const githubGistSettingsInput = document.getElementById('githubGistSyncSettings');
             const githubGistUsageInput = document.getElementById('githubGistSyncUsage');
             const githubGistFavoritesInput = document.getElementById('githubGistSyncFavorites');
+            const githubGistProfileInput = document.getElementById('githubGistSyncProfile');
             const githubGistSettingsModes = document.getElementById('githubGistSettingsModes');
             const githubGistLastSync = document.getElementById('githubGistLastSync');
             const githubGistLink = document.getElementById('githubGistLink');
@@ -6487,6 +6769,7 @@ function appIconMarkup(app) {
                 settings: 'githubGistSyncSettings',
                 usage: 'githubGistSyncUsage',
                 favorites: 'githubGistSyncFavorites',
+                profile: 'githubGistSyncProfile',
                 mode: 'githubGistSyncSettingsMode',
                 lastSync: 'githubGistLastSyncAt'
             };
@@ -6505,19 +6788,24 @@ function appIconMarkup(app) {
                 if (githubGistSettingsInput) localStorage.setItem(githubGistSyncPreferenceKeys.settings, String(githubGistSettingsInput.checked));
                 if (githubGistUsageInput) localStorage.setItem(githubGistSyncPreferenceKeys.usage, String(githubGistUsageInput.checked));
                 if (githubGistFavoritesInput) localStorage.setItem(githubGistSyncPreferenceKeys.favorites, String(githubGistFavoritesInput.checked));
+                if (githubGistProfileInput) localStorage.setItem(githubGistSyncPreferenceKeys.profile, String(githubGistProfileInput.checked));
                 const selectedMode = document.querySelector('input[name="githubGistSettingsMode"]:checked')?.value || 'all';
                 localStorage.setItem(githubGistSyncPreferenceKeys.mode, selectedMode);
                 updateGithubGistSettingsModeAvailability();
+                window.NeoAvatarProfile?.refreshData?.();
             }
 
             if (githubGistSettingsInput && githubGistUsageInput && githubGistFavoritesInput) {
                 githubGistSettingsInput.checked = localStorage.getItem(githubGistSyncPreferenceKeys.settings) !== 'false';
                 githubGistUsageInput.checked = localStorage.getItem(githubGistSyncPreferenceKeys.usage) !== 'false';
                 githubGistFavoritesInput.checked = localStorage.getItem(githubGistSyncPreferenceKeys.favorites) !== 'false';
+                if (githubGistProfileInput) {
+                    githubGistProfileInput.checked = localStorage.getItem(githubGistSyncPreferenceKeys.profile) !== 'false';
+                }
                 const savedMode = localStorage.getItem(githubGistSyncPreferenceKeys.mode);
                 const modeInput = document.querySelector(`input[name="githubGistSettingsMode"][value="${savedMode === 'basic' ? 'basic' : 'all'}"]`);
                 if (modeInput) modeInput.checked = true;
-                [githubGistSettingsInput, githubGistUsageInput, githubGistFavoritesInput].forEach(input => {
+                [githubGistSettingsInput, githubGistUsageInput, githubGistFavoritesInput, githubGistProfileInput].filter(Boolean).forEach(input => {
                     input.addEventListener('change', saveGithubGistSyncPreferences);
                 });
                 document.querySelectorAll('input[name="githubGistSettingsMode"]').forEach(input => {
@@ -6531,7 +6819,8 @@ function appIconMarkup(app) {
                     settings: githubGistSettingsInput?.checked === true,
                     mode: document.querySelector('input[name="githubGistSettingsMode"]:checked')?.value === 'basic' ? 'basic' : 'all',
                     usage: githubGistUsageInput?.checked === true,
-                    favorites: githubGistFavoritesInput?.checked === true
+                    favorites: githubGistFavoritesInput?.checked === true,
+                    profile: githubGistProfileInput ? githubGistProfileInput.checked === true : true
                 };
             }
 
@@ -6554,6 +6843,7 @@ function appIconMarkup(app) {
                         githubGistLink.hidden = true;
                     }
                 }
+                window.NeoAvatarProfile?.refreshData?.();
             }
 
             function buildGithubGistSyncConfig(selection) {
@@ -6568,6 +6858,10 @@ function appIconMarkup(app) {
                 }
                 if (selection.usage) config.appUsageStats = currentConfig.appUsageStats;
                 if (selection.favorites) config.favorites = currentConfig.favorites;
+                if (selection.profile && window.NeoAvatarProfile) {
+                    const avatarProfile = window.NeoAvatarProfile.getBackupProfile();
+                    if (avatarProfile) config.neoAvatar1 = avatarProfile;
+                }
                 return config;
             }
 
@@ -6658,6 +6952,25 @@ function appIconMarkup(app) {
                     if (!window.HomescreenCustomTools) throw new Error('El gestor de herramientas no está disponible.');
                     window.HomescreenCustomTools.validateBackup(remoteConfig._homescreenCustomTools);
                     config._homescreenCustomTools = remoteConfig._homescreenCustomTools;
+                }
+                if (selection.profile) {
+                    const hasRemoteAvatar = Object.prototype.hasOwnProperty.call(remoteConfig, 'neoAvatar1') &&
+                        remoteConfig.neoAvatar1 !== null && remoteConfig.neoAvatar1 !== undefined;
+                    const hasLocalAvatar = Object.prototype.hasOwnProperty.call(currentConfig, 'neoAvatar1') &&
+                        currentConfig.neoAvatar1 !== null && currentConfig.neoAvatar1 !== undefined;
+                    if (hasRemoteAvatar) {
+                        if (!window.NeoAvatarProfile) throw new Error('El perfil NEO-Avatar-1 no está disponible.');
+                        window.NeoAvatarProfile.validateBackup(remoteConfig.neoAvatar1);
+                        if (hasLocalAvatar) {
+                            config.neoAvatar1 = window.NeoAvatarProfile.mergeProfiles(currentConfig.neoAvatar1, remoteConfig.neoAvatar1);
+                        } else {
+                            config.neoAvatar1 = JSON.parse(window.NeoAvatarProfile.validateBackup(remoteConfig.neoAvatar1));
+                        }
+                    } else if (hasLocalAvatar) {
+                        if (window.NeoAvatarProfile) {
+                            config.neoAvatar1 = JSON.parse(window.NeoAvatarProfile.validateBackup(currentConfig.neoAvatar1));
+                        }
+                    }
                 }
                 return config;
             }
@@ -6877,15 +7190,21 @@ function appIconMarkup(app) {
                         return;
                     }
                     if (!config || typeof config !== 'object' || Array.isArray(config) ||
-                        !settingsKeys.some(key => Object.prototype.hasOwnProperty.call(config, key))) {
+                        (!settingsKeys.some(key => Object.prototype.hasOwnProperty.call(config, key)) &&
+                         !Object.prototype.hasOwnProperty.call(config, 'neoAvatar1'))) {
                         showToast('El Gist no contiene una configuración compatible', 'alert-circle');
                         return;
                     }
 
                     const selection = getGithubGistSyncSelection();
                     let mergedConfig;
+                    const localForMerge = getSettingsConfig();
+                    if (selection.profile && window.NeoAvatarProfile) {
+                        const localAvatar = window.NeoAvatarProfile.getBackupProfile();
+                        if (localAvatar) localForMerge.neoAvatar1 = localAvatar;
+                    }
                     try {
-                        mergedConfig = mergeGithubGistConfig(config, selection);
+                        mergedConfig = mergeGithubGistConfig(config, selection, localForMerge);
                     } catch (error) {
                         showToast(error.message || 'No se pudieron combinar los datos del Gist', 'alert-circle');
                         return;
@@ -6907,9 +7226,12 @@ function appIconMarkup(app) {
             if (githubGistTokenInput) {
                 githubGistTokenInput.addEventListener('change', saveGithubGistCredentials);
             }
-            if (githubGistIdInput) {
-                githubGistIdInput.addEventListener('change', saveGithubGistCredentials);
-            }
+                if (githubGistIdInput) {
+                    githubGistIdInput.addEventListener('change', () => {
+                        saveGithubGistCredentials();
+                        window.NeoAvatarProfile?.refreshData?.();
+                    });
+                }
             if (createGithubGistBtn) {
                 createGithubGistBtn.onclick = () => uploadSettingsToGithubGist(true);
             }
