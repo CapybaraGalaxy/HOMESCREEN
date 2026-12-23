@@ -343,6 +343,66 @@
         .widget-preview { width:100%; display:flex; justify-content:center; }
         .widget-preview svg { display:block; width:100%; height:auto; max-height:58vh; border-radius:15px; box-shadow:0 16px 40px rgba(0,0,0,.38); }
         @media(max-width:420px) { .widget-controls-grid { grid-template-columns:1fr; } .widget-preview svg { max-height:48vh; } }
+
+        /* Asistente IA (prompt + importación JSON con vista previa) */
+        .ai-box { background:var(--bg); border:1px solid var(--glass-border); border-radius:16px; padding:14px; margin-bottom:14px; }
+        .ai-presets-row { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:10px; }
+        .ai-preset-btn.active { background:var(--text-main); color:var(--bg); border-color:var(--text-main); }
+        .ai-preview-list { display:grid; gap:8px; margin-top:12px; }
+        .ai-preview-item { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border-radius:12px; background:var(--surface); border:1px solid var(--glass-border); font-size:.86rem; }
+        .ai-preview-item label { display:flex; align-items:center; gap:10px; margin:0; cursor:pointer; color:var(--text-main); flex:1; min-width:0; }
+        .ai-preview-item input[type="checkbox"] { accent-color:var(--accent-success); width:16px; height:16px; flex:0 0 auto; }
+        .ai-preview-meta { color:var(--text-muted); font-size:.76rem; white-space:nowrap; }
+    
+        /* Countdown creation refresh */
+        .creation-choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:4px 0 16px}
+        .creation-choice{border:1px solid var(--glass-border);background:var(--surface);border-radius:16px;padding:15px;text-align:left;color:var(--text-main);display:flex;flex-direction:column;gap:7px;cursor:pointer;transition:.22s}
+        .creation-choice:hover,.creation-choice.active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface));transform:translateY(-1px)}
+        .creation-choice strong{font-size:.94rem}.creation-choice small{color:var(--text-muted);line-height:1.4}
+        .creation-choice i{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:rgba(255,255,255,.07)}
+        .form-section.collapsible{border:1px solid var(--glass-border);border-radius:14px;padding:0 13px;margin:10px 0;overflow:hidden}
+        .form-section.collapsible>.form-section-title{display:flex;align-items:center;justify-content:space-between;cursor:pointer;padding:14px 0;margin:0;user-select:none}
+        .form-section.collapsible>.form-section-title:after{content:' ';width:8px;height:8px;border-right:1.5px solid var(--text-muted);border-bottom:1.5px solid var(--text-muted);transform:rotate(45deg);transition:transform .2s;margin-right:4px}
+        .form-section.collapsible:not(.expanded)>.form-section-title:after{transform:rotate(-45deg)}
+        .form-section.collapsible .section-inner{padding:0 0 12px}
+        .form-section.collapsible:not(.expanded) .section-inner{display:none}
+        .creation-pane[hidden]{display:none!important}
+        .ai-method-note{font-size:.82rem;color:var(--text-muted);line-height:1.5;margin:8px 0 12px}
+        .ai-prompt-input{min-height:100px}
+        .context-menu .context-submenu{display:none!important}
+        .context-menu.submenu-mode .context-main-items{display:none}
+        .context-menu.submenu-mode .context-submenu{display:block!important}
+        .context-menu .context-back{display:none}
+        .context-menu.submenu-mode .context-back{display:flex}
+        .modal-backdrop#delete-confirm-layer.active{opacity:1;pointer-events:auto}
+        .toast-undo{background:transparent;border:0;color:var(--accent);font-weight:600;cursor:pointer;padding:4px 6px;white-space:nowrap}
+        .delete-confirm-card{max-width:390px;width:calc(100% - 32px);background:var(--surface);border:1px solid var(--glass-border);border-radius:20px;padding:22px;box-shadow:0 20px 70px #0009}
+        .delete-confirm-icon{width:42px;height:42px;border-radius:13px;background:rgba(255,69,58,.12);display:grid;place-items:center;color:#ff6b62;margin-bottom:14px}
+        .delete-confirm-actions{display:flex;gap:9px;margin-top:20px}.delete-confirm-actions>*{flex:1}
+        @media(max-width:520px){.creation-choice-grid{grid-template-columns:1fr 1fr}.creation-choice{padding:12px}.creation-choice small{font-size:.76rem}}
+
+
+
+        .settings-section-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.settings-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    color: var(--accent-blue);
+    background: color-mix(in srgb, var(--accent-blue) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-blue) 32%, transparent);
+}
     </style>
 </head>
 <body>
@@ -368,49 +428,88 @@
             <div class="filter-panel" id="filter-panel">
                 <div class="filter-panel-title">Búsqueda y filtros</div>
                 <div class="form-group"><label for="search-filter-select">Mostrar</label><select id="search-filter-select" class="settings-select" onchange="changeSearchFilter(this.value)"><option value="all">Todos los acontecimientos</option><option value="7d">Próximos 7 días</option><option value="30d">Próximos 30 días</option><option value="12m">Próximos 12 meses</option><option value="completed">Finalizados</option><option value="elapsed">Acumulativos</option><option value="favorites">Favoritos</option><option value="uncategorized">Sin categoría</option></select></div>
-                <div class="form-group"><label for="quick-sort-select">Ordenar por</label><select id="quick-sort-select" class="settings-select" onchange="changeSortMode(this.value)"><option value="date">Fecha más próxima</option><option value="farthest">Fecha más lejana</option><option value="created">Creación reciente</option><option value="custom">Orden personalizado</option><option value="alpha">Nombre alfabético</option></select></div>
+                <div class="form-group"><label for="quick-sort-select">Ordenar por</label><select id="quick-sort-select" class="settings-select" onchange="changeSortMode(this.value)"><option value="date">Fecha más próxima</option><option value="farthest">Fecha más lejana</option><option value="created">Creación reciente</option><option value="custom">Orden personalizado</option><option value="alpha">Nombre alfabético</option><option value="favorites">Favoritos primero</option><option value="progress">Mayor progreso</option></select></div>
                 <button class="btn-secondary" type="button" onclick="clearSearchFilters()"><i data-lucide="x-circle" size="15"></i> Limpiar filtros</button>
             </div>
             <button class="fab-add" onclick="openModal('modal-add')" aria-label="Crear Evento"><i data-lucide="plus" size="24"></i></button>
         </div>
     </div>
     <div class="modal-backdrop" id="modal-backdrop" onclick="closeTopModal()"></div>
+    <div class="modal-backdrop" id="delete-confirm-layer" style="z-index:1500;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;" onclick="if(event.target===this)closeDeleteConfirm()">
+        <div class="delete-confirm-card" role="dialog" aria-modal="true" aria-labelledby="delete-confirm-title">
+            <div class="delete-confirm-icon"><i data-lucide="trash-2"></i></div>
+            <h3 id="delete-confirm-title">¿Eliminar este evento?</h3>
+            <p style="color:var(--text-muted);font-size:.9rem;line-height:1.5;margin-top:8px">Esta acción eliminará el evento y sus datos asociados.</p>
+            <p id="delete-confirm-name" style="font-weight:600;margin-top:12px"></p>
+            <div class="delete-confirm-actions"><button class="btn-secondary" onclick="closeDeleteConfirm()">Cancelar</button><button class="btn-primary" id="delete-confirm-yes" style="background:#b94a45" onclick="confirmDeleteEvent()">Eliminar evento</button></div>
+        </div>
+    </div>
 
     <!-- Modal Formulario (Crear/Editar) -->
     <div class="modal" id="modal-add">
-        <div class="modal-header"><button class="btn-icon" onclick="closeTopModal()"><i data-lucide="x"></i></button><h2 style="font-size: 1.2rem; font-weight: 500;" id="form-title">Nuevo Evento</h2></div>
+        <div class="modal-header"><button class="btn-icon" onclick="closeTopModal()"><i data-lucide="x"></i></button><h2 style="font-size:1.2rem;font-weight:500" id="form-title">Nuevo Evento</h2></div>
         <div class="modal-content" id="modal-add-content">
-            <div id="preview-container"></div>
-            <section class="form-section">
-                <div class="form-section-title">Información</div>
-                <div class="form-group"><label for="input-title">Nombre del acontecimiento</label><input type="text" id="input-title" class="form-input" placeholder="Escribe aquí el título del evento" oninput="updatePreviewTextOnly()"></div>
-                <div class="form-group"><label for="input-desc">Descripción (Opcional)</label><textarea id="input-desc" class="form-input" rows="2" placeholder="Detalles o notas sobre el evento..." oninput="updatePreviewTextOnly()"></textarea></div>
-                <div class="form-group"><label>Categoría</label><div class="custom-select-container" id="category-select-container"><div class="custom-select-trigger" onclick="toggleCategoryDropdown(event)"><div class="content" id="selected-category-display"><i data-lucide="calendar" size="18"></i><span>General</span></div><i data-lucide="chevron-down" size="16" style="color: var(--text-muted);"></i></div><div class="custom-dropdown" id="category-dropdown-list"></div></div><input type="hidden" id="input-category-hidden" value="calendar|General"></div>
-            </section>
-            <section class="form-section">
-                <div class="form-section-title">Cuándo</div>
-                <div class="form-group"><label for="input-mode">Tipo de contador</label><select id="input-mode" class="form-input" onchange="toggleEventModeFields()"><option value="countdown">Cuenta atrás — hacia una fecha</option><option value="elapsed">Acumulativo — desde una fecha (racha)</option></select><span class="form-hint" id="mode-description">Cuenta el tiempo que falta para que llegue el evento.</span></div>
-                <div class="form-group flex-row"><label>Día completo (Sin hora)</label><label class="switch"><input type="checkbox" id="input-allday" onchange="toggleAllDayField()"><span class="slider"></span></label></div>
-                <div class="form-group"><label for="input-date" id="input-date-label">Fecha del evento</label><input type="datetime-local" id="input-date" class="form-input" oninput="updatePreviewTextOnly()"></div>
-                <div class="quick-date-row"><button type="button" class="quick-date-btn" onclick="setQuickDate('today')">Hoy</button><button type="button" class="quick-date-btn" onclick="setQuickDate('tomorrow')">Mañana</button><button type="button" class="quick-date-btn" onclick="setQuickDate('week')">Próxima semana</button><button type="button" class="quick-date-btn" onclick="setQuickDate('month')">En un mes</button><button type="button" class="quick-date-btn" onclick="setQuickDate('year')">En un año</button></div>
-                <div class="form-group" id="end-date-group"><label for="input-end-date">Fecha de fin del acontecimiento (Duración)</label><input type="datetime-local" id="input-end-date" class="form-input" oninput="updatePreviewTextOnly()"></div>
-            </section>
-            <section class="form-section">
-                <div class="form-section-title">Personalización</div>
-                <div class="form-group"><label for="input-event-color">Color</label><div class="color-input-wrap"><input type="color" id="input-event-color" value="#0A84FF" oninput="updatePreviewAccent()"><span>Personaliza el color de esta tarjeta.</span></div></div>
-                <div class="form-group"><label for="input-event-image">Imagen de portada (URL opcional)</label><input type="url" id="input-event-image" class="form-input" placeholder="https://..." oninput="updatePreviewTextOnly()"><span class="form-hint">Se comparte como URL; no se incrustan imágenes Base64.</span></div>
-                <div class="form-group"><label for="input-event-icon">Icono (nombre Lucide)</label><div class="smart-icon-box"><div class="icon-preview-square" id="event-icon-preview"><i data-lucide="calendar" size="20"></i></div><input type="text" id="input-event-icon" class="form-input" placeholder="Heredar icono de categoría" oninput="updatePreviewTextOnly()"></div><span class="form-hint">Déjalo vacío para usar el icono de la categoría.</span></div>
-                <div class="form-group"><label for="input-alarm-sound">Notificación al finalizar</label><select id="input-alarm-sound" class="form-input"><option value="none">Sin sonido</option><option value="soft">Tono suave</option><option value="chime">Campanilla</option><option value="digital">Pulso digital</option></select><span class="form-hint">El aviso se activa una sola vez cuando el contador llega a cero. El navegador puede requerir una interacción previa para permitir audio.</span></div>
-                <div class="form-group flex-row"><label>Vibrar al finalizar</label><label class="switch"><input type="checkbox" id="input-alarm-vibrate"><span class="slider"></span></label></div>
-            </section>
-            <div class="advanced-toggle" onclick="toggleAdvancedSection()"><span id="advanced-toggle-text">Opciones adicionales</span><i data-lucide="chevron-down" id="advanced-chevron" size="16"></i></div>
-            <div class="advanced-content" id="advanced-content-box">
-                <div class="form-group" id="countdown-start-group"><label for="input-start-date">Fecha de inicio para calcular el progreso (Opcional)</label><input type="datetime-local" id="input-start-date" class="form-input"></div>
-                <div class="form-group"><label for="input-recurrence">Repetición</label><select id="input-recurrence" class="form-input"><option value="none">No se repite</option><option value="daily">Cada día</option><option value="weekly">Cada semana</option><option value="monthly">Cada mes</option><option value="yearly">Cada año</option><option value="custom">Intervalo personalizado</option></select></div>
-                <div class="form-group" id="recurrence-custom-wrap" style="display:none"><label for="input-recurrence-days">Repetir cada (días)</label><input type="number" min="1" max="3650" id="input-recurrence-days" class="form-input" value="30"></div>
-                <div class="form-group"><label for="input-milestones">Hitos (uno por línea: fecha ISO | título)</label><textarea id="input-milestones" class="form-input" rows="3" placeholder="2027-01-15 | Reservar vuelos&#10;2027-03-01 | Preparar documentación"></textarea><span class="form-hint">Cada hito puede marcarse como completado desde el detalle del evento.</span></div>
+            <div id="creation-mode-selector" class="creation-choice-grid">
+                <button type="button" class="creation-choice active" onclick="selectCreationMode('manual')"><i data-lucide="sliders-horizontal"></i><strong>Crear manualmente</strong><small>Configura cada detalle del acontecimiento.</small></button>
+                <button type="button" class="creation-choice" id="creation-ai-choice" onclick="selectCreationMode('ai')"><i data-lucide="sparkles"></i><strong>Crear con IA</strong><small>Describe lo que necesitas y prepara los eventos.</small></button>
             </div>
-            <div class="sticky-footer"><button class="btn-primary" id="btn-submit-form" onclick="saveEventForm()">Confirmar Evento</button></div>
+            <div id="creation-manual-pane" class="creation-pane">
+                <div id="preview-container"></div>
+                <button type="button" class="btn-secondary" style="margin:8px 0 12px" onclick="showCreationChoices()"><i data-lucide="arrow-left" size="15"></i> Cambiar método de creación</button>
+                <section class="form-section collapsible expanded" data-collapsible>
+                    <div class="form-section-title" onclick="toggleFormSection(this)">Información básica</div><div class="section-inner">
+                        <div class="form-group"><label for="input-title">Nombre del acontecimiento</label><input type="text" id="input-title" class="form-input" placeholder="Escribe aquí el título del evento" oninput="updatePreviewTextOnly()"></div>
+                        <div class="form-group"><label for="input-desc">Descripción (Opcional)</label><textarea id="input-desc" class="form-input" rows="2" placeholder="Detalles o notas sobre el evento..." oninput="updatePreviewTextOnly()"></textarea></div>
+                        <div class="form-group"><label>Categoría</label><div class="custom-select-container" id="category-select-container"><div class="custom-select-trigger" onclick="toggleCategoryDropdown(event)"><div class="content" id="selected-category-display"><i data-lucide="calendar" size="18"></i><span>General</span></div><i data-lucide="chevron-down" size="16" style="color:var(--text-muted)"></i></div><div class="custom-dropdown" id="category-dropdown-list"></div></div><input type="hidden" id="input-category-hidden" value="calendar|General"></div>
+                    </div>
+                </section>
+                <section class="form-section collapsible expanded" data-collapsible>
+                    <div class="form-section-title" onclick="toggleFormSection(this)">Fechas y duración</div><div class="section-inner">
+                        <div class="form-group"><label for="input-mode">Tipo de contador</label><select id="input-mode" class="form-input" onchange="toggleEventModeFields()"><option value="countdown">Cuenta atrás — hacia una fecha</option><option value="elapsed">Acumulativo — desde una fecha (racha)</option></select><span class="form-hint" id="mode-description">Cuenta el tiempo que falta para que llegue el evento.</span></div>
+                        <div class="form-group flex-row"><label>Día completo (Sin hora)</label><label class="switch"><input type="checkbox" id="input-allday" onchange="toggleAllDayField()"><span class="slider"></span></label></div>
+                        <div class="form-group"><label for="input-date" id="input-date-label">Fecha del evento</label><input type="datetime-local" id="input-date" class="form-input" oninput="updatePreviewTextOnly()"></div>
+                        <div class="quick-date-row"><button type="button" class="quick-date-btn" onclick="setQuickDate('today')">Hoy</button><button type="button" class="quick-date-btn" onclick="setQuickDate('tomorrow')">Mañana</button><button type="button" class="quick-date-btn" onclick="setQuickDate('week')">Próxima semana</button><button type="button" class="quick-date-btn" onclick="setQuickDate('month')">En un mes</button><button type="button" class="quick-date-btn" onclick="setQuickDate('year')">En un año</button></div>
+                        <div class="form-group" id="end-date-group"><label for="input-end-date">Fecha de fin del acontecimiento (Duración)</label><input type="datetime-local" id="input-end-date" class="form-input" oninput="updatePreviewTextOnly()"></div>
+                    </div>
+                </section>
+                <section class="form-section collapsible" data-collapsible>
+                    <div class="form-section-title" onclick="toggleFormSection(this)">Personalización</div><div class="section-inner">
+                        <div class="form-group"><label for="input-event-color">Color</label><div class="color-input-wrap"><input type="color" id="input-event-color" value="#0A84FF" oninput="updatePreviewAccent()"><span>Personaliza el color de esta tarjeta.</span></div></div>
+                        <div class="form-group"><label for="input-event-image">Imagen de portada (URL opcional)</label><input type="url" id="input-event-image" class="form-input" placeholder="https://..." oninput="updatePreviewTextOnly()"><span class="form-hint">Se comparte como URL; no se incrustan imágenes Base64.</span></div>
+                        <div class="form-group"><label for="input-event-icon">Icono (nombre Lucide)</label><div class="smart-icon-box"><div class="icon-preview-square" id="event-icon-preview"><i data-lucide="calendar" size="20"></i></div><input type="text" id="input-event-icon" class="form-input" placeholder="Heredar icono de categoría" oninput="updatePreviewTextOnly()"></div><span class="form-hint">Déjalo vacío para usar el icono de la categoría.</span></div>
+                    </div>
+                </section>
+                <section class="form-section collapsible" data-collapsible>
+                    <div class="form-section-title" onclick="toggleFormSection(this)">Notificaciones</div><div class="section-inner">
+                        <div class="form-group"><label for="input-alarm-sound">Notificación al finalizar</label><select id="input-alarm-sound" class="form-input"><option value="none">Sin sonido</option><option value="soft">Tono suave</option><option value="chime">Campanilla</option><option value="digital">Pulso digital</option></select><span class="form-hint">El aviso se activa una sola vez cuando el contador llega a cero. El navegador puede requerir una interacción previa para permitir audio.</span></div>
+                        <div class="form-group flex-row"><label>Vibrar al finalizar</label><label class="switch"><input type="checkbox" id="input-alarm-vibrate"><span class="slider"></span></label></div>
+                    </div>
+                </section>
+                <section class="form-section collapsible" data-collapsible>
+                    <div class="form-section-title" onclick="toggleFormSection(this)">Opciones avanzadas</div><div class="section-inner">
+                        <div class="form-group" id="countdown-start-group"><label for="input-start-date">Fecha de inicio para calcular el progreso (Opcional)</label><input type="datetime-local" id="input-start-date" class="form-input"></div>
+                        <div class="form-group"><label for="input-recurrence">Repetición</label><select id="input-recurrence" class="form-input"><option value="none">No se repite</option><option value="daily">Cada día</option><option value="weekly">Cada semana</option><option value="monthly">Cada mes</option><option value="yearly">Cada año</option><option value="custom">Intervalo personalizado</option></select></div>
+                        <div class="form-group" id="recurrence-custom-wrap" style="display:none"><label for="input-recurrence-days">Repetir cada (días)</label><input type="number" min="1" max="3650" id="input-recurrence-days" class="form-input" value="30"></div>
+                        <div class="form-group"><label for="input-milestones">Hitos (uno por línea: fecha ISO | título)</label><textarea id="input-milestones" class="form-input" rows="3" placeholder="2027-01-15 | Reservar vuelos&#10;2027-03-01 | Preparar documentación"></textarea><span class="form-hint">Cada hito puede marcarse como completado desde el detalle del evento.</span></div>
+                    </div>
+                </section>
+                <div class="sticky-footer"><button class="btn-primary" id="btn-submit-form" onclick="saveEventForm()">Crear contador</button></div>
+            </div>
+            <div id="creation-ai-pane" class="creation-pane" hidden>
+                <div class="creation-choice-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+                    <button class="creation-choice active" data-ai-kind="auto" onclick="setAiPromptPreset('auto')"><i data-lucide="wand-sparkles"></i><strong>Automático</strong><small>La IA elige el formato más adecuado.</small></button>
+                    <button class="creation-choice" data-ai-kind="single" onclick="setAiPromptPreset('single')"><i data-lucide="calendar"></i><strong>Evento único</strong><small>Un solo contador.</small></button>
+                    <button class="creation-choice" data-ai-kind="multiple" onclick="setAiPromptPreset('multiple')"><i data-lucide="calendar-days"></i><strong>Varios eventos</strong><small>Varios acontecimientos relacionados o independientes.</small></button>
+                    <button class="creation-choice" data-ai-kind="streak" onclick="setAiPromptPreset('streak')"><i data-lucide="flag"></i><strong>Racha con hitos</strong><small>Un objetivo con etapas intermedias.</small></button>
+                </div>
+                <p class="ai-method-note">Describe lo que quieres organizar. Prepararemos unas instrucciones contextualizadas para pegar en tu IA favorita. No necesitas una cuenta ni una clave API.</p>
+                <div class="form-group"><label for="ai-user-request">¿Qué acontecimientos quieres crear?</label><textarea id="ai-user-request" class="form-input ai-prompt-input" placeholder="Ej. Organiza una cuenta atrás para mi viaje a Japón, con fechas para reservar vuelos, preparar la maleta y el día de salida."></textarea></div>
+                <button type="button" class="btn-primary" onclick="prepareAiInstructions()"><i data-lucide="copy" size="16"></i> Preparar instrucciones</button>
+                <div class="form-group" style="margin-top:16px"><label for="ai-json-input">Pegar respuesta de la IA</label><textarea id="ai-json-input" class="form-input" rows="5" placeholder="Pega aquí la respuesta completa de tu IA..."></textarea></div>
+                <button type="button" class="btn-secondary" onclick="parseAiJsonInput()"><i data-lucide="scan-text" size="16"></i> Revisar eventos</button>
+                <div id="ai-preview-container"></div>
+                <button type="button" class="btn-secondary" style="margin-top:12px" onclick="showCreationChoices()"><i data-lucide="arrow-left" size="15"></i> Volver</button>
+            </div>
         </div>
     </div>
 
@@ -428,13 +527,15 @@
         <div class="modal-header"><button class="btn-icon" onclick="closeTopModal()"><i data-lucide="arrow-left"></i></button><h2 style="font-size: 1.2rem; font-weight: 500;">Ajustes</h2></div>
         <div class="modal-content">
             <div class="form-group flex-row settings-panel"><div><label style="margin-bottom: 2px;">Efecto de Difuminado (Blur)</label><span style="font-size: 0.85rem; color: var(--text-muted);">Activar o desactivar efectos glassmorphism</span></div><label class="switch"><input type="checkbox" id="settings-blur-switch" onchange="toggleBlurSetting()"><span class="slider"></span></label></div>
+            <div class="settings-section-title">Creación de eventos</div>
+            <div class="settings-panel"><div class="form-group flex-row" style="margin-bottom:0"><div><label style="margin-bottom:2px">Funciones de inteligencia artificial <span class="settings-chip">Experimental</span></label><span class="settings-description">Permite utilizar herramientas de inteligencia artificial para preparar eventos automáticamente. Puedes desactivarlas cuando quieras.</span></div><label class="switch"><input type="checkbox" id="settings-ai-switch" onchange="toggleAiSetting()"><span class="slider"></span></label></div></div>
             <div class="settings-section-title">Apariencia</div>
             <div class="settings-panel"><div class="form-group flex-row" style="margin-bottom:0;"><div><label style="margin-bottom:2px;">Resumen de acontecimientos</label><span class="settings-description">Mostrar una tarjeta con el número de acontecimientos que tienes por delante.</span></div><label class="switch"><input type="checkbox" id="settings-summary-switch" onchange="toggleSummarySetting()"><span class="slider"></span></label></div></div>
             <div class="settings-panel"><label for="settings-accent-mode">Indicador de color</label><select id="settings-accent-mode" class="settings-select" onchange="changeVisualSetting('accentMode', this.value)"><option value="line">Línea de color</option><option value="glow">Glow lateral</option><option value="mixed">Línea + glow</option></select><span class="settings-description">Controla cómo se muestra el color de énfasis en el lateral de cada tarjeta.</span></div>
             <div class="settings-panel"><label for="settings-progress-mode">Progreso en las tarjetas</label><select id="settings-progress-mode" class="settings-select" onchange="changeVisualSetting('progressMode', this.value)"><option value="none">Desactivado</option><option value="bottom">Barra inferior</option><option value="border">Alrededor del borde</option><option value="background">En el fondo, sutil</option></select><span class="settings-description">El progreso de la cuenta atrás se calcula desde su fecha de inicio, incluso antes de que llegue el acontecimiento. Los acumulativos no tienen una fecha final para calcularlo.</span></div>
             <div class="settings-panel"><div class="form-group flex-row" style="margin-bottom:0"><div><label style="margin-bottom:2px">Portadas en tarjetas</label><span class="settings-description">Muestra las imágenes de portada de los acontecimientos en la vista principal.</span></div><label class="switch"><input type="checkbox" id="settings-covers-switch" onchange="toggleCoversSetting()"><span class="slider"></span></label></div></div>
             <div class="settings-section-title">Organización</div>
-            <div class="settings-panel"><label for="settings-sort-mode">Orden de los contadores</label><select id="settings-sort-mode" class="settings-select" onchange="changeSortMode(this.value)"><option value="date">Fecha más próxima</option><option value="farthest">Fecha más lejana</option><option value="created">Creación reciente</option><option value="custom">Orden personalizado</option><option value="alpha">Nombre alfabético</option></select><span class="settings-description">En el modo personalizado, usa el asa de cada tarjeta para cambiar su posición. El orden se guarda en este dispositivo.</span></div>
+            <div class="settings-panel"><label for="settings-sort-mode">Orden de los contadores</label><select id="settings-sort-mode" class="settings-select" onchange="changeSortMode(this.value)"><option value="date">Fecha más próxima</option><option value="farthest">Fecha más lejana</option><option value="created">Creación reciente</option><option value="custom">Orden personalizado</option><option value="alpha">Nombre alfabético</option><option value="favorites">Favoritos primero</option><option value="progress">Mayor progreso</option></select><span class="settings-description">En el modo personalizado, usa el asa de cada tarjeta para cambiar su posición. El orden se guarda en este dispositivo.</span></div>
             <div class="settings-section-title">Datos y copias de seguridad</div>
             <div class="settings-panel"><strong style="font-size:.95rem;font-weight:500;">Exportar datos</strong><span class="settings-description">Guarda tus eventos, categorías y ajustes en un archivo para conservarlos o trasladarlos a otro navegador.</span><div class="settings-actions"><button class="btn-secondary" onclick="exportData('json')"><i data-lucide="file-json" size="16"></i> Copia JSON</button><button class="btn-secondary" onclick="exportData('csv')"><i data-lucide="file-spreadsheet" size="16"></i> Eventos CSV</button></div></div>
             <div class="settings-panel"><strong style="font-size:.95rem;font-weight:500;">Importar datos</strong><span class="settings-description">Admite copias JSON de esta aplicación y archivos CSV de eventos. En modo combinar, los eventos existentes se conservan y no se duplican por ID.</span><select id="settings-import-mode" class="settings-select" aria-label="Modo de importación"><option value="merge">Combinar con mis datos actuales</option><option value="replace">Reemplazar mis datos actuales</option></select><button class="btn-secondary" style="margin-top:10px;" onclick="document.getElementById('import-file-input').click()"><i data-lucide="folder-up" size="16"></i> Elegir archivo JSON o CSV</button><input class="hidden-file-input" type="file" id="import-file-input" accept=".json,.csv,application/json,text/csv" onchange="handleImportFile(event)"><span class="settings-description">Antes de reemplazar, exporta una copia de seguridad. La importación se valida antes de modificar los datos actuales.</span></div>
@@ -480,7 +581,7 @@
         </section>
         <div class="shared-brand"><strong>Creado con Cuenta Atrás en Homescreen</strong><button class="btn-secondary" onclick="createOwnFromShared()"><i data-lucide="plus" size="17"></i> Crea y comparte el tuyo propio</button></div></div></div>
     <div class="modal" id="modal-calendar-choices"><div class="modal-header"><button class="btn-icon" onclick="closeTopModal()" aria-label="Volver"><i data-lucide="arrow-left"></i></button><h2>Añadir al calendario</h2></div><div class="modal-content"><p style="color:var(--text-muted);margin-bottom:18px">Elige dónde quieres guardar este acontecimiento.</p><div class="calendar-choice-list"><button class="btn-secondary" onclick="addSharedToCalendar('google')"><i data-lucide="calendar"></i> Google Calendar</button><button class="btn-secondary" onclick="addSharedToCalendar('outlook')"><i data-lucide="calendar-days"></i> Outlook</button><button class="btn-secondary" onclick="addSharedToCalendar('ics')"><i data-lucide="download"></i> Descargar archivo .ics (Apple y otros)</button></div><p class="form-hint" style="margin-top:16px">El archivo .ics también se puede importar en Apple Calendar, Outlook y otras aplicaciones compatibles.</p></div></div>
-    <div class="modal" id="modal-share-publish"><div class="modal-header"><button class="btn-icon" onclick="closeTopModal()"><i data-lucide="x"></i></button><h2>Compartir acontecimiento</h2></div><div class="modal-content"><div id="share-publish-preview" class="share-preview"></div><div class="share-actions"><button class="btn-primary" onclick="copyCurrentShareLink()"><i data-lucide="copy"></i> Copiar enlace</button><button class="btn-secondary" id="share-native-button" onclick="nativeShareCurrent()"><i data-lucide="share-2"></i> Compartir...</button></div></div></div>
+    <div class="modal" id="modal-share-publish"><div class="modal-header"><button class="btn-icon" onclick="closeTopModal()" aria-label="Cerrar"><i data-lucide="x"></i></button><h2>Compartir acontecimiento</h2></div><div class="modal-content"><div id="share-publish-preview" class="share-preview"></div><div class="share-actions"><button class="btn-primary" onclick="copyCurrentShareLink()"><i data-lucide="copy"></i> Copiar enlace</button><button class="btn-secondary" id="share-native-button" onclick="nativeShareCurrent()"><i data-lucide="share-2"></i> Compartir...</button></div></div></div>
     <div class="modal" id="modal-widget"><div class="modal-header"><button class="btn-icon" onclick="closeTopModal()" aria-label="Cerrar"><i data-lucide="x"></i></button><h2>Exportar como imagen</h2></div><div class="modal-content">
         <div class="widget-controls-grid">
             <div class="form-group"><label for="widget-template">Diseño</label><select id="widget-template" class="settings-select" onchange="renderWidgetPreview()"><option value="cinematic">Cinemática</option><option value="editorial">Editorial</option><option value="gradient">Gradient</option><option value="type">Tipográfica</option></select></div>
@@ -503,7 +604,7 @@
                 { id: 'calendar', label: 'General', icon: 'calendar', visible: true }
             ],
             // Modificación 1: Configuración predeterminada de progressMode a 'background'
-            settings: { blurEnabled: true, sortMode: 'date', summaryEnabled: true, accentMode: 'line', progressMode: 'background', coversEnabled: false },
+            settings: { blurEnabled: true, sortMode: 'date', summaryEnabled: true, accentMode: 'mixed', progressMode: 'background', coversEnabled: true, aiEnabled: false },
             currentFilter: 'all',
             searchQuery: '',
             searchFilter: 'all',
@@ -518,6 +619,11 @@
         let longPressTimer = null;
         let suppressNextCardClick = false;
         window.sharedEventData = null;
+        let aiPromptPreset = 'auto';
+        let pendingDeleteEventId = null;
+        let undoSnapshot = null;
+        let aiParsedCandidates = [];
+        let aiGeneratedReason = '';
 
         window.onload = () => {
             const storedEvents = localStorage.getItem('neoCountdownEventsV3');
@@ -541,8 +647,9 @@
             if (storedSettings) {
                 try { appData.settings = { ...appData.settings, ...JSON.parse(storedSettings) }; } catch (e) { console.warn('No se pudieron leer los ajustes guardados', e); }
             }
-            if (!['date', 'farthest', 'created', 'custom', 'alpha'].includes(appData.settings.sortMode)) appData.settings.sortMode = 'date';
+            if (!['date', 'farthest', 'created', 'custom', 'alpha', 'favorites', 'progress'].includes(appData.settings.sortMode)) appData.settings.sortMode = 'date';
             if (appData.settings.summaryEnabled === undefined) appData.settings.summaryEnabled = true;
+            if (appData.settings.aiEnabled === undefined) appData.settings.aiEnabled = true;
             if (!['line', 'glow', 'mixed'].includes(appData.settings.accentMode)) appData.settings.accentMode = 'line';
             if (!['none', 'bottom', 'border', 'background'].includes(appData.settings.progressMode)) appData.settings.progressMode = 'background';
             if (!Array.isArray(appData.events)) appData.events = [];
@@ -576,6 +683,11 @@
             updateTickers();
             setupKeyboardNavigation();
             setupAudioUnlock();
+            if ('Notification' in window && Notification.permission === 'default') {
+                document.addEventListener('pointerdown', function requestNotifOnce() {
+                    Notification.requestPermission().catch(() => {});
+                }, { once: true, capture: true });
+            }
             saveData();
         };
 
@@ -614,12 +726,17 @@
         }
 
         function saveData() {
-            localStorage.setItem('neoCountdownEventsV3', JSON.stringify(appData.events));
-            localStorage.setItem('neoCountdownCatsV3', JSON.stringify(appData.categories));
-            localStorage.setItem('neoCountdownSettingsV3', JSON.stringify(appData.settings));
-            const defState = {};
-            appData.defaultCategories.forEach(dc => defState[dc.id] = dc.visible);
-            localStorage.setItem('neoCountdownDefaultsV3', JSON.stringify(defState));
+            try {
+                localStorage.setItem('neoCountdownEventsV3', JSON.stringify(appData.events));
+                localStorage.setItem('neoCountdownCatsV3', JSON.stringify(appData.categories));
+                localStorage.setItem('neoCountdownSettingsV3', JSON.stringify(appData.settings));
+                const defState = {};
+                appData.defaultCategories.forEach(dc => defState[dc.id] = dc.visible);
+                localStorage.setItem('neoCountdownDefaultsV3', JSON.stringify(defState));
+            } catch (e) {
+                console.error('Error guardando en localStorage', e);
+                showToast('No se pudieron guardar todos los datos: almacenamiento lleno o restringido', 'error');
+            }
         }
 
         function toggleBlurSetting() {
@@ -648,6 +765,7 @@
         function applyBlurSettingUI() {
             const sw = document.getElementById('settings-blur-switch');
             if (sw) sw.checked = appData.settings.blurEnabled !== false;
+            const aiSwitch = document.getElementById('settings-ai-switch'); if (aiSwitch) aiSwitch.checked = appData.settings.aiEnabled !== false;
             const covers=document.getElementById('settings-covers-switch');if(covers)covers.checked=appData.settings.coversEnabled===true;
             if (!appData.settings.blurEnabled) document.body.classList.add('no-blur');
             else document.body.classList.remove('no-blur');
@@ -672,6 +790,252 @@
             chevron.style.transform = content.classList.contains('open') ? 'rotate(180deg)' : 'rotate(0deg)';
         }
 
+        /* =========================
+           Asistente IA (Prompt + JSON)
+           ========================= */
+
+        function toggleAiSetting() {
+            appData.settings.aiEnabled = document.getElementById('settings-ai-switch').checked;
+            saveData();
+            showToast(appData.settings.aiEnabled ? 'Funciones de IA activadas' : 'Funciones de IA desactivadas');
+        }
+
+        function showCreationChoices() {
+            if (appData.editingId || appData.settings.aiEnabled === false) return selectCreationMode('manual');
+            document.getElementById('creation-mode-selector').style.display = 'grid';
+            document.getElementById('creation-manual-pane').hidden = true;
+            document.getElementById('creation-ai-pane').hidden = true;
+            document.getElementById('form-title').textContent = 'Nuevo Evento';
+        }
+
+        function selectCreationMode(mode) {
+            const aiAllowed = appData.settings.aiEnabled !== false;
+            if (mode === 'ai' && !aiAllowed) return;
+            const selector = document.getElementById('creation-mode-selector');
+            const manual = document.getElementById('creation-manual-pane');
+            const ai = document.getElementById('creation-ai-pane');
+            if (selector) selector.style.display = 'none';
+            selector?.querySelectorAll('.creation-choice').forEach((btn, i) => btn.classList.toggle('active', (mode === 'manual' && i === 0) || (mode === 'ai' && i === 1)));
+            manual.hidden = mode !== 'manual';
+            ai.hidden = mode !== 'ai';
+            document.getElementById('form-title').textContent = mode === 'ai' ? 'Crear con IA' : 'Nuevo Evento';
+            if (mode === 'ai' && window.lucide) lucide.createIcons({root: ai});
+        }
+
+        function toggleFormSection(title) {
+            const section = title.closest('[data-collapsible]');
+            if (section) section.classList.toggle('expanded');
+        }
+
+        async function prepareAiInstructions() {
+            if (!document.getElementById('ai-user-request').value.trim()) {
+                triggerShake('ai-user-request');
+                showToast('Describe primero qué acontecimientos necesitas', 'error');
+                return;
+            }
+            const prompt = buildAiFormatPrompt();
+            try {
+                await navigator.clipboard.writeText(prompt);
+                showToast('Instrucciones copiadas. Pégalas en tu IA favorita.');
+            } catch (_) {
+                const area = document.getElementById('ai-json-input');
+                area.value = prompt;
+                showToast('No se pudo acceder al portapapeles. Copia las instrucciones del campo.', 'error');
+            }
+        }
+
+        function toggleAiAssistant() {
+            const box = document.getElementById('ai-assistant-box');
+            const chevron = document.getElementById('ai-assistant-chevron');
+            if (!box || !chevron) return;
+            box.classList.toggle('open');
+            chevron.style.transform = box.classList.contains('open') ? 'rotate(180deg)' : 'rotate(0deg)';
+            if (box.classList.contains('open') && window.lucide) lucide.createIcons({ root: box });
+        }
+
+        function setAiPromptPreset(preset) {
+            if (!['auto', 'single', 'multiple', 'streak'].includes(preset)) return;
+            aiPromptPreset = preset;
+            document.querySelectorAll('[data-ai-kind]').forEach(btn => btn.classList.toggle('active', btn.dataset.aiKind === preset));
+        }
+
+        function buildAiFormatPrompt() {
+            const now = new Date();
+            const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'local';
+            const cats = [...appData.defaultCategories.filter(c => c.id !== 'all'), ...appData.categories.filter(c => c.visible !== false)]
+                .map(c => `${c.label} (icono: ${c.icon})`);
+            const outputShape = aiPromptPreset === 'multiple'
+                ? 'Devuelve un array JSON de eventos.'
+                : aiPromptPreset === 'single'
+                    ? 'Devuelve un único objeto JSON.'
+                    : aiPromptPreset === 'streak'
+                        ? 'Devuelve un objeto JSON con mode elapsed y milestones.'
+                        : 'MODO AUTOMÁTICO: decide si conviene un evento, varios eventos o una racha con hitos según la petición. Antes del contenido, justifica brevemente la elección en una propiedad "reason" (string). Permite que el usuario cambie la elección antes de importar.';
+
+            const exampleSingle = `{
+  "title": "Entrega proyecto final",
+  "description": "Revisar memoria y diapositivas",
+  "category": "book-open",
+  "categoryLabel": "Estudios",
+  "targetAt": ${now.getTime() + 7 * 86400000},
+  "endAt": null,
+  "isAllDay": false,
+  "mode": "countdown",
+  "color": "#0A84FF",
+  "eventIcon": "",
+  "recurrence": null,
+  "milestones": []
+}`;
+            const exampleStreak = `{
+  "title": "Lectura diaria",
+  "description": "Leer al menos 20 páginas cada día",
+  "category": "book-open",
+  "categoryLabel": "Estudios",
+  "targetAt": ${now.getTime() - 5 * 86400000},
+  "endAt": null,
+  "isAllDay": true,
+  "mode": "elapsed",
+  "color": "#34C759",
+  "eventIcon": "book-open",
+  "recurrence": { "type": "daily", "days": 1 },
+  "milestones": [
+    { "at": ${now.getTime() + 9 * 86400000}, "title": "Completar 14 días seguidos", "done": false }
+  ]
+}`;
+            const sample = aiPromptPreset === 'streak' ? exampleStreak : (aiPromptPreset === 'multiple' ? `[${exampleSingle}]` : (aiPromptPreset === 'auto' ? `{"reason":"Un único acontecimiento principal","events":[${exampleSingle}]}` : exampleSingle));
+
+            return [
+                'Convierte la información que te daré a continuación en datos para mi aplicación de Cuenta Atrás.',
+                `Fecha y hora local actual: ${now.toLocaleString('es-ES')} (ISO: ${now.toISOString()}, zona horaria: ${tz}).`,
+                `Categorías disponibles: ${cats.join(', ') || 'General (icono: calendar)'}.`,
+                outputShape,
+                'Campos permitidos: title (string), description (string), category (string icono Lucide), categoryLabel (string), targetAt (timestamp en milisegundos), endAt (timestamp ms o null), isAllDay (boolean), mode ("countdown" o "elapsed"), color ("#RRGGBB"), eventIcon (string opcional), recurrence (null o {"type":"daily|weekly|monthly|yearly|custom","days":30}), milestones (array de {"at":timestampMs,"title":string,"done":boolean}).',
+                'Reglas: usa timestamps Unix en milisegundos para targetAt, endAt y milestones.at. Respeta la zona horaria local. endAt solo cuando haya duración. recurrence debe ser null o usar los tipos admitidos; custom requiere days. Cada hito debe incluir at y title. No inventes propiedades fuera de los campos indicados. Si usas modo automático, devuelve {"reason":"...","events":[...]} .',
+                'Petición del usuario:',
+                document.getElementById('ai-user-request')?.value?.trim() || '[El usuario añadirá su petición aquí]',
+                'Ejemplo de formato:',
+                sample
+            ].join('\n');
+        }
+
+        async function copyAiFormatPrompt() {
+            const promptText = buildAiFormatPrompt();
+            try {
+                await navigator.clipboard.writeText(promptText);
+                showToast('Prompt copiado al portapapeles');
+            } catch (_) {
+                const area = document.getElementById('ai-json-input');
+                if (area && !area.value.trim()) area.placeholder = promptText;
+                showToast('No se pudo copiar automáticamente; revisa el permiso del portapapeles', 'error');
+            }
+        }
+
+        function extractJsonFromAiText(rawText) {
+            const trimmed = String(rawText || '').trim();
+            if (!trimmed) throw new Error('Pega primero la respuesta completa de tu IA.');
+            const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+            const candidate = fenced ? fenced[1].trim() : trimmed;
+            try {
+                return JSON.parse(candidate);
+            } catch (_) {
+                const startObj = candidate.indexOf('{');
+                const startArr = candidate.indexOf('[');
+                let start = -1;
+                if (startObj !== -1 && startArr !== -1) start = Math.min(startObj, startArr);
+                else start = Math.max(startObj, startArr);
+                if (start === -1) throw new Error('No se encontró un JSON válido en el texto.');
+                const endChar = candidate[start] === '[' ? ']' : '}';
+                const end = candidate.lastIndexOf(endChar);
+                if (end <= start) throw new Error('El JSON está incompleto.');
+                return JSON.parse(candidate.slice(start, end + 1));
+            }
+        }
+
+        function parseAiJsonInput() {
+            const raw = document.getElementById('ai-json-input').value;
+            const container = document.getElementById('ai-preview-container');
+            try {
+                const parsed = extractJsonFromAiText(raw);
+                aiGeneratedReason = typeof parsed.reason === 'string' ? parsed.reason : '';
+                const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.events) ? parsed.events : [parsed]);
+                const normalized = list
+                    .filter(item => item && typeof item === 'object' && !Array.isArray(item))
+                    .map((item, idx) => {
+                        const rawTarget = item.targetAt ?? item.date ?? item.targetDate;
+                        const ts = typeof rawTarget === 'number' ? rawTarget : Date.parse(String(rawTarget || ''));
+                        if (!Number.isFinite(ts) || !String(item.title || '').trim()) return null;
+                        return normalizeEvent({
+                            ...item,
+                            id: 'evt_ai_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 6),
+                            targetAt: ts,
+                            createdOn: Date.now()
+                        });
+                    })
+                    .filter(Boolean);
+                if (!normalized.length) throw new Error('No hemos podido reconocer los eventos. Comprueba que has copiado la respuesta completa de tu IA y que incluye un nombre y una fecha para cada evento.');
+                aiParsedCandidates = normalized;
+                if (normalized.length === 1) {
+                    applyCandidateToForm(normalized[0]);
+                }
+                container.innerHTML = `
+                    ${aiGeneratedReason ? `<p class="ai-method-note"><strong>Elección de la IA:</strong> ${escapeHTML(aiGeneratedReason)}</p>` : ''}
+                    <p class="ai-method-note"><strong>${normalized.length} evento(s)</strong> preparados. Revisa la selección antes de importarlos.</p>
+                    <div class="ai-preview-list">
+                        ${normalized.map((ev, i) => `
+                            <div class="ai-preview-item">
+                                <label><input type="checkbox" class="ai-cand-check" data-idx="${i}" checked><span><strong>${escapeHTML(ev.title)}</strong><div class="ai-preview-meta">${escapeHTML(ev.categoryLabel)} · ${new Date(ev.targetAt).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: ev.isAllDay ? undefined : 'short' })}</div></span></label>
+                                <button type="button" class="quick-date-btn" onclick="applyCandidateToForm(aiParsedCandidates[${i}])">Cargar en form</button>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <button type="button" class="btn-primary" style="margin-top:10px;" onclick="importSelectedAiEvents()">Añadir seleccionados (${normalized.length})</button>
+                `;
+                showToast(`${normalized.length} evento(s) listos para revisar`);
+            } catch (err) {
+                aiParsedCandidates = [];
+                container.innerHTML = `<span class="form-hint" style="color:var(--accent-danger);">${escapeHTML(err.message || 'JSON no válido')}</span>`;
+                showToast(err.message || 'Error al procesar el JSON', 'error');
+            }
+        }
+
+        function applyCandidateToForm(ev) {
+            if (!ev) return;
+            document.getElementById('input-title').value = ev.title;
+            document.getElementById('input-desc').value = ev.description || '';
+            document.getElementById('input-allday').checked = Boolean(ev.isAllDay);
+            document.getElementById('input-mode').value = ev.mode || 'countdown';
+            document.getElementById('input-event-color').value = isValidHexColor(ev.color) ? ev.color : '#0A84FF';
+            document.getElementById('input-event-icon').value = ev.eventIcon || '';
+            document.getElementById('input-event-image').value = ev.imageUrl || '';
+            toggleAllDayField();
+            toggleEventModeFields();
+            document.getElementById('input-date').value = localDateInputValue(new Date(ev.targetAt), ev.isAllDay);
+            if (ev.endAt) document.getElementById('input-end-date').value = localDateInputValue(new Date(ev.endAt), ev.isAllDay);
+            selectCustomCategory(ev.category || 'calendar', ev.categoryLabel || 'General');
+            updatePreviewTextOnly();
+            showToast('Evento cargado en el formulario');
+        }
+
+        function importSelectedAiEvents() {
+            const checks = [...document.querySelectorAll('.ai-cand-check:checked')];
+            const selected = checks.map(ch => aiParsedCandidates[Number(ch.dataset.idx)]).filter(Boolean);
+            if (!selected.length) return showToast('Selecciona al menos un evento', 'error');
+            let baseOrder = appData.events.length ? Math.max(...appData.events.map(ev => Number.isFinite(ev.order) ? ev.order : 0)) + 1 : 0;
+            selected.forEach((ev, i) => {
+                const item = normalizeEvent({
+                    ...ev,
+                    id: 'evt_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 6),
+                    createdOn: Date.now(),
+                    order: baseOrder + i
+                });
+                appData.events.unshift(item);
+            });
+            saveData();
+            renderApp();
+            closeTopModal();
+            showToast(`${selected.length} evento(s) añadido(s) con IA`);
+        }
+
         function openModal(modalId, eventId = null, clickEvent = null) {
             const modalEl = document.getElementById(modalId);
             if (modalId === 'modal-view' && eventId) {
@@ -693,6 +1057,9 @@
                 document.getElementById('input-end-date').value = '';
                 document.getElementById('input-allday').checked = false;
                 document.getElementById('input-mode').value = 'countdown';
+                document.getElementById('ai-json-input').value = '';
+                document.getElementById('ai-preview-container').innerHTML = '';
+                aiParsedCandidates = [];
                 
                 // Modificación 2: Color aleatorio dentro de un rango con buen contraste para fondos oscuros
 const vibrantColors = [
@@ -763,9 +1130,19 @@ const vibrantColors = [
                 const [lastIcon, lastLabel] = lastCategory.split('|');
                 document.getElementById('input-category-hidden').value = lastCategory;
                 document.getElementById('selected-category-display').innerHTML = `<i data-lucide="${escapeHTML(lastIcon)}" size="18"></i> <span>${escapeHTML(lastLabel)}</span>`;
-                document.getElementById('advanced-content-box').classList.remove('open');
-                document.getElementById('advanced-chevron').style.transform = 'rotate(0deg)';
+                const legacyAdvancedContent = document.getElementById('advanced-content-box');
+                const legacyAdvancedChevron = document.getElementById('advanced-chevron');
+                if (legacyAdvancedContent) legacyAdvancedContent.classList.remove('open');
+                if (legacyAdvancedChevron) legacyAdvancedChevron.style.transform = 'rotate(0deg)';
                 toggleAllDayField(); toggleEventModeFields(); buildCustomCategoryDropdown(); initPreviewCard();
+            }
+            if (modalId === 'modal-add') {
+                const selector = document.getElementById('creation-mode-selector');
+                if (selector) selector.style.display = appData.editingId || appData.settings.aiEnabled === false ? 'none' : 'grid';
+                document.getElementById('creation-manual-pane').hidden = false;
+                document.getElementById('creation-ai-pane').hidden = true;
+                document.getElementById('form-title').textContent = appData.editingId ? 'Editar evento' : 'Nuevo Evento';
+                document.querySelectorAll('#creation-manual-pane [data-collapsible]').forEach((section, index) => section.classList.toggle('expanded', index < 2));
             }
             document.getElementById('main-view').classList.add('backgrounded');
             document.getElementById('modal-backdrop').classList.add('active');
@@ -781,6 +1158,8 @@ const vibrantColors = [
         }
 
         function closeTopModal() { if (modalStack[modalStack.length - 1] === 'modal-shared') return closeSharedReception(); if (modalStack.length > 0) window.history.back(); }
+
+        document.addEventListener('keydown', event => { if (event.key === 'Escape' && document.getElementById('delete-confirm-layer')?.classList.contains('active')) closeDeleteConfirm(); });
 
         window.addEventListener('popstate', () => {
             if (modalStack.length > 0) {
@@ -1045,6 +1424,7 @@ const vibrantColors = [
         }
 
         function getOrderedEvents(events) {
+            const now = Date.now();
             return [...events].sort((a, b) => {
                 const mode = appData.settings.sortMode || 'date';
                 if (mode === 'custom') {
@@ -1055,12 +1435,19 @@ const vibrantColors = [
                 if (mode === 'farthest') return getEffectiveTarget(b) - getEffectiveTarget(a);
                 if (mode === 'created') return (b.createdOn || b.createdAt || 0) - (a.createdOn || a.createdAt || 0);
                 if (mode === 'alpha') return a.title.localeCompare(b.title, 'es', { sensitivity: 'base' });
+                if (mode === 'favorites') {
+                    const favDiff = (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0);
+                    return favDiff || getEffectiveTarget(a) - getEffectiveTarget(b);
+                }
+                if (mode === 'progress') {
+                    return getEventProgress(b, now) - getEventProgress(a, now);
+                }
                 return getEffectiveTarget(a) - getEffectiveTarget(b);
             });
         }
 
         function changeSortMode(mode) {
-            if (!['date', 'farthest', 'created', 'custom', 'alpha'].includes(mode)) return;
+            if (!['date', 'farthest', 'created', 'custom', 'alpha', 'favorites', 'progress'].includes(mode)) return;
             if (mode === 'custom' && appData.settings.sortMode !== 'custom') {
                 [...appData.events].sort((a, b) => getEffectiveTarget(a) - getEffectiveTarget(b)).forEach((event, index) => { event.order = index; });
             }
@@ -1813,7 +2200,7 @@ const vibrantColors = [
             else if (event.imageUrl && options.background !== 'solid') hint.textContent = 'La fotografía de portada se utiliza en la previsualización y en la exportación.';
             else hint.textContent = 'La previsualización y la imagen exportada utilizan el mismo diseño SVG.';
         }
-        function downloadBlob(blob, filename) {
+        function triggerBlobDownload(blob, filename) {
             const url = URL.createObjectURL(blob); const link = document.createElement('a');
             link.href = url; link.download = filename; document.body.appendChild(link); link.click(); link.remove();
             setTimeout(() => URL.revokeObjectURL(url), 2000);
@@ -1829,11 +2216,11 @@ const vibrantColors = [
                 const canvas = document.createElement('canvas'); canvas.width = result.width; canvas.height = result.height;
                 const ctx = canvas.getContext('2d'); ctx.drawImage(image, 0, 0, result.width, result.height);
                 const png = await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('No se pudo generar el PNG')), 'image/png'));
-                downloadBlob(png, `cuenta-atras-${(event.title || 'evento').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'evento'}.png`);
+                triggerBlobDownload(png, `cuenta-atras-${(event.title || 'evento').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'evento'}.png`);
                 showToast('Imagen PNG exportada');
             } catch (error) {
                 // Si la portada externa bloquea canvas por CORS, conservamos el diseño exacto en SVG.
-                downloadBlob(svgBlob, `cuenta-atras-${(event.title || 'evento').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'evento'}.svg`);
+                triggerBlobDownload(svgBlob, `cuenta-atras-${(event.title || 'evento').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'evento'}.svg`);
                 showToast('La portada limita el PNG; se ha exportado el diseño en SVG para conservarla.', 'info');
             } finally { URL.revokeObjectURL(objectUrl); }
         }
@@ -1868,12 +2255,16 @@ const vibrantColors = [
             if (event.createdAt && event.mode !== 'elapsed') {
                 const startD = new Date(event.createdAt);
                 document.getElementById('input-start-date').value = localDateInputValue(startD, event.isAllDay);
-                document.getElementById('advanced-content-box').classList.add('open');
-                document.getElementById('advanced-chevron').style.transform = 'rotate(180deg)';
+                const legacyAdvancedContent = document.getElementById('advanced-content-box');
+                const legacyAdvancedChevron = document.getElementById('advanced-chevron');
+                if (legacyAdvancedContent) legacyAdvancedContent.classList.add('open');
+                if (legacyAdvancedChevron) legacyAdvancedChevron.style.transform = 'rotate(180deg)';
             } else {
                 document.getElementById('input-start-date').value = '';
-                document.getElementById('advanced-content-box').classList.remove('open');
-                document.getElementById('advanced-chevron').style.transform = 'rotate(0deg)';
+                const legacyAdvancedContent = document.getElementById('advanced-content-box');
+                const legacyAdvancedChevron = document.getElementById('advanced-chevron');
+                if (legacyAdvancedContent) legacyAdvancedContent.classList.remove('open');
+                if (legacyAdvancedChevron) legacyAdvancedChevron.style.transform = 'rotate(0deg)';
             }
             buildCustomCategoryDropdown(); selectCustomCategory(event.category, event.categoryLabel); initPreviewCard(); updatePreviewTextOnly();
             openModal('modal-add');
@@ -1910,6 +2301,8 @@ const vibrantColors = [
             menu.innerHTML = `
                 <button class="context-item" onclick="contextEditEvent('${escapeHTML(eventId)}')"><i data-lucide="pencil"></i>Editar</button>
                 <button class="context-item" onclick="duplicateEvent('${escapeHTML(eventId)}')"><i data-lucide="copy"></i>Duplicar</button>
+                <button class="context-item" onclick="toggleEventMode('${escapeHTML(eventId)}')"><i data-lucide="repeat"></i>Cambiar a ${event.mode === 'elapsed' ? 'cuenta atrás' : 'racha'}</button>
+                <button class="context-item" onclick="completeOrAdvanceEvent('${escapeHTML(eventId)}')"><i data-lucide="${event.recurrence && event.mode !== 'elapsed' ? 'fast-forward' : 'check-circle'}"></i>${event.recurrence && event.mode !== 'elapsed' ? 'Siguiente repetición' : 'Marcar completado'}</button>
                 <button class="context-item" onclick="shareEventById('${escapeHTML(eventId)}')"><i data-lucide="share-2"></i>Compartir</button>
                 <button class="context-item" onclick="toggleEventFavorite('${escapeHTML(eventId)}')"><i data-lucide="${event.favorite ? 'star-off' : 'star'}"></i>${event.favorite ? 'Quitar de favoritos' : 'Añadir a favoritos'}</button>
                 <div class="context-separator"></div>
@@ -1941,8 +2334,11 @@ const vibrantColors = [
         function toggleContextSubmenu(event) {
             event.stopPropagation();
             const menu = document.getElementById('event-context-menu');
-            const submenu = menu && menu.querySelector('.context-submenu');
-            if (submenu) submenu.classList.toggle('open');
+            if (menu) menu.classList.add('submenu-mode');
+        }
+
+        function contextMenuBack() {
+            document.getElementById('event-context-menu')?.classList.remove('submenu-mode');
         }
 
         function contextEditEvent(eventId) {
@@ -1951,6 +2347,56 @@ const vibrantColors = [
             closeCardContextMenu();
             appData.currentViewId = eventId;
             prepareEditEvent(event);
+        }
+
+        function captureUndoState(event, message) {
+            undoSnapshot = { type: 'update', event: JSON.parse(JSON.stringify(event)), index: appData.events.findIndex(ev => ev.id === event.id), message };
+        }
+
+        function toggleEventMode(eventId) {
+            const event = appData.events.find(ev => ev.id === eventId);
+            if (!event) return;
+            captureUndoState(event, 'Tipo de contador cambiado');
+            event.mode = event.mode === 'elapsed' ? 'countdown' : 'elapsed';
+            if (event.mode === 'elapsed') event.endAt = null;
+            saveData(); closeCardContextMenu(); renderApp();
+            if (appData.currentViewId === eventId) renderVisualizer();
+            showUndoToast(event.mode === 'elapsed' ? 'Convertido en racha' : 'Convertido en cuenta atrás');
+        }
+
+        function completeOrAdvanceEvent(eventId) {
+            const event = appData.events.find(ev => ev.id === eventId);
+            if (!event) return;
+            captureUndoState(event, 'Estado del evento actualizado');
+            const now = Date.now();
+            if (event.recurrence && event.mode !== 'elapsed') {
+                const type = event.recurrence.type;
+                const duration = event.endAt ? Math.max(0, event.endAt - event.targetAt) : null;
+                if (type === 'daily' || type === 'weekly' || type === 'custom') {
+                    const step = (type === 'daily' ? 1 : type === 'weekly' ? 7 : Math.max(1, Number(event.recurrence.days) || 30)) * 86400000;
+                    event.targetAt = Math.max(now + step, event.targetAt + step);
+                } else if (type === 'monthly' || type === 'yearly') {
+                    const d = new Date(event.targetAt);
+                    if (type === 'monthly') d.setMonth(d.getMonth() + 1);
+                    else d.setFullYear(d.getFullYear() + 1);
+                    while (d.getTime() <= now) {
+                        if (type === 'monthly') d.setMonth(d.getMonth() + 1);
+                        else d.setFullYear(d.getFullYear() + 1);
+                    }
+                    event.targetAt = d.getTime();
+                }
+                if (event.endAt && duration !== null) event.endAt = event.targetAt + duration;
+                event.createdAt = now;
+                event.milestones = (event.milestones || []).map(m => ({ ...m, done: false }));
+                showUndoToast('Avanzado a la siguiente repetición');
+            } else {
+                event.mode = 'countdown';
+                event.targetAt = now;
+                event.endAt = now;
+                showUndoToast('Acontecimiento marcado como completado');
+            }
+            saveData(); closeCardContextMenu(); renderApp();
+            if (appData.currentViewId === eventId) renderVisualizer();
         }
 
         function duplicateEvent(eventId) {
@@ -1973,32 +2419,75 @@ const vibrantColors = [
         function toggleEventFavorite(eventId) {
             const event = appData.events.find(ev => ev.id === eventId);
             if (!event) return;
+            captureUndoState(event, 'Favorito actualizado');
             event.favorite = !event.favorite;
             saveData(); closeCardContextMenu(); renderApp();
-            showToast(event.favorite ? 'Añadido a favoritos' : 'Eliminado de favoritos');
+            showUndoToast(event.favorite ? 'Añadido a favoritos' : 'Eliminado de favoritos');
         }
 
         function changeEventCategory(eventId, icon, label) {
             const event = appData.events.find(ev => ev.id === eventId);
             if (!event) return;
+            captureUndoState(event, 'Categoría actualizada');
             event.category = icon; event.categoryLabel = label;
-            saveData(); closeCardContextMenu(); renderApp(); showToast('Categoría actualizada');
+            saveData(); closeCardContextMenu(); renderApp(); showUndoToast('Categoría actualizada');
         }
 
         function changeEventColor(eventId, color) {
             const event = appData.events.find(ev => ev.id === eventId);
             if (!event || !isValidHexColor(color)) return;
-            event.color = color; saveData(); closeCardContextMenu(); renderApp(); showToast('Color actualizado');
+            captureUndoState(event, 'Color actualizado');
+            event.color = color; saveData(); closeCardContextMenu(); renderApp(); showUndoToast('Color actualizado');
         }
 
         function deleteEventById(eventId) {
             const event = appData.events.find(ev => ev.id === eventId);
             if (!event) return;
             closeCardContextMenu();
-            if (!confirm(`¿Quieres eliminar «${event.title}»? Esta acción no se puede deshacer.`)) return;
-            appData.events = appData.events.filter(ev => ev.id !== eventId);
-            if (appData.currentViewId === eventId) appData.currentViewId = null;
-            saveData(); renderApp(); showToast('Acontecimiento eliminado', 'info');
+            pendingDeleteEventId = eventId;
+            const layer = document.getElementById('delete-confirm-layer');
+            document.getElementById('delete-confirm-name').textContent = event.title;
+            layer.classList.add('active');
+            document.getElementById('delete-confirm-yes').focus();
+        }
+
+        function closeDeleteConfirm() {
+            document.getElementById('delete-confirm-layer')?.classList.remove('active');
+            pendingDeleteEventId = null;
+        }
+
+        function confirmDeleteEvent() {
+            const event = appData.events.find(ev => ev.id === pendingDeleteEventId);
+            if (!event) return closeDeleteConfirm();
+            undoSnapshot = { type: 'delete', event: JSON.parse(JSON.stringify(event)), index: appData.events.findIndex(ev => ev.id === event.id) };
+            appData.events = appData.events.filter(ev => ev.id !== event.id);
+            if (appData.currentViewId === event.id) appData.currentViewId = null;
+            closeDeleteConfirm();
+            saveData(); renderApp();
+            showUndoToast('Evento eliminado');
+        }
+
+        function showUndoToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.innerHTML = `<i data-lucide="check-circle" size="16"></i><span>${escapeHTML(message)}</span><button type="button" class="toast-undo" onclick="undoLastAction()">Deshacer</button>`;
+            container.appendChild(toast);
+            if (window.lucide) lucide.createIcons({root:toast});
+            setTimeout(() => { if (toast.isConnected) toast.remove(); }, 6000);
+        }
+
+        function undoLastAction() {
+            if (!undoSnapshot) return;
+            if (undoSnapshot.type === 'delete' && !appData.events.some(ev => ev.id === undoSnapshot.event.id)) {
+                appData.events.splice(Math.min(undoSnapshot.index, appData.events.length), 0, normalizeEvent(undoSnapshot.event));
+            } else if (undoSnapshot.type === 'update') {
+                const index = appData.events.findIndex(ev => ev.id === undoSnapshot.event.id);
+                if (index >= 0) appData.events[index] = normalizeEvent(undoSnapshot.event);
+            }
+            undoSnapshot = null;
+            saveData(); renderApp();
+            showToast('Acción deshecha');
         }
 
         function localDateInputValue(date, isAllDay) {
@@ -2048,7 +2537,7 @@ const vibrantColors = [
                     defaultCategories: appData.defaultCategories,
                     settings: appData.settings
                 };
-                downloadBlob(JSON.stringify(backup, null, 2), `cuenta-atras-copia-${stamp}.json`, 'application/json;charset=utf-8');
+                downloadDataFile(JSON.stringify(backup, null, 2), `cuenta-atras-copia-${stamp}.json`, 'application/json;charset=utf-8');
                 showToast('Copia de seguridad JSON preparada');
                 return;
             }
@@ -2056,12 +2545,12 @@ const vibrantColors = [
                 const headers = ['id', 'title', 'description', 'category', 'categoryLabel', 'eventIcon', 'favorite', 'createdOn', 'targetAt', 'createdAt', 'endAt', 'isAllDay', 'mode', 'color', 'alarmSound', 'alarmVibrate', 'order'];
                 const rows = appData.events.map(ev => headers.map(key => csvEscape(ev[key] === undefined || ev[key] === null ? '' : ev[key])).join(','));
                 const csv = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
-                downloadBlob(csv, `cuenta-atras-eventos-${stamp}.csv`, 'text/csv;charset=utf-8');
+                downloadDataFile(csv, `cuenta-atras-eventos-${stamp}.csv`, 'text/csv;charset=utf-8');
                 showToast('Archivo CSV preparado');
             }
         }
 
-        function downloadBlob(content, filename, mimeType) {
+        function downloadDataFile(content, filename, mimeType) {
             const blob = new Blob([content], { type: mimeType });
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
@@ -2210,7 +2699,7 @@ const vibrantColors = [
                 });
                 importedCats.forEach(cat => { if (!appData.categories.some(existing => existing.label.toLowerCase() === cat.label.toLowerCase())) appData.categories.push(cat); });
             }
-            if (!['date', 'farthest', 'created', 'custom', 'alpha'].includes(appData.settings.sortMode)) appData.settings.sortMode = 'date';
+            if (!['date', 'farthest', 'created', 'custom', 'alpha', 'favorites', 'progress'].includes(appData.settings.sortMode)) appData.settings.sortMode = 'date';
             if (appData.settings.summaryEnabled === undefined) appData.settings.summaryEnabled = true;
             if (!['line', 'glow', 'mixed'].includes(appData.settings.accentMode)) appData.settings.accentMode = 'line';
             if (!['none', 'bottom', 'border', 'background'].includes(appData.settings.progressMode)) appData.settings.progressMode = 'background';
@@ -2249,6 +2738,14 @@ const vibrantColors = [
         }
 
         function playCompletionAlert(event) {
+            if ('Notification' in window && Notification.permission === 'granted') {
+                try {
+                    new Notification(event.title || 'Cuenta Atrás', {
+                        body: event.description || 'El contador ha llegado a cero.',
+                        tag: event.id
+                    });
+                } catch (_) {}
+            }
             if (event.alarmVibrate && navigator.vibrate) {
                 try { navigator.vibrate([180, 80, 180]); } catch (_) {}
             }
