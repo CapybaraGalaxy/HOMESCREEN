@@ -26,6 +26,19 @@
     cool: ["#1D2D44", "#0D1B2A", "#415A77", "#778DA9"]
   };
 
+  /**
+   * Mapea nombres exactos a una semilla ya probada y/o rasgos concretos.
+   * Ejemplo:
+   * "Usuario": { seed: "semilla-elegida", colorOverride: "neon", eyesOverride: "happy" }
+   */
+const USER_SEED_OVERRIDES = {
+    "Usuario": {
+      shapeOverride: "round",
+      colorOverride: "cool",
+      accessoryOverride: "antenna"
+    }
+  };
+
   const DEFAULT_OPTIONS = {
     seed: "usuario@ejemplo.com",
     shapeOverride: "auto",
@@ -73,6 +86,28 @@
   function getDeterministicTrait(hash, offset, options) {
     const index = (hash + offset) % options.length;
     return options[index];
+  }
+
+  function resolveNameAvatar(name, extraOptions, customMap) {
+    const map = customMap || NAME_AVATAR_MAP;
+    const baseOpts = Object.assign({}, extraOptions || {});
+    const key = name !== undefined && name !== null ? String(name) : "";
+    const mapped = map && Object.prototype.hasOwnProperty.call(map, key) ? map[key] : null;
+
+    if (!mapped) {
+      return Object.assign({}, baseOpts, { seed: key || baseOpts.seed });
+    }
+
+    if (typeof mapped === "string") {
+      return Object.assign({}, baseOpts, { seed: mapped });
+    }
+
+    return Object.assign(
+      {},
+      baseOpts,
+      mapped,
+      { seed: mapped.seed || key || baseOpts.seed }
+    );
   }
 
   function clamp(val, min, max) {
@@ -736,9 +771,11 @@
   return {
     version: "1.0.0",
     PALETTES,
+    NAME_AVATAR_MAP,
     DEFAULT_OPTIONS,
     stringToHash,
     getDeterministicTrait,
+    resolveNameAvatar,
     getShapePath,
     interpolatePath,
     easeInOutCubic,
