@@ -433,7 +433,49 @@
     gap: 10px;
 }
 .neo-profile-view .app-form-field { min-width: 0; }
-.neo-profile-view .app-form-field select,
+
+/* Select nativos estilizados al estilo .dropdown-select */
+.neo-profile-view .app-form-field select {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    min-width: 0;
+    min-height: 36px;
+    padding: 8px 34px 8px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    background-color: rgba(255, 255, 255, 0.06);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,0.72)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 11px center;
+    background-size: 14px 14px;
+    color: var(--text-main);
+    font: inherit;
+    font-size: 0.82rem;
+    line-height: 1.25;
+    outline: none;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.neo-profile-view .app-form-field select:hover:not(:disabled) {
+    background-color: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.14);
+}
+.neo-profile-view .app-form-field select:focus,
+.neo-profile-view .app-form-field select:focus-visible {
+    border-color: rgba(255, 255, 255, 0.24);
+    background-color: rgba(255, 255, 255, 0.09);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08);
+}
+.neo-profile-view .app-form-field select:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+.neo-profile-view .app-form-field select option {
+    background-color: #1e1e1e;
+    color: var(--text-main);
+}
+
 .neo-profile-view .app-form-field input[type="text"],
 .neo-profile-identity input[type="text"] {
     width: 100%;
@@ -449,19 +491,10 @@
     outline: none;
     transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
-.neo-profile-view .app-form-field select {
-    background-color: #1c1f26;
-    cursor: pointer;
-}
-.neo-profile-view .app-form-field select:focus,
 .neo-profile-view .app-form-field input[type="text"]:focus,
 .neo-profile-identity input[type="text"]:focus {
     border-color: var(--accent);
     box-shadow: 0 0 0 3px var(--accent-glow);
-}
-.neo-profile-view .app-form-field select:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
 }
 
 /* Selector de color + hex */
@@ -1118,7 +1151,10 @@
     .neo-profile-control-body {
         padding: 2px 12px 13px;
     }
-    .neo-profile-view .app-form-field select,
+    .neo-profile-view .app-form-field select {
+        min-height: 40px;
+        font-size: 0.84rem;
+    }
     .neo-profile-view .app-form-field input[type="text"],
     .neo-profile-identity input[type="text"] {
         min-height: 42px;
@@ -1247,7 +1283,8 @@
     .neo-profile-editor-col,
     .neo-profile-preview,
     .neo-profile-control-group > summary .neo-chevron,
-    .neo-profile-stage-col {
+    .neo-profile-stage-col,
+    .neo-profile-view .app-form-field select {
         animation: none !important;
         transition: none !important;
     }
