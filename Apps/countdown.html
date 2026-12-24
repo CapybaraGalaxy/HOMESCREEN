@@ -403,6 +403,34 @@
     background: color-mix(in srgb, var(--accent-blue) 14%, transparent);
     border: 1px solid color-mix(in srgb, var(--accent-blue) 32%, transparent);
 }
+
+.app-container {
+    min-height: 0;
+}
+
+.main-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+
+/* =========================================
+   FIX: Altura y distribución de tarjetas
+   ========================================= */
+
+#events-grid {
+    grid-auto-rows: minmax(190px, max-content);
+    align-content: start;
+}
+
+#events-grid > .card {
+    min-height: 190px;
+    height: auto;
+    align-self: stretch;
+    flex-shrink: 0;
+}
     </style>
 </head>
 <body>
