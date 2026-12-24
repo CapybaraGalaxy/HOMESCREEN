@@ -122,7 +122,7 @@
         #modal-widget { z-index: 650; transform: translateY(100%); }
         #modal-view.active, #modal-add.active, #modal-cats.active, #modal-settings.active, #modal-fullscreen.active, #modal-shared.active, #modal-share-publish.active, #modal-widget.active { transform: translateY(0); opacity: 1; pointer-events: all; }
         @media (min-width: 650px) {
-            .modal:not(#modal-fullscreen) { top: 50% !important; left: 50% !important; width: 540px !important; height: auto !important; max-height: 85vh !important; transform: translate(-50%, -35%) scale(0.9) !important; border-radius: 28px; border: 1px solid var(--glass-border); box-shadow: 0 30px 60px rgba(0,0,0,0.8); opacity: 0; pointer-events: none; }
+            .modal:not(#modal-fullscreen) { top: 50% !important; left: 50% !important; width: 540px !important; height: auto; max-height: 85vh !important; transform: translate(-50%, -35%) scale(0.9) !important; border-radius: 28px; border: 1px solid var(--glass-border); box-shadow: 0 30px 60px rgba(0,0,0,0.8); opacity: 0; pointer-events: none; }
             .modal:not(#modal-fullscreen).active { transform: translate(-50%, -50%) scale(1) !important; opacity: 1; pointer-events: all; }
             #modal-view.custom-origin { transition: none; transform: scale(0.1) translate(0,0); opacity: 0; }
             #modal-view.custom-origin.active { transition: transform 0.5s var(--spring), opacity 0.35s var(--bezier); transform: translate(-50%, -50%) scale(1) !important; opacity: 1; }
@@ -254,8 +254,13 @@
         .share-design-thumb { position:relative; width:100%; aspect-ratio:16/9; overflow:hidden; display:grid; place-items:center; background:linear-gradient(135deg,#24242a,#121212); border-radius:9px; color:var(--text-muted); font-size:.75rem; }
         .share-design-thumb img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
         .share-design-name { padding:0 4px 3px; overflow-wrap:anywhere; }
-        .share-link-label { display:block; margin:14px 0 6px; color:var(--text-muted); font-size:.8rem; }
-        #share-active-link { padding:10px 12px; font-size:.85rem; }
+        .share-message-preview { margin-top:14px; padding:14px; border:1px solid var(--glass-border); border-radius:12px; background:var(--surface); }
+        .share-message-toggle { margin-top:12px; width:100%; }
+        .message-bubble { margin:12px 0 0 auto; max-width:360px; padding:10px; background:#1262b5; border-radius:16px 16px 3px 16px; color:white; overflow-wrap:anywhere; }
+        .message-link-card { margin-top:8px; overflow:hidden; background:rgba(0,0,0,.2); border-radius:10px; display:grid; gap:5px; padding:8px; }
+        .message-link-card img { width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:7px; }
+        .message-link-card span { font-size:.8rem; color:#d5e7ff; }
+        .share-message-preview p { margin-top:6px; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.45; }
         .share-design-status { display:block; margin:0 0 12px; color:var(--text-muted); font-size:.85rem; }
         @media (max-width:360px) { .share-design-grid { grid-template-columns:1fr; } }
         .share-preview{border:1px solid var(--glass-border);border-radius:20px;overflow:hidden;background:var(--surface);margin-bottom:18px}.share-preview img{width:100%;height:150px;object-fit:cover;display:block}.share-preview-body{padding:16px}.share-preview-body h3{font-size:1.15rem;font-weight:500;margin-bottom:5px}.share-actions{display:grid;gap:10px}
@@ -365,6 +370,9 @@
         .creation-pane[hidden]{display:none!important}
         .ai-method-note{font-size:.82rem;color:var(--text-muted);line-height:1.5;margin:8px 0 12px}
         .ai-prompt-input{min-height:100px}
+        .ai-transfer-actions { display:grid; gap:10px; }
+        #ai-request-step[hidden], #ai-transfer-step[hidden], #ai-share-prompt[hidden], .message-link-card img[hidden] { display:none!important; }
+        #modal-share-publish.active { box-shadow:0 0 0 100vmax rgba(0,0,0,.68), 0 30px 60px rgba(0,0,0,.8); }
         .context-menu .context-submenu{display:none!important}
         .context-menu.submenu-mode .context-main-items{display:none}
         .context-menu.submenu-mode .context-submenu{display:block!important}
@@ -379,6 +387,12 @@
 
         .settings-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.06em; line-height: 1; color: var(--accent-blue); background: color-mix(in srgb, var(--accent-blue) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent-blue) 32%, transparent); }
         .app-container { min-height: 0; }
+        @media (min-width:1000px) and (orientation:landscape) {
+            body.wide-menus .modal:not(#modal-fullscreen) { width:min(760px, 85vw) !important; }
+        }
+        body.hide-home-description #events-grid .card-desc { display:none; }
+        #modal-add .sticky-footer { z-index:150; }
+        #modal-add .custom-select-container.open { z-index:160; }
         .main-content { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
         #events-grid { grid-auto-rows: minmax(190px, max-content); align-content: start; }
         #events-grid > .card { min-height: 190px; height: auto; align-self: stretch; flex-shrink: 0; }
@@ -414,7 +428,7 @@
         </div>
     </div>
     <div class="modal-backdrop" id="modal-backdrop" onclick="closeTopModal()"></div>
-    <div class="modal-backdrop" id="delete-confirm-layer" style="z-index:1500;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;" onclick="if(event.target===this)closeDeleteConfirm()">
+    <div class="modal-backdrop" id="delete-confirm-layer" style="z-index:1500;display:flex;align-items:center;justify-content:center;" onclick="if(event.target===this)closeDeleteConfirm()">
         <div class="delete-confirm-card" role="dialog" aria-modal="true" aria-labelledby="delete-confirm-title">
             <div class="delete-confirm-icon"><i data-lucide="trash-2"></i></div>
             <h3 id="delete-confirm-title">¿Eliminar este evento?</h3>
@@ -480,11 +494,19 @@
                     <button class="creation-choice" data-ai-kind="multiple" onclick="setAiPromptPreset('multiple')"><i data-lucide="calendar-days"></i><strong>Varios eventos</strong><small>Varios acontecimientos relacionados o independientes.</small></button>
                     <button class="creation-choice" data-ai-kind="streak" onclick="setAiPromptPreset('streak')"><i data-lucide="flag"></i><strong>Racha con hitos</strong><small>Un objetivo con etapas intermedias.</small></button>
                 </div>
-                <p class="ai-method-note">Describe lo que quieres organizar. Prepararemos unas instrucciones contextualizadas para pegar en tu IA favorita. No necesitas una cuenta ni una clave API.</p>
-                <div class="form-group"><label for="ai-user-request">¿Qué acontecimientos quieres crear?</label><textarea id="ai-user-request" class="form-input ai-prompt-input" placeholder="Ej. Organiza una cuenta atrás para mi viaje a Japón, con fechas para reservar vuelos, preparar la maleta y el día de salida."></textarea></div>
-                <button type="button" class="btn-primary" onclick="prepareAiInstructions()"><i data-lucide="copy" size="16"></i> Preparar instrucciones</button>
-                <div class="form-group" style="margin-top:16px"><label for="ai-json-input">Pegar respuesta de la IA</label><textarea id="ai-json-input" class="form-input" rows="5" placeholder="Pega aquí la respuesta completa de tu IA..."></textarea></div>
-                <button type="button" class="btn-secondary" onclick="parseAiJsonInput()"><i data-lucide="scan-text" size="16"></i> Revisar eventos</button>
+                <div id="ai-request-step">
+                    <div class="form-group"><label for="ai-user-request">¿Qué quieres crear?</label><textarea id="ai-user-request" class="form-input ai-prompt-input" placeholder="Ej. Una cuenta atrás para mi viaje a Japón y tareas previas."></textarea></div>
+                    <button type="button" class="btn-primary" onclick="prepareAiStep()">Preparar prompt</button>
+                </div>
+                <div id="ai-transfer-step" hidden>
+                    <p class="ai-method-note">Copia o comparte el prompt con tu aplicación de IA. Después, copia su respuesta y pulsa Pegar respuesta.</p>
+                    <div class="ai-transfer-actions">
+                        <button type="button" class="btn-secondary" onclick="prepareAiInstructions()">Copiar prompt</button>
+                        <button type="button" class="btn-secondary" id="ai-share-prompt" onclick="shareAiPrompt()">Compartir prompt</button>
+                        <button type="button" class="btn-primary" onclick="pasteAiResponse()">Pegar respuesta</button>
+                        <button type="button" class="btn-secondary" onclick="editAiRequest()">Editar solicitud</button>
+                    </div>
+                </div>
                 <div id="ai-preview-container"></div>
                 <button type="button" class="btn-secondary" style="margin-top:12px" onclick="showCreationChoices()"><i data-lucide="arrow-left" size="15"></i> Volver</button>
             </div>
@@ -508,6 +530,8 @@
             <div class="settings-section-title">Creación de eventos</div>
             <div class="settings-panel"><div class="form-group flex-row" style="margin-bottom:0"><div><label style="margin-bottom:2px">Funciones de inteligencia artificial <span class="settings-chip">Experimental</span></label><span class="settings-description">Permite utilizar herramientas de inteligencia artificial para preparar eventos automáticamente. Puedes desactivarlas cuando quieras.</span></div><label class="switch"><input type="checkbox" id="settings-ai-switch" onchange="toggleAiSetting()"><span class="slider"></span></label></div></div>
             <div class="settings-section-title">Apariencia</div>
+            <div class="settings-panel"><div class="form-group flex-row" style="margin-bottom:0"><div><label style="margin-bottom:2px">Menús flotantes anchos</label><span class="settings-description">Ampliar los modales en pantallas grandes horizontales.</span></div><label class="switch"><input type="checkbox" id="settings-wide-menus" onchange="toggleWideMenus()"><span class="slider"></span></label></div></div>
+            <div class="settings-panel"><div class="form-group flex-row" style="margin-bottom:0"><div><label style="margin-bottom:2px">Descripción en inicio</label><span class="settings-description">Mostrar la descripción en las tarjetas de la pantalla principal.</span></div><label class="switch"><input type="checkbox" id="settings-home-description" onchange="toggleHomeDescription()"><span class="slider"></span></label></div></div>
             <div class="settings-panel"><div class="form-group flex-row" style="margin-bottom:0;"><div><label style="margin-bottom:2px;">Resumen de acontecimientos</label><span class="settings-description">Mostrar una tarjeta con el número de acontecimientos que tienes por delante.</span></div><label class="switch"><input type="checkbox" id="settings-summary-switch" onchange="toggleSummarySetting()"><span class="slider"></span></label></div></div>
             <div class="settings-panel"><label for="settings-accent-mode">Indicador de color</label><select id="settings-accent-mode" class="settings-select" onchange="changeVisualSetting('accentMode', this.value)"><option value="line">Línea de color</option><option value="glow">Glow lateral</option><option value="mixed">Línea + glow</option></select><span class="settings-description">Controla cómo se muestra el color de énfasis en el lateral de cada tarjeta.</span></div>
             <div class="settings-panel"><label for="settings-progress-mode">Progreso en las tarjetas</label><select id="settings-progress-mode" class="settings-select" onchange="changeVisualSetting('progressMode', this.value)"><option value="none">Desactivado</option><option value="bottom">Barra inferior</option><option value="border">Alrededor del borde</option><option value="background">En el fondo, sutil</option></select><span class="settings-description">El progreso de la cuenta atrás se calcula desde su fecha de inicio, incluso antes de que llegue el acontecimiento. Los acumulativos no tienen una fecha final para calcularlo.</span></div>
@@ -568,8 +592,17 @@
                 <span class="share-design-status" id="share-design-status" aria-live="polite"></span>
                 <div class="share-design-panel" id="share-design-panel" hidden>
                     <div class="share-design-grid" id="share-design-grid" role="group" aria-label="Diseños de invitación"></div>
-                    <label class="share-link-label" for="share-active-link">Enlace activo</label>
-                    <input class="form-input" id="share-active-link" type="text" readonly>
+                    <button type="button" class="btn-secondary share-message-toggle" id="share-message-toggle" aria-expanded="true" aria-controls="share-message-preview" onclick="toggleShareMessage()">Ocultar vista previa</button>
+                    <div class="share-message-preview" id="share-message-preview" aria-live="polite">
+                        <div class="message-bubble">
+                            <div id="share-template-message"></div>
+                            <div class="message-link-card">
+                                <img id="share-message-image" alt="" hidden>
+                                <strong id="share-message-title"></strong>
+                                <span id="share-message-description"></span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <button class="btn-primary" onclick="copyCurrentShareLink()"><i data-lucide="copy"></i> Copiar enlace</button>
                 <button class="btn-secondary" id="share-native-button" onclick="nativeShareCurrent()"><i data-lucide="share-2"></i> Compartir...</button>
@@ -593,7 +626,7 @@
         // El primer diseño es el predeterminado. Añade aquí nuevas variantes con un id único.
         // Las rutas relativas se resuelven desde Apps/countdown.html.
         const SHARE_DESIGNS = [
-            { id: 'v1', name: 'Invitación 1', url: '../Share/Event/1.html', previewImage: '../Media/Share/Event/1.png' },
+            { id: 'v1', name: 'Invitación 1', url: '../Share/Event/1.html', previewImage: '../Media/Share/Event/1.png', ogTitle: 'Te han invitado a un evento', ogDescription: 'Abre el enlace para ver la cuenta atrás y los detalles del evento.', shareText: 'Te han invitado a un acontecimiento. Abre el enlace para ver la cuenta atrás.' },
             // { id: 'v2', name: 'Invitación 2', url: '../Share/Event/2.html', previewImage: '../Media/invitation-2.png' },
         ];
         let selectedShareDesignId = SHARE_DESIGNS[0].id;
@@ -605,7 +638,7 @@
                 { id: 'all', label: 'Todos', icon: 'layers', visible: true },
                 { id: 'calendar', label: 'General', icon: 'calendar', visible: true }
             ],
-            settings: { blurEnabled: true, sortMode: 'date', summaryEnabled: true, accentMode: 'mixed', progressMode: 'background', coversEnabled: true, aiEnabled: true },
+            settings: { blurEnabled: true, sortMode: 'date', summaryEnabled: true, accentMode: 'mixed', progressMode: 'background', coversEnabled: true, aiEnabled: true, homeDescription: true, wideMenus: false },
             currentFilter: 'all',
             searchQuery: '',
             searchFilter: 'all',
@@ -864,6 +897,10 @@
         }
 
         function syncAllSelectControls() {
+            const menusSwitch = document.getElementById('settings-wide-menus');
+            if (menusSwitch) menusSwitch.checked = appData.settings.wideMenus === true;
+            const descriptionSwitch = document.getElementById('settings-home-description');
+            if (descriptionSwitch) descriptionSwitch.checked = appData.settings.homeDescription !== false;
             const coversSwitch = document.getElementById('settings-covers-switch');
             if (coversSwitch) coversSwitch.checked = appData.settings.coversEnabled === true;
             const sortSelect = document.getElementById('settings-sort-mode');
@@ -938,6 +975,16 @@
             saveData(); applyBlurSettingUI(); showToast('Ajustes de Blur actualizados');
         }
 
+        function toggleWideMenus() {
+            appData.settings.wideMenus = document.getElementById('settings-wide-menus').checked;
+            saveData(); renderApp();
+        }
+
+        function toggleHomeDescription() {
+            appData.settings.homeDescription = document.getElementById('settings-home-description').checked;
+            saveData(); renderApp();
+        }
+
         function toggleCoversSetting(){appData.settings.coversEnabled=document.getElementById('settings-covers-switch').checked;saveData();renderApp();showToast(appData.settings.coversEnabled?'Portadas activadas':'Portadas desactivadas');}
         function toggleSummarySetting() {
             appData.settings.summaryEnabled = document.getElementById('settings-summary-switch').checked;
@@ -1003,7 +1050,28 @@
             document.getElementById('form-title').textContent = 'Nuevo Evento';
         }
 
+        function animateCreationResize(change) {
+            const modal = document.getElementById('modal-add');
+            modal.getAnimations().forEach(animation => animation.cancel());
+            const before = modal.getBoundingClientRect().height;
+            change();
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            const after = modal.getBoundingClientRect().height;
+            if (matchMedia('(min-width: 650px)').matches && Math.abs(after - before) > 1 && modal.animate) {
+                modal.animate([{height: before + 'px'}, {height: after + 'px'}], {duration: 320, easing: 'cubic-bezier(.16,1,.3,1)'});
+            }
+            const pane = document.getElementById('creation-' + (document.getElementById('creation-ai-pane').hidden ? 'manual' : 'ai') + '-pane');
+            if (pane.animate) {
+                const animation = pane.animate([{opacity: 0, clipPath: 'inset(0 0 100% 0)'}, {opacity: 1, clipPath: 'inset(0 0 0 0)'}], {duration: 360, easing: 'cubic-bezier(.16,1,.3,1)'});
+                animation.onfinish = () => animation.cancel();
+            }
+        }
+
         function selectCreationMode(mode) {
+            animateCreationResize(() => selectCreationModeContent(mode));
+        }
+
+        function selectCreationModeContent(mode) {
             const aiAllowed = appData.settings.aiEnabled !== false;
             if (mode === 'ai' && !aiAllowed) return;
             const selector = document.getElementById('creation-mode-selector');
@@ -1027,6 +1095,41 @@
             if (section) section.classList.toggle('expanded');
         }
 
+        function prepareAiStep() {
+            if (!document.getElementById('ai-user-request').value.trim()) {
+                triggerShake('ai-user-request');
+                showToast('Describe primero qué quieres crear', 'error');
+                return;
+            }
+            document.getElementById('ai-request-step').hidden = true;
+            document.getElementById('ai-transfer-step').hidden = false;
+            document.getElementById('ai-share-prompt').hidden = !navigator.share;
+            document.getElementById('ai-preview-container').replaceChildren();
+        }
+
+        function editAiRequest() {
+            document.getElementById('ai-request-step').hidden = false;
+            document.getElementById('ai-transfer-step').hidden = true;
+            document.getElementById('ai-preview-container').replaceChildren();
+            aiParsedCandidates = [];
+        }
+
+        async function shareAiPrompt() {
+            if (!navigator.share) return;
+            try { await navigator.share({text: buildAiFormatPrompt()}); }
+            catch (err) { if (err.name !== 'AbortError') showToast('No se pudo compartir el prompt', 'error'); }
+        }
+
+        async function pasteAiResponse() {
+            try {
+                const raw = await navigator.clipboard.readText();
+                if (!raw.trim()) return showToast('El portapapeles está vacío', 'error');
+                parseAiJsonInput(raw);
+            } catch (_) {
+                showToast('No se pudo leer el portapapeles. Permite el acceso e inténtalo de nuevo.', 'error');
+            }
+        }
+
         async function prepareAiInstructions() {
             if (!document.getElementById('ai-user-request').value.trim()) {
                 triggerShake('ai-user-request');
@@ -1038,9 +1141,7 @@
                 await navigator.clipboard.writeText(prompt);
                 showToast('Instrucciones copiadas. Pégalas en tu IA favorita.');
             } catch (_) {
-                const area = document.getElementById('ai-json-input');
-                area.value = prompt;
-                showToast('No se pudo acceder al portapapeles. Copia las instrucciones del campo.', 'error');
+                showToast('No se pudo copiar el prompt. Prueba Compartir prompt.', 'error');
             }
         }
 
@@ -1130,8 +1231,7 @@
             }
         }
 
-        function parseAiJsonInput() {
-            const raw = document.getElementById('ai-json-input').value;
+        function parseAiJsonInput(raw) {
             const container = document.getElementById('ai-preview-container');
             try {
                 const parsed = extractJsonFromAiText(raw);
@@ -1153,9 +1253,7 @@
                     .filter(Boolean);
                 if (!normalized.length) throw new Error('No hemos podido reconocer los eventos. Comprueba que has copiado la respuesta completa de tu IA y que incluye un nombre y una fecha para cada evento.');
                 aiParsedCandidates = normalized;
-                if (normalized.length === 1) {
-                    applyCandidateToForm(normalized[0]);
-                }
+
                 container.innerHTML = `
                     ${aiGeneratedReason ? `<p class="ai-method-note"><strong>Elección de la IA:</strong> ${escapeHTML(aiGeneratedReason)}</p>` : ''}
                     <p class="ai-method-note"><strong>${normalized.length} evento(s)</strong> preparados. Revisa la selección antes de importarlos.</p>
@@ -1237,7 +1335,8 @@
                 document.getElementById('input-end-date').value = '';
                 document.getElementById('input-allday').checked = false;
                 document.getElementById('input-mode').value = 'countdown';
-                document.getElementById('ai-json-input').value = '';
+                editAiRequest();
+                setAiPromptPreset('auto');
                 document.getElementById('ai-preview-container').innerHTML = '';
                 aiParsedCandidates = [];
 
@@ -1324,7 +1423,7 @@
             if (modalStack.length > 0) window.history.back();
         }
 
-        document.addEventListener('keydown', event => { if (event.key === 'Escape' && document.getElementById('delete-confirm-layer')?.classList.contains('active')) closeDeleteConfirm(); });
+        document.addEventListener('keydown', event => { if (event.key === 'Escape' && document.getElementById('delete-confirm-layer')?.classList.contains('active')) { event.stopImmediatePropagation(); closeDeleteConfirm(); } }, true);
 
         window.addEventListener('popstate', () => {
             closeAllCustomSelects();
@@ -1550,6 +1649,8 @@
         }
 
         function renderApp() {
+            document.body.classList.toggle('wide-menus', appData.settings.wideMenus === true);
+            document.body.classList.toggle('hide-home-description', appData.settings.homeDescription === false);
             const catContainer = document.getElementById('categories-container');
             const activePills = [...appData.defaultCategories.filter(c => c.visible), ...appData.categories.filter(c => c.visible !== false)];
             catContainer.innerHTML = activePills.map(cat => `<div class="pill ${appData.currentFilter === cat.id ? 'active' : ''}" onclick="setFilter('${escapeHTML(cat.id)}')"><i data-lucide="${escapeHTML(cat.icon)}" size="14"></i>${escapeHTML(cat.label)}</div>`).join('') + `<div class="pill edit-pill" onclick="openModal('modal-cats')" title="Gestionar carpetas y categorías"><i data-lucide="settings-2" size="14"></i></div>`;
@@ -2628,20 +2729,46 @@ function makeShareUrl(event) {
         function updateShareDesignStatus() {
             const design = SHARE_DESIGNS.find(item => item.id === selectedShareDesignId) || SHARE_DESIGNS[0];
             document.getElementById('share-design-status').textContent = 'Diseño activo: ' + design.name;
-            const event = appData.events.find(item => item.id === currentShareEventId);
-            document.getElementById('share-active-link').value = event ? makeShareUrl(event) : '';
+            document.getElementById('share-template-message').textContent = design.shareText || '';
+            document.getElementById('share-message-title').textContent = design.ogTitle || design.name;
+            document.getElementById('share-message-description').textContent = design.ogDescription || '';
+            const image = document.getElementById('share-message-image');
+            const src = getSharePreviewImage(design.previewImage);
+            image.hidden = !src;
+            image.onerror = () => { image.hidden = true; };
+            if (src) image.src = src; else image.removeAttribute('src');
+
+        }
+
+        function toggleShareMessage() {
+            const preview = document.getElementById('share-message-preview');
+            preview.hidden = !preview.hidden;
+            const button = document.getElementById('share-message-toggle');
+            button.textContent = preview.hidden ? 'Mostrar vista previa' : 'Ocultar vista previa';
+            button.setAttribute('aria-expanded', String(!preview.hidden));
         }
 
         function toggleShareDesigns() {
             const panel = document.getElementById('share-design-panel');
             panel.hidden = !panel.hidden;
+            document.getElementById('share-publish-preview').hidden = !panel.hidden;
             document.getElementById('share-design-toggle').setAttribute('aria-expanded', String(!panel.hidden));
-            if (!panel.hidden) renderShareDesigns();
+            document.getElementById('share-design-toggle').innerHTML = panel.hidden ? '<i data-lucide="palette"></i> Personalizar enlace' : '<i data-lucide="chevron-up"></i> Cerrar personalización';
+            if (!panel.hidden) {
+                renderShareDesigns();
+                if (!matchMedia('(prefers-reduced-motion: reduce)').matches && panel.animate) panel.animate([{opacity:0, transform:'translateY(10px)'},{opacity:1,transform:'translateY(0)'}], {duration:280,easing:'ease-out'});
+            }
+            if (window.lucide) lucide.createIcons({root:document.getElementById('share-design-toggle')});
         }
 
         function resetShareDesign() {
             selectedShareDesignId = SHARE_DESIGNS[0].id;
             document.getElementById('share-design-panel').hidden = true;
+            document.getElementById('share-publish-preview').hidden = false;
+            document.getElementById('share-design-toggle').innerHTML = '<i data-lucide="palette"></i> Personalizar enlace';
+            document.getElementById('share-message-preview').hidden = false;
+            document.getElementById('share-message-toggle').textContent = 'Ocultar vista previa';
+            document.getElementById('share-message-toggle').setAttribute('aria-expanded','true');
             document.getElementById('share-design-toggle').setAttribute('aria-expanded', 'false');
             updateShareDesignStatus();
         }
@@ -2654,7 +2781,7 @@ function makeShareUrl(event) {
         }
         function updateSharePreview(){const e=appData.events.find(x=>x.id===currentShareEventId),el=document.getElementById('share-preview-counter');if(e&&el)el.innerHTML=calculateTimeHTML(getEffectiveTarget(e),Date.now(),e.isAllDay,e);}
         async function copyCurrentShareLink(){const e=appData.events.find(x=>x.id===currentShareEventId);if(!e)return;try{await navigator.clipboard.writeText(makeShareUrl(e));showToast('Enlace copiado. Ya puedes compartirlo.');}catch(_){showToast('No se pudo copiar el enlace','error');}}
-        async function nativeShareCurrent(){const e=appData.events.find(x=>x.id===currentShareEventId);if(!e||!navigator.share)return;try{await navigator.share({title:e.title,text:e.description||'Mira este acontecimiento en Cuenta Atrás',url:makeShareUrl(e)});}catch(err){if(err.name!=='AbortError')showToast('No se pudo abrir el menú de compartir','error');}}
+        async function nativeShareCurrent(){const e=appData.events.find(x=>x.id===currentShareEventId);if(!e||!navigator.share)return;try{await navigator.share({title:e.title,text:(SHARE_DESIGNS.find(item=>item.id===selectedShareDesignId)||SHARE_DESIGNS[0]).shareText||'',url:makeShareUrl(e)});}catch(err){if(err.name!=='AbortError')showToast('No se pudo abrir el menú de compartir','error');}}
 
         function toggleEventFavorite(eventId) {
             const event = appData.events.find(ev => ev.id === eventId);
@@ -2848,6 +2975,8 @@ function makeShareUrl(event) {
             if (data.settings && typeof data.settings === 'object' && !Array.isArray(data.settings)) {
                 const next = {};
                 if (typeof data.settings.blurEnabled === 'boolean') next.blurEnabled = data.settings.blurEnabled;
+                if (typeof data.settings.wideMenus === 'boolean') next.wideMenus = data.settings.wideMenus;
+                if (typeof data.settings.homeDescription === 'boolean') next.homeDescription = data.settings.homeDescription;
                 if (typeof data.settings.summaryEnabled === 'boolean') next.summaryEnabled = data.settings.summaryEnabled;
                 if (['date', 'farthest', 'created', 'custom', 'alpha', 'favorites', 'progress'].includes(data.settings.sortMode)) next.sortMode = data.settings.sortMode;
                 if (['line', 'glow', 'mixed'].includes(data.settings.accentMode)) next.accentMode = data.settings.accentMode;
