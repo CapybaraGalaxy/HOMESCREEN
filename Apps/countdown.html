@@ -246,6 +246,18 @@
         .shared-hero-content{position:relative;z-index:1}.shared-hero-content h1{font-size:clamp(1.7rem,5vw,2.7rem);font-weight:600;line-height:1.05;overflow-wrap:anywhere}.shared-category{font-size:.78rem;color:rgba(255,255,255,.75);margin-bottom:8px}
         .shared-counter{background:var(--surface);border:1px solid var(--glass-border);border-radius:22px;padding:22px;margin:18px 0}.shared-date{color:var(--text-muted);font-size:.85rem;margin-top:12px}
         .shared-primary{min-height:54px;font-size:1rem}.shared-brand{border-top:1px solid var(--glass-border);padding:22px 4px 8px;text-align:center;color:var(--text-muted);font-size:.82rem;display:grid;gap:10px;margin-top:24px}.shared-brand strong{color:var(--text-main);font-weight:500}
+        .share-design-panel { margin-bottom:18px; padding:14px; border:1px solid var(--glass-border); border-radius:18px; background:var(--bg); }
+        .share-design-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+        .share-design-card { display:flex; flex-direction:column; gap:8px; padding:8px; min-width:0; border:1px solid var(--glass-border); border-radius:14px; background:var(--surface); color:var(--text-main); font:inherit; text-align:left; cursor:pointer; }
+        .share-design-card[aria-pressed="true"] { border-color:var(--accent-blue); box-shadow:0 0 0 1px var(--accent-blue); }
+        .share-design-card:focus-visible { outline:2px solid var(--accent-blue); outline-offset:3px; }
+        .share-design-thumb { position:relative; width:100%; aspect-ratio:16/9; overflow:hidden; display:grid; place-items:center; background:linear-gradient(135deg,#24242a,#121212); border-radius:9px; color:var(--text-muted); font-size:.75rem; }
+        .share-design-thumb img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+        .share-design-name { padding:0 4px 3px; overflow-wrap:anywhere; }
+        .share-link-label { display:block; margin:14px 0 6px; color:var(--text-muted); font-size:.8rem; }
+        #share-active-link { padding:10px 12px; font-size:.85rem; }
+        .share-design-status { display:block; margin:0 0 12px; color:var(--text-muted); font-size:.85rem; }
+        @media (max-width:360px) { .share-design-grid { grid-template-columns:1fr; } }
         .share-preview{border:1px solid var(--glass-border);border-radius:20px;overflow:hidden;background:var(--surface);margin-bottom:18px}.share-preview img{width:100%;height:150px;object-fit:cover;display:block}.share-preview-body{padding:16px}.share-preview-body h3{font-size:1.15rem;font-weight:500;margin-bottom:5px}.share-actions{display:grid;gap:10px}
         .widget-stage{display:flex;justify-content:center;padding:14px;background:#09090b;border:1px solid var(--glass-border);border-radius:18px;margin:14px 0;overflow:hidden}
         .milestone-list{display:grid;gap:9px;margin:12px 0}.milestone-item{display:flex;gap:12px;align-items:flex-start;padding:12px;background:var(--surface);border:1px solid var(--glass-border);border-radius:13px}.milestone-item.done{opacity:.55}.milestone-item input{accent-color:var(--accent-success);margin-top:4px}.milestone-date{font-size:.76rem;color:var(--text-muted)}
@@ -547,7 +559,23 @@
         </section>
         <div class="shared-brand"><strong>Creado con Cuenta Atrás en Homescreen</strong><button class="btn-secondary" onclick="createOwnFromShared()"><i data-lucide="plus" size="17"></i> Crea y comparte el tuyo propio</button></div></div></div>
     <div class="modal" id="modal-calendar-choices"><div class="modal-header"><button class="btn-icon" onclick="closeTopModal()" aria-label="Volver"><i data-lucide="arrow-left"></i></button><h2>Añadir al calendario</h2></div><div class="modal-content"><p style="color:var(--text-muted);margin-bottom:18px">Elige dónde quieres guardar este acontecimiento.</p><div class="calendar-choice-list"><button class="btn-secondary" onclick="addSharedToCalendar('google')"><i data-lucide="calendar"></i> Google Calendar</button><button class="btn-secondary" onclick="addSharedToCalendar('outlook')"><i data-lucide="calendar-days"></i> Outlook</button><button class="btn-secondary" onclick="addSharedToCalendar('ics')"><i data-lucide="download"></i> Descargar archivo .ics (Apple y otros)</button></div><p class="form-hint" style="margin-top:16px">El archivo .ics también se puede importar en Apple Calendar, Outlook y otras aplicaciones compatibles.</p></div></div>
-    <div class="modal" id="modal-share-publish"><div class="modal-header"><button class="btn-icon" onclick="closeTopModal()" aria-label="Cerrar"><i data-lucide="x"></i></button><h2>Compartir acontecimiento</h2></div><div class="modal-content"><div id="share-publish-preview" class="share-preview"></div><div class="share-actions"><button class="btn-primary" onclick="copyCurrentShareLink()"><i data-lucide="copy"></i> Copiar enlace</button><button class="btn-secondary" id="share-native-button" onclick="nativeShareCurrent()"><i data-lucide="share-2"></i> Compartir...</button></div></div></div>
+    <div class="modal" id="modal-share-publish">
+        <div class="modal-header"><button class="btn-icon" onclick="closeTopModal()" aria-label="Cerrar"><i data-lucide="x"></i></button><h2>Compartir acontecimiento</h2></div>
+        <div class="modal-content">
+            <div id="share-publish-preview" class="share-preview"></div>
+            <div class="share-actions">
+                <button class="btn-secondary" id="share-design-toggle" aria-expanded="false" aria-controls="share-design-panel" onclick="toggleShareDesigns()"><i data-lucide="palette"></i> Personalizar enlace</button>
+                <span class="share-design-status" id="share-design-status" aria-live="polite"></span>
+                <div class="share-design-panel" id="share-design-panel" hidden>
+                    <div class="share-design-grid" id="share-design-grid" role="group" aria-label="Diseños de invitación"></div>
+                    <label class="share-link-label" for="share-active-link">Enlace activo</label>
+                    <input class="form-input" id="share-active-link" type="text" readonly>
+                </div>
+                <button class="btn-primary" onclick="copyCurrentShareLink()"><i data-lucide="copy"></i> Copiar enlace</button>
+                <button class="btn-secondary" id="share-native-button" onclick="nativeShareCurrent()"><i data-lucide="share-2"></i> Compartir...</button>
+            </div>
+        </div>
+    </div>
     <div class="modal" id="modal-widget"><div class="modal-header"><button class="btn-icon" onclick="closeTopModal()" aria-label="Cerrar"><i data-lucide="x"></i></button><h2>Exportar como imagen</h2></div><div class="modal-content">
         <div class="widget-controls-grid">
             <div class="form-group"><label for="widget-template">Diseño</label><select id="widget-template" class="settings-select" onchange="renderWidgetPreview()"><option value="cinematic">Cinemática</option><option value="editorial">Editorial</option><option value="gradient">Gradient</option><option value="type">Tipográfica</option></select></div>
@@ -562,6 +590,14 @@
     </div></div>
 
     <script>
+        // El primer diseño es el predeterminado. Añade aquí nuevas variantes con un id único.
+        // Las rutas relativas se resuelven desde Apps/countdown.html.
+        const SHARE_DESIGNS = [
+            { id: 'v1', name: 'Invitación 1', url: '../Share/Event/1.html', previewImage: '../Media/Share/Event/1.png' },
+            // { id: 'v2', name: 'Invitación 2', url: '../Share/Event/2.html', previewImage: '../Media/invitation-2.png' },
+        ];
+        let selectedShareDesignId = SHARE_DESIGNS[0].id;
+
         const appData = {
             events: [],
             categories: [],
@@ -2127,8 +2163,10 @@
         }
         // Función para generar la URL de compartición del evento homescreen/share/event
 function makeShareUrl(event) {
-    const url = new URL('../Share/event.html', window.location.href);
+    const design = SHARE_DESIGNS.find(item => item.id === selectedShareDesignId) || SHARE_DESIGNS[0];
+    const url = new URL(design.url, window.location.href);
     url.searchParams.set('e', encodeSharePayload(event));
+    if (!url.hash) url.hash = window.location.hash;
     return url.toString();
 }
         function decodeSharePayload(value) {
@@ -2545,10 +2583,73 @@ function makeShareUrl(event) {
             appData.events.unshift(copy); saveData(); closeCardContextMenu(); renderApp(); showToast('Acontecimiento duplicado');
         }
 
+        function getSharePreviewImage(value) {
+            if (!value) return '';
+            try {
+                const url = new URL(String(value), window.location.href);
+                return safeImageUrl(url.href);
+            } catch (_) { return ''; }
+        }
+
+        function renderShareDesigns() {
+            const grid = document.getElementById('share-design-grid');
+            grid.replaceChildren();
+            SHARE_DESIGNS.forEach(design => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'share-design-card';
+                button.setAttribute('aria-pressed', String(design.id === selectedShareDesignId));
+                const thumb = document.createElement('span');
+                thumb.className = 'share-design-thumb';
+                thumb.textContent = 'Sin vista previa';
+                const src = getSharePreviewImage(design.previewImage);
+                if (src) {
+                    const image = document.createElement('img');
+                    image.alt = '';
+                    image.loading = 'lazy';
+                    image.onerror = () => image.remove();
+                    image.src = src;
+                    thumb.append(image);
+                }
+                const name = document.createElement('span');
+                name.className = 'share-design-name';
+                name.textContent = design.name;
+                button.append(thumb, name);
+                button.addEventListener('click', () => {
+                    selectedShareDesignId = design.id;
+                    grid.querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+                    updateShareDesignStatus();
+                    updateSharePreview();
+                });
+                grid.append(button);
+            });
+        }
+
+        function updateShareDesignStatus() {
+            const design = SHARE_DESIGNS.find(item => item.id === selectedShareDesignId) || SHARE_DESIGNS[0];
+            document.getElementById('share-design-status').textContent = 'Diseño activo: ' + design.name;
+            const event = appData.events.find(item => item.id === currentShareEventId);
+            document.getElementById('share-active-link').value = event ? makeShareUrl(event) : '';
+        }
+
+        function toggleShareDesigns() {
+            const panel = document.getElementById('share-design-panel');
+            panel.hidden = !panel.hidden;
+            document.getElementById('share-design-toggle').setAttribute('aria-expanded', String(!panel.hidden));
+            if (!panel.hidden) renderShareDesigns();
+        }
+
+        function resetShareDesign() {
+            selectedShareDesignId = SHARE_DESIGNS[0].id;
+            document.getElementById('share-design-panel').hidden = true;
+            document.getElementById('share-design-toggle').setAttribute('aria-expanded', 'false');
+            updateShareDesignStatus();
+        }
+
         let currentShareEventId=null;
         function shareEventById(eventId) {
-            const event=appData.events.find(ev=>ev.id===eventId);if(!event)return;currentShareEventId=eventId;closeCardContextMenu();
-            const preview=document.getElementById('share-publish-preview');preview.innerHTML=`${event.imageUrl?`<img src="${escapeHTML(event.imageUrl)}" alt="">`:''}<div class="share-preview-body"><h3>${escapeHTML(event.title)}</h3><div class="widget-label">${escapeHTML(event.categoryLabel)} · ${new Intl.DateTimeFormat('es-ES',{dateStyle:'medium'}).format(new Date(event.targetAt))}</div><div id="share-preview-counter" class="countdown-display" style="margin-top:12px"></div></div>`;
+            const event=appData.events.find(ev=>ev.id===eventId);if(!event)return;currentShareEventId=eventId;closeCardContextMenu();resetShareDesign();
+            const preview=document.getElementById('share-publish-preview');preview.innerHTML=`${safeImageUrl(event.imageUrl)?`<img src="${escapeHTML(safeImageUrl(event.imageUrl))}" alt="">`:''}<div class="share-preview-body"><h3>${escapeHTML(event.title)}</h3><div class="widget-label">${escapeHTML(event.categoryLabel)} · ${new Intl.DateTimeFormat('es-ES',{dateStyle:'medium'}).format(new Date(event.targetAt))}</div><div id="share-preview-counter" class="countdown-display" style="margin-top:12px"></div></div>`;
             const native=document.getElementById('share-native-button');native.style.display=navigator.share?'flex':'none';openModal('modal-share-publish');updateSharePreview();
         }
         function updateSharePreview(){const e=appData.events.find(x=>x.id===currentShareEventId),el=document.getElementById('share-preview-counter');if(e&&el)el.innerHTML=calculateTimeHTML(getEffectiveTarget(e),Date.now(),e.isAllDay,e);}
