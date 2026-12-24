@@ -1,0 +1,2174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>El Impostor - Juego de Deducción Social</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --bg: #000000;
+            --surface: #121212;
+            --surface-hover: #1c1c1e;
+            
+            --glass: rgba(22, 22, 24, 0.75);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --blur-val: 30px;
+
+            --text-main: #FFFFFF;
+            --text-muted: #8E8E93;
+
+            --accent-danger: #FF453A;
+            --accent-success: #34C759;
+            --accent-warning: #FF9F0A;
+            --accent-clown: #BF5AF2;
+            --accent-primary: #FFFFFF;
+
+            --bezier: cubic-bezier(0.16, 1, 0.3, 1);
+            --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body, html {
+            background-color: var(--bg);
+            color: var(--text-main);
+            font-family: 'Outfit', sans-serif;
+            height: 100dvh;
+            overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .app-container {
+            max-width: 900px;
+            margin: 0 auto;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            padding: env(safe-area-inset-top) 20px calc(env(safe-area-inset-bottom) + 16px) 20px;
+            position: relative;
+            transition: filter 0.3s var(--bezier), transform 0.3s var(--bezier);
+        }
+
+        .app-container.backgrounded {
+            filter: blur(10px) brightness(0.5);
+            transform: scale(0.98);
+            pointer-events: none;
+        }
+
+        /* HEADER & BADGE */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            flex-shrink: 0;
+            z-index: 10;
+        }
+
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .app-icon-badge {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: radial-gradient(circle at top left, var(--surface-hover), var(--surface));
+            border: 1px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.6);
+        }
+
+        .header-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header-title {
+            font-size: 1.15rem;
+            font-weight: 600;
+            letter-spacing: -0.2px;
+            line-height: 1.2;
+        }
+
+        .header-meta {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            font-variant-numeric: tabular-nums;
+            transition: color 0.3s var(--bezier);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* SCREENS & ANIMATIONS */
+        .screen {
+            display: none;
+            flex-direction: column;
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: 20px;
+        }
+
+        .screen::-webkit-scrollbar { display: none; }
+
+        .screen.active {
+            display: flex;
+            animation: screenIn 0.4s var(--bezier) forwards;
+        }
+
+        @keyframes screenIn {
+            from { opacity: 0; transform: translateY(12px) scale(0.99); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .section-title {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        /* BUTTONS & INPUTS */
+        .btn {
+            background: var(--text-main);
+            color: var(--bg);
+            border: none;
+            padding: 16px 22px;
+            border-radius: 16px;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s var(--spring);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            box-shadow: 0 4px 20px rgba(255, 255, 255, 0.08);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn:active:not(:disabled) {
+            transform: scale(0.96);
+        }
+
+        .btn:disabled {
+            background: var(--surface);
+            color: var(--text-muted);
+            cursor: not-allowed;
+            border: 1px solid var(--glass-border);
+            box-shadow: none;
+        }
+
+        .btn-secondary {
+            background: var(--surface);
+            color: var(--text-main);
+            border: 1px solid var(--glass-border);
+            box-shadow: none;
+        }
+
+        .btn-secondary:active:not(:disabled) {
+            background: var(--surface-hover);
+        }
+
+        .icon-btn {
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s var(--bezier);
+            flex-shrink: 0;
+        }
+
+        .icon-btn:active {
+            transform: scale(0.92);
+            background: var(--surface-hover);
+        }
+
+        /* MENU HOME SCREEN */
+        .home-hero {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            gap: 20px;
+            padding: 20px 0;
+        }
+
+        .hero-logo-box {
+            width: 100px;
+            height: 100px;
+            border-radius: 28px;
+            background: radial-gradient(circle at top left, #2c2c2e, var(--surface));
+            border: 1px solid rgba(255,255,255,0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8), 0 0 40px rgba(255, 255, 255, 0.05);
+            animation: floatLogo 4s ease-in-out infinite alternate;
+        }
+
+        @keyframes floatLogo {
+            0% { transform: translateY(0px); }
+            100% { transform: translateY(-8px); }
+        }
+
+        .hero-title {
+            font-size: 2.2rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .hero-subtitle {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            max-width: 320px;
+            line-height: 1.4;
+        }
+
+        .menu-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        /* PRESETS & PLAYERS SETUP */
+        .preset-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 12px;
+            scrollbar-width: none;
+        }
+
+        .preset-bar::-webkit-scrollbar { display: none; }
+
+        .preset-pill {
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            padding: 8px 16px;
+            border-radius: 100px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.2s var(--bezier);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .preset-pill:active {
+            transform: scale(0.95);
+        }
+
+        .player-list {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        @media (min-width: 600px) {
+            .player-list { grid-template-columns: 1fr 1fr; }
+        }
+
+        .player-item-card {
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: cardAppear 0.3s var(--spring) forwards;
+            transition: border-color 0.2s;
+        }
+
+        .player-item-card:focus-within {
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        @keyframes cardAppear {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .player-avatar-small {
+            width: 46px;
+            height: 46px;
+            flex-shrink: 0;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .player-item-card input {
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 0.95rem;
+            outline: none;
+            width: 100%;
+        }
+
+        .controls-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 10px 16px;
+            margin-bottom: 16px;
+        }
+
+        /* GAME SETUP CONTROLS (MODES, IMPOSTORS, HINTS) */
+        .setup-card-group {
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 16px;
+            margin-bottom: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .mode-selector-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .mode-card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            cursor: pointer;
+            transition: all 0.2s var(--bezier);
+            position: relative;
+        }
+
+        .mode-card.selected {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: var(--text-main);
+            box-shadow: 0 0 16px rgba(255, 255, 255, 0.08);
+        }
+
+        .mode-card.selected-clown {
+            background: rgba(191, 90, 242, 0.15);
+            border-color: var(--accent-clown);
+            box-shadow: 0 0 16px rgba(191, 90, 242, 0.2);
+        }
+
+        .mode-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .mode-desc {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            line-height: 1.3;
+        }
+
+        .setting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .setting-label {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .setting-label span {
+            font-size: 0.92rem;
+            font-weight: 600;
+        }
+
+        .setting-label small {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        /* Stepper & Switch Controls */
+        .stepper-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 4px;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .stepper-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .stepper-btn:active {
+            transform: scale(0.9);
+        }
+
+        .stepper-val {
+            font-size: 1rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            min-width: 20px;
+            text-align: center;
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 28px;
+            flex-shrink: 0;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider-round {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: var(--surface-hover);
+            border: 1px solid var(--glass-border);
+            transition: .3s var(--bezier);
+            border-radius: 34px;
+        }
+
+        .slider-round:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .3s var(--bezier);
+            border-radius: 50%;
+        }
+
+        input:checked + .slider-round {
+            background-color: var(--accent-success);
+        }
+
+        input:checked + .slider-round:before {
+            transform: translateX(20px);
+        }
+
+        /* CATEGORIES CARDS */
+        .category-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        @media (min-width: 600px) {
+            .category-grid { grid-template-columns: 1fr 1fr; }
+        }
+
+        .category-card {
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 18px;
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            cursor: pointer;
+            transition: all 0.25s var(--spring);
+            position: relative;
+        }
+
+        .category-card:active {
+            transform: scale(0.98);
+        }
+
+        .category-card.selected {
+            background: var(--surface-hover);
+            border-color: var(--text-main);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.08);
+        }
+
+        .category-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            color: var(--text-main);
+        }
+
+        .category-info h3 {
+            font-size: 1.05rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .category-info p {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            line-height: 1.3;
+        }
+
+        .category-badge {
+            position: absolute;
+            top: 18px;
+            right: 18px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 3px 8px;
+            border-radius: 100px;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* REVEAL PEEK CARD */
+        .reveal-stage {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            text-align: center;
+        }
+
+        .avatar-huge {
+            width: 110px;
+            height: 110px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            filter: drop-shadow(0 10px 24px rgba(0,0,0,0.8));
+        }
+
+        .peek-card {
+            width: 100%;
+            max-width: 320px;
+            aspect-ratio: 4/5;
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(var(--blur-val));
+            -webkit-backdrop-filter: blur(var(--blur-val));
+            border-radius: 28px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            position: relative;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: all 0.3s var(--spring);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+            overflow: hidden;
+        }
+
+        .peek-card.pressing {
+            transform: scale(0.96);
+            border-color: rgba(255, 255, 255, 0.4);
+            background: rgba(30, 30, 35, 0.9);
+        }
+
+        .peek-content-hidden, .peek-content-shown {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            width: 100%;
+        }
+
+        .peek-content-shown {
+            display: none;
+            animation: fadeIn 0.2s var(--bezier);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.92); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .guide-box {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            padding: 10px 12px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            line-height: 1.35;
+            margin-top: 6px;
+        }
+
+        .hint-badge-box {
+            background: rgba(255, 159, 10, 0.15);
+            border: 1px solid rgba(255, 159, 10, 0.3);
+            color: #FFB340;
+            padding: 8px 12px;
+            border-radius: 12px;
+            font-size: 0.82rem;
+            font-weight: 500;
+            margin-top: 4px;
+        }
+
+        /* IN-ROUND GAMEPLAY SCREEN */
+        .timer-dashboard {
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .timer-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 500;
+        }
+
+        .timer-digits {
+            font-size: 3.2rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -1px;
+            color: var(--text-main);
+            line-height: 1;
+        }
+
+        .game-total-time {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+            background: rgba(255,255,255,0.04);
+            padding: 4px 12px;
+            border-radius: 100px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .turn-sequence {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .turn-card {
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .turn-avatar-container {
+            width: 42px;
+            height: 42px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* VOTING SCREEN */
+        .vote-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .vote-card {
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: all 0.25s var(--spring);
+            position: relative;
+        }
+
+        .vote-avatar-container {
+            width: 64px;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .vote-card.selected {
+            border-color: var(--accent-danger);
+            background: rgba(255, 69, 58, 0.12);
+            transform: scale(0.98);
+        }
+
+        .vote-card .check-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--accent-danger);
+            color: #fff;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .vote-card.selected .check-badge {
+            display: flex;
+        }
+
+        /* CINEMATIC REVEAL OVERLAY SCREEN */
+        .cinematic-stage {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cinematic-avatar {
+            width: 140px;
+            height: 140px;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: floatCinematic 3s ease-in-out infinite alternate, zoomIn 0.8s var(--spring);
+        }
+
+        @keyframes floatCinematic {
+            0% { transform: translateY(0) rotate(-3deg); }
+            100% { transform: translateY(-12px) rotate(3deg); }
+        }
+
+        @keyframes zoomIn {
+            from { opacity: 0; transform: scale(0.3); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .cinematic-text-1 {
+            font-size: 1.4rem;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+            min-height: 30px;
+        }
+
+        .cinematic-text-2 {
+            font-size: 2.1rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            opacity: 0;
+            transform: scale(0.8);
+            transition: all 0.5s var(--spring);
+        }
+
+        .cinematic-text-2.show {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .text-is-impostor {
+            color: var(--accent-danger);
+            text-shadow: 0 0 30px rgba(255, 69, 58, 0.6);
+        }
+
+        .text-not-impostor {
+            color: var(--accent-success);
+            text-shadow: 0 0 30px rgba(52, 199, 89, 0.6);
+        }
+
+        .text-is-clown {
+            color: var(--accent-clown);
+            text-shadow: 0 0 30px rgba(191, 90, 242, 0.6);
+        }
+
+        /* MODALS */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            z-index: 100;
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s var(--bezier);
+        }
+
+        @media (min-width: 600px) {
+            .modal-overlay { align-items: center; padding: 20px; }
+        }
+
+        .modal-overlay.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        .modal-card {
+            background: #161618;
+            border: 1px solid var(--glass-border);
+            border-radius: 28px 28px 0 0;
+            width: 100%;
+            max-width: 540px;
+            max-height: 85dvh;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            transform: translateY(100%);
+            transition: transform 0.35s var(--spring);
+        }
+
+        @media (min-width: 600px) {
+            .modal-card { border-radius: 28px; transform: translateY(20px) scale(0.95); }
+        }
+
+        .modal-overlay.active .modal-card {
+            transform: translateY(0) scale(1);
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .modal-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        /* STATS GRID */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .stat-box {
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .stat-value {
+            font-size: 1.6rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat-label {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .input-styled {
+            width: 100%;
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+            padding: 14px 16px;
+            border-radius: 14px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .input-styled:focus {
+            border-color: rgba(255,255,255,0.3);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container" id="main-view">
+        <header>
+            <div class="header-brand">
+                <div class="app-icon-badge">
+                    <i data-lucide="shield-alert" size="20" style="color: var(--text-main);"></i>
+                </div>
+                <div class="header-info">
+                    <h1 class="header-title">El Impostor</h1>
+                    <span id="header-meta" class="header-meta">Menú Principal</span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn" id="btn-open-stats" title="Estadísticas"><i data-lucide="bar-chart-2" size="18"></i></button>
+                <button class="icon-btn" id="btn-open-settings" title="Ajustes"><i data-lucide="settings" size="18"></i></button>
+            </div>
+        </header>
+
+        <!-- SCREEN 0: HOME -->
+        <main id="screen-home" class="screen active">
+            <div class="home-hero">
+                <div class="hero-logo-box">
+                    <i data-lucide="fingerprint" size="48" style="color: #fff;"></i>
+                </div>
+                <div>
+                    <h2 class="hero-title">El Impostor</h2>
+                    <p class="hero-subtitle">Juego táctico de deducción social local. Descubre quién miente antes de que sea tarde.</p>
+                </div>
+            </div>
+
+            <div class="menu-grid">
+                <button class="btn" id="btn-home-play">
+                    <i data-lucide="play" size="20"></i> Jugar Partida
+                </button>
+                <button class="btn btn-secondary" id="btn-home-howto">
+                    <i data-lucide="help-circle" size="20"></i> Cómo Jugar
+                </button>
+                <button class="btn btn-secondary" id="btn-home-about">
+                    <i data-lucide="info" size="20"></i> Sobre la App
+                </button>
+            </div>
+        </main>
+
+        <!-- SCREEN 1: JUGADORES & PRESETS -->
+        <main id="screen-players" class="screen">
+            <div class="section-title">Presets Guardados</div>
+            <div class="preset-bar" id="preset-container">
+                <!-- Inyectados por JS -->
+            </div>
+
+            <div class="section-title" style="margin-top: 10px;">¿Quiénes juegan hoy?</div>
+            <div class="controls-row">
+                <button class="icon-btn" id="btn-remove-player"><i data-lucide="minus" size="18"></i></button>
+                <span style="font-variant-numeric: tabular-nums; font-weight: 600; font-size: 0.95rem;" id="player-count-display">4 Jugadores</span>
+                <button class="icon-btn" id="btn-add-player"><i data-lucide="plus" size="18"></i></button>
+            </div>
+
+            <div class="player-list" id="player-inputs-container">
+                <!-- Lista de Jugadores -->
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: auto;">
+                <button class="btn btn-secondary" id="btn-save-preset-trigger" style="flex: 0.4;">
+                    <i data-lucide="save" size="18"></i> Guardar
+                </button>
+                <button class="btn" id="btn-to-categories" style="flex: 1;">
+                    Configurar Partida <i data-lucide="arrow-right" size="18"></i>
+                </button>
+            </div>
+        </main>
+
+        <!-- SCREEN 2: SELECCIÓN DE MODO, CATEGORÍAS Y AJUSTES -->
+        <main id="screen-categories" class="screen">
+            <div class="section-title">1. Selecciona Modo de Juego</div>
+            <div class="mode-selector-grid">
+                <div class="mode-card selected" id="mode-card-classic" onclick="selectGameMode('classic')">
+                    <div class="mode-title"><i data-lucide="shield" size="18"></i> Clásico</div>
+                    <div class="mode-desc">Inocentes con palabra vs. Impostor(es) sin ella.</div>
+                </div>
+                <div class="mode-card" id="mode-card-surprise" onclick="selectGameMode('surprise')">
+                    <div class="mode-title" style="color: var(--accent-clown);"><i data-lucide="sparkles" size="18"></i> Sorpresa 🤡</div>
+                    <div class="mode-desc">Incluye al Payaso: ¡sin palabra, gana si lo expulsan!</div>
+                </div>
+            </div>
+
+            <div class="section-title" style="margin-top: 16px;">2. Opciones de Partida</div>
+            <div class="setup-card-group">
+                <div class="setting-row">
+                    <div class="setting-label">
+                        <span>Número de Impostores</span>
+                        <small id="impostors-count-hint">Jugadores sin palabra asignados</small>
+                    </div>
+                    <div class="stepper-control">
+                        <button class="stepper-btn" id="btn-dec-impostors"><i data-lucide="minus" size="14"></i></button>
+                        <span class="stepper-val" id="impostors-val-display">1</span>
+                        <button class="stepper-btn" id="btn-inc-impostors"><i data-lucide="plus" size="14"></i></button>
+                    </div>
+                </div>
+
+                <div style="height: 1px; background: var(--glass-border);"></div>
+
+                <div class="setting-row">
+                    <div class="setting-label">
+                        <span>¿Impostores reciben pista?</span>
+                        <small>Reciben una pista temática sobre la palabra</small>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="toggle-impostor-hints">
+                        <span class="slider-round"></span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="section-title">3. Selecciona Paquete de Palabras</div>
+            <div class="category-grid" id="category-grid-container">
+                <!-- Tarjetas de Categoría -->
+            </div>
+
+            <button class="btn btn-secondary" id="btn-add-custom-pack" style="margin-bottom: 12px;">
+                <i data-lucide="plus" size="18"></i> Crear Categoría Personalizada
+            </button>
+
+            <button class="btn" id="btn-start-game-final" style="margin-top: auto;">
+                Iniciar Partida <i data-lucide="zap" size="18"></i>
+            </button>
+        </main>
+
+        <!-- SCREEN 3: REVELACIÓN DE ROLES (PASS & PLAY) -->
+        <main id="screen-reveal" class="screen">
+            <div class="reveal-stage">
+                <div class="section-title">Entrega el teléfono a</div>
+                <div id="reveal-avatar" class="avatar-huge"></div>
+                <h2 id="reveal-player-name" style="font-size: 1.6rem; font-weight: 700;">Jugador</h2>
+
+                <div id="card-trigger" class="peek-card">
+                    <div id="peek-hidden" class="peek-content-hidden">
+                        <i data-lucide="eye-off" size="36" style="color: var(--text-muted);"></i>
+                        <span style="font-weight: 600; font-size: 0.95rem; letter-spacing: 0.5px; text-align: center;">MANTÉN PULSADO<br>PARA REVELAR</span>
+                    </div>
+                    <div id="peek-shown" class="peek-content-shown">
+                        <span style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); letter-spacing: 1px;" id="reveal-cat-label">Categoría</span>
+                        <h3 id="reveal-role-value" style="font-size: 1.8rem; font-weight: 700; line-height: 1.1; text-align: center;">Palabra</h3>
+                        <div id="reveal-hint-container" class="hint-badge-box" style="display: none;">
+                            <!-- Pista inyectada por JS -->
+                        </div>
+                        <div class="guide-box" id="reveal-guide-text">
+                            Guía para el jugador.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn" id="btn-next-reveal-player" disabled style="margin-top: auto;">
+                Siguiente Jugador <i data-lucide="arrow-right" size="18"></i>
+            </button>
+        </main>
+
+        <!-- SCREEN 4: GAMEPLAY / EN RONDA -->
+        <main id="screen-gameplay" class="screen">
+            <div class="timer-dashboard">
+                <span class="timer-label" id="round-label-display">Ronda 1</span>
+                <div class="timer-digits" id="round-timer-display">00:00</div>
+                <div class="game-total-time">
+                    <i data-lucide="clock" size="14"></i> Tiempo acumulado: <span id="total-timer-display">00:00</span>
+                </div>
+            </div>
+
+            <div class="section-title">Orden de Pistas en Turno</div>
+            <div class="turn-sequence" id="turn-sequence-list">
+                <!-- Lista de turnos -->
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: auto;">
+                <button class="btn btn-secondary" id="btn-next-round" style="flex: 1;">
+                    <i data-lucide="rotate-ccw" size="18"></i> Siguiente Ronda
+                </button>
+                <button class="btn" id="btn-go-to-vote" style="flex: 1; background: var(--accent-danger); color: #fff;">
+                    <i data-lucide="shield-alert" size="18"></i> Votar Ahora
+                </button>
+            </div>
+        </main>
+
+        <!-- SCREEN 5: VOTACIÓN -->
+        <main id="screen-voting" class="screen">
+            <div class="section-title" style="text-align: center; margin-bottom: 6px;">¿Quién es el Impostor?</div>
+            <p style="text-align: center; color: var(--text-muted); font-size: 0.85rem; margin-bottom: 16px;">
+                Debatan y seleccionen al jugador sospechoso por mayoría de votos.
+            </p>
+
+            <div class="vote-grid" id="vote-grid-container">
+                <!-- Opciones de voto -->
+            </div>
+
+            <button class="btn" id="btn-confirm-vote" disabled style="margin-top: auto; background: var(--accent-danger); color: #fff;">
+                Confirmar Expulsión <i data-lucide="arrow-right" size="18"></i>
+            </button>
+        </main>
+
+        <!-- SCREEN 6: CINEMATIC REVEAL -->
+        <main id="screen-cinematic" class="screen">
+            <div class="cinematic-stage">
+                <div id="cinematic-avatar" class="cinematic-avatar"></div>
+                <div id="cinematic-line1" class="cinematic-text-1">Jugador fue expulsado...</div>
+                <div id="cinematic-line2" class="cinematic-text-2">Y ERA EL IMPOSTOR</div>
+            </div>
+
+            <button class="btn" id="btn-cinematic-continue" style="margin-top: auto; display: none;">
+                Ver Resultados <i data-lucide="award" size="18"></i>
+            </button>
+        </main>
+
+        <!-- SCREEN 7: RESUMEN DE LA PARTIDA -->
+        <main id="screen-summary" class="screen">
+            <div style="text-align: center; padding: 20px 0;">
+                <div id="summary-badge-icon" style="margin: 0 auto 12px auto;" class="app-icon-badge">
+                    <i data-lucide="award" size="24"></i>
+                </div>
+                <h2 id="summary-title" style="font-size: 1.8rem; font-weight: 700; margin-bottom: 4px;">¡Victoria de los Inocentes!</h2>
+                <p id="summary-subtitle" style="color: var(--text-muted); font-size: 0.9rem;">El impostor fue descubierto con éxito.</p>
+            </div>
+
+            <div style="background: var(--surface); border: 1px solid var(--glass-border); border-radius: 20px; padding: 18px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--glass-border); padding-bottom: 10px;">
+                    <span style="color: var(--text-muted); font-size: 0.85rem;">Palabra Secreta:</span>
+                    <strong style="font-size: 1.1rem;" id="summary-word">Palabra</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--glass-border); padding-bottom: 10px;">
+                    <span style="color: var(--text-muted); font-size: 0.85rem;">El Impostor era:</span>
+                    <strong style="font-size: 1.1rem; color: var(--accent-danger);" id="summary-impostor-name">Jugador</strong>
+                </div>
+                <div id="summary-clown-row" style="display: none; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--glass-border); padding-bottom: 10px;">
+                    <span style="color: var(--text-muted); font-size: 0.85rem;">El Payaso era:</span>
+                    <strong style="font-size: 1.1rem; color: var(--accent-clown);" id="summary-clown-name">Jugador</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="color: var(--text-muted); font-size: 0.85rem;">Estadísticas partida:</span>
+                    <span style="font-size: 0.85rem; font-variant-numeric: tabular-nums; color: var(--text-muted);" id="summary-stats-text">2 Rondas • 03:45 min</span>
+                </div>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 10px; margin-top: auto;">
+                <button class="btn" id="btn-replay-same">
+                    <i data-lucide="rotate-ccw" size="18"></i> Jugar Otra Vez (Mismos Jugadores)
+                </button>
+                <button class="btn btn-secondary" id="btn-return-home">
+                    Menú Principal
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL: CÓMO JUGAR -->
+    <div class="modal-overlay" id="modal-howto">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 class="modal-title">Cómo Jugar</h3>
+                <button class="icon-btn" onclick="closeActiveModal('modal-howto')"><i data-lucide="x" size="18"></i></button>
+            </div>
+            <div style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.5; display: flex; flex-direction: column; gap: 12px;">
+                <p>1. <strong>Reparto Secreto:</strong> Pasa el teléfono. Todos verán la categoría y la palabra secreta excepto el Impostor (y el Payaso si se activa).</p>
+                <p>2. <strong>Ronda de Pistas:</strong> Por turnos, cada jugador dice una palabra relacionada con la categoría. La pista debe ser sutil para no regalársela al impostor.</p>
+                <p>3. <strong>Modo Sorpresa (El Payaso):</strong> Hay un jugador extra sin palabra que no es impostor. Su objetivo único es actuar tan sospechoso que los demás voten para expulsarlo. ¡Si lo expulsan, el Payaso gana sólo!</p>
+                <p>4. <strong>Votación y Expulsión:</strong> Debatan al final de las rondas y voten a quién expulsar.</p>
+            </div>
+            <button class="btn" onclick="closeActiveModal('modal-howto')" style="margin-top: 10px;">Entendido</button>
+        </div>
+    </div>
+
+    <!-- MODAL: ESTADÍSTICAS -->
+    <div class="modal-overlay" id="modal-stats">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 class="modal-title">Estadísticas de Juego</h3>
+                <button class="icon-btn" onclick="closeActiveModal('modal-stats')"><i data-lucide="x" size="18"></i></button>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <span class="stat-value" id="st-games">0</span>
+                    <span class="stat-label">Partidas Jugadas</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-value" id="st-innocent-wins" style="color: var(--accent-success);">0</span>
+                    <span class="stat-label">Victorias Inocentes</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-value" id="st-impostor-wins" style="color: var(--accent-danger);">0</span>
+                    <span class="stat-label">Victorias Impostor</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-value" id="st-clown-wins" style="color: var(--accent-clown);">0</span>
+                    <span class="stat-label">Victorias Payaso</span>
+                </div>
+            </div>
+            <button class="btn btn-secondary" id="btn-reset-stats" style="margin-top: 10px;">
+                Reiniciar Estadísticas
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL: AJUSTES -->
+    <div class="modal-overlay" id="modal-settings">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 class="modal-title">Ajustes Generales</h3>
+                <button class="icon-btn" onclick="closeActiveModal('modal-settings')"><i data-lucide="x" size="18"></i></button>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 14px;">
+                <div style="display: flex; align-items: center; justify-content: space-between;">
+                    <span style="font-size: 0.95rem;">Efectos de Sonido</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="setting-sound-toggle" checked>
+                        <span class="slider-round"></span>
+                    </label>
+                </div>
+            </div>
+            <button class="btn" id="btn-save-settings" style="margin-top: 10px;">Guardar Ajustes</button>
+        </div>
+    </div>
+
+    <!-- MODAL: GUARDAR PRESET -->
+    <div class="modal-overlay" id="modal-save-preset">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 class="modal-title">Guardar Preset de Jugadores</h3>
+                <button class="icon-btn" onclick="closeActiveModal('modal-save-preset')"><i data-lucide="x" size="18"></i></button>
+            </div>
+            <div>
+                <label style="font-size: 0.85rem; color: var(--text-muted); display: block; margin-bottom: 6px;">Nombre del Preset (ej: Familia, Amigos)</label>
+                <input type="text" id="preset-name-input" class="input-styled" placeholder="Nombre del preset...">
+            </div>
+            <button class="btn" id="btn-confirm-save-preset" style="margin-top: 10px;">Guardar Preset</button>
+        </div>
+    </div>
+
+    <!-- MODAL: CREAR CATEGORÍA PERSONALIZADA -->
+    <div class="modal-overlay" id="modal-custom-pack">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 class="modal-title">Nueva Categoría</h3>
+                <button class="icon-btn" onclick="closeActiveModal('modal-custom-pack')"><i data-lucide="x" size="18"></i></button>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+                <button class="btn btn-secondary" id="btn-copy-ai-prompt" style="font-size: 0.85rem; padding: 10px 14px;">
+                    <i data-lucide="copy" size="16"></i> Copiar Prompt para IA
+                </button>
+                <input type="text" id="custom-pack-title" class="input-styled" placeholder="Nombre de la Categoría">
+                <input type="text" id="custom-pack-desc" class="input-styled" placeholder="Descripción breve">
+                <textarea id="custom-pack-words" class="input-styled" style="height: 100px; resize: none;" placeholder="Escribe las palabras separadas por comas (ej: Sol, Luna, Estrella, Planeta)"></textarea>
+            </div>
+            <button class="btn" id="btn-confirm-custom-pack" style="margin-top: 10px;">Crear Categoría</button>
+        </div>
+    </div>
+
+    <!-- MODAL: SOBRE LA APP -->
+    <div class="modal-overlay" id="modal-about">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 class="modal-title">Sobre la App</h3>
+                <button class="icon-btn" onclick="closeActiveModal('modal-about')"><i data-lucide="x" size="18"></i></button>
+            </div>
+            <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.5;">
+                <strong>El Impostor</strong> es un juego web táctico de deducción social local. Diseñado para un solo dispositivo pasando el teléfono en grupo.
+            </p>
+            <span style="font-size: 0.8rem; color: var(--text-muted);">Versión 3.2 - Homescreen NEO 2026</span>
+            <button class="btn btn-secondary" onclick="closeActiveModal('modal-about')">Cerrar</button>
+        </div>
+    </div>
+
+    <script>
+        function playAudio(type) {
+            if (!appData.settings.soundEnabled) return;
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                if (type === 'click') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(500, ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(150, ctx.currentTime + 0.04);
+                    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.04);
+                    osc.start(); osc.stop(ctx.currentTime + 0.04);
+                } else if (type === 'reveal') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(400, ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(800, ctx.currentTime + 0.15);
+                    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+                    osc.start(); osc.stop(ctx.currentTime + 0.18);
+                } else if (type === 'dramatic') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(140, ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(35, ctx.currentTime + 0.7);
+                    gain.gain.setValueAtTime(0.25, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.7);
+                    osc.start(); osc.stop(ctx.currentTime + 0.7);
+                } else if (type === 'victory') {
+                    const notes = [523.25, 659.25, 783.99, 1046.50];
+                    notes.forEach((freq, idx) => {
+                        const o = ctx.createOscillator();
+                        const g = ctx.createGain();
+                        o.connect(g);
+                        g.connect(ctx.destination);
+                        o.type = 'triangle';
+                        o.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.08);
+                        g.gain.setValueAtTime(0.12, ctx.currentTime + idx * 0.08);
+                        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.08 + 0.3);
+                        o.start(ctx.currentTime + idx * 0.08);
+                        o.stop(ctx.currentTime + idx * 0.08 + 0.3);
+                    });
+                }
+            } catch(e) {}
+        }
+
+        function seededRandom(seed) {
+            let h = 0xdeadbeef;
+            const str = String(seed || 'jugador_default');
+            for(let i = 0; i < str.length; i++) {
+                h = Math.imul(h ^ str.charCodeAt(i), 2654435761);
+            }
+            return function() {
+                h = Math.imul(h ^ (h >>> 16), 2246822507);
+                h = Math.imul(h ^ (h >>> 13), 3266489909);
+                return (h ^= h >>> 16) >>> 0;
+            };
+        }
+
+        // Generador robusto de Blobatars con ID único por renderizado y alto contraste
+        function generateBlobatar(seedStr) {
+            const rand = seededRandom(seedStr);
+            const getVal = () => rand() / 4294967296;
+
+            const hue = Math.floor(getVal() * 360);
+            // Colores vibrantes con luminosidad garantizada para que destaquen sobre fondos oscuros
+            const bodyColor = `hsl(${hue}, 85%, 60%)`;
+            const bodyColor2 = `hsl(${(hue + 40) % 360}, 90%, 45%)`;
+
+            // ID completamente único en cada llamada para evitar conflictos de linearGradient en innerHTML
+            const uniqueGradId = 'grad_' + Math.random().toString(36).substring(2, 9);
+
+            const shapeType = Math.floor(getVal() * 5);
+            let pathD = '';
+
+            if (shapeType === 0) { // Círculo Orgánico Suave
+                const r = 38;
+                pathD = `M 50 ${50 - r} A ${r} ${r} 0 1 0 50 ${50 + r} A ${r} ${r} 0 1 0 50 ${50 - r}`;
+            } else if (shapeType === 1) { // Superelipse / Cuadrado Redondeado
+                const rx = 16;
+                pathD = `M 18 ${18 + rx} Q 18 18 ${18 + rx} 18 L ${82 - rx} 18 Q 82 18 82 ${18 + rx} L 82 ${82 - rx} Q 82 82 ${82 - rx} 82 L ${18 + rx} 82 Q 18 82 18 ${82 - rx} Z`;
+            } else if (shapeType === 2) { // Gota
+                pathD = `M 50 15 C 80 15 88 45 82 72 C 76 90 24 90 18 72 C 12 45 20 15 50 15 Z`;
+            } else if (shapeType === 3) { // Cápsula
+                pathD = `M 25 22 L 75 22 C 86 22 86 78 75 78 L 25 78 C 14 78 14 22 25 22 Z`;
+            } else { // Blob Asimétrico
+                const numPoints = 6;
+                const points = [];
+                for (let i = 0; i < numPoints; i++) {
+                    const angle = (i * 2 * Math.PI / numPoints);
+                    const dist = 32 + getVal() * 10;
+                    points.push({
+                        x: 50 + Math.cos(angle) * dist,
+                        y: 50 + Math.sin(angle) * dist
+                    });
+                }
+                pathD = `M ${points[0].x} ${points[0].y}`;
+                for (let i = 0; i < numPoints; i++) {
+                    const nextP = points[(i + 1) % numPoints];
+                    const midX = (points[i].x + nextP.x) / 2;
+                    const midY = (points[i].y + nextP.y) / 2;
+                    pathD += ` Q ${points[i].x} ${points[i].y} ${midX} ${midY}`;
+                }
+            }
+
+            const eyeType = Math.floor(getVal() * 5);
+            const eyeOffset = (getVal() - 0.5) * 4;
+            const eyeY = 44 + (getVal() - 0.5) * 4;
+            let eyesSvg = '';
+
+            // Ojos con cuenca oscura sólida (#18181b) y pupilas blancas brillantes
+            if (eyeType === 0) {
+                eyesSvg = `<circle cx="${38 + eyeOffset}" cy="${eyeY}" r="6" fill="#18181b" stroke="#ffffff" stroke-width="1.5"/>
+                           <circle cx="${62 + eyeOffset}" cy="${eyeY}" r="6" fill="#18181b" stroke="#ffffff" stroke-width="1.5"/>
+                           <circle cx="${37 + eyeOffset}" cy="${eyeY - 2}" r="2" fill="#FFFFFF"/>
+                           <circle cx="${61 + eyeOffset}" cy="${eyeY - 2}" r="2" fill="#FFFFFF"/>`;
+            } else if (eyeType === 1) {
+                eyesSvg = `<rect x="${28 + eyeOffset}" y="${eyeY - 6}" width="44" height="14" rx="5" fill="#18181b" stroke="#ffffff" stroke-width="1.5"/>
+                           <circle cx="${38 + eyeOffset}" cy="${eyeY}" r="3.5" fill="#FFFFFF"/>
+                           <circle cx="${62 + eyeOffset}" cy="${eyeY}" r="3.5" fill="#FFFFFF"/>`;
+            } else if (eyeType === 2) {
+                eyesSvg = `<circle cx="${50 + eyeOffset}" cy="${eyeY}" r="10" fill="#18181b" stroke="#ffffff" stroke-width="1.5"/>
+                           <circle cx="${48 + eyeOffset}" cy="${eyeY - 3}" r="3.5" fill="#FFFFFF"/>`;
+            } else if (eyeType === 3) {
+                eyesSvg = `<path d="M ${32 + eyeOffset} ${eyeY} Q ${38 + eyeOffset} ${eyeY - 5} ${44 + eyeOffset} ${eyeY}" stroke="#18181b" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+                           <circle cx="${62 + eyeOffset}" cy="${eyeY}" r="6" fill="#18181b" stroke="#ffffff" stroke-width="1.5"/>
+                           <circle cx="${61 + eyeOffset}" cy="${eyeY - 2}" r="2" fill="#FFFFFF"/>`;
+            } else {
+                eyesSvg = `<circle cx="${38 + eyeOffset}" cy="${eyeY}" r="7" fill="#FFFFFF" stroke="#18181b" stroke-width="2"/>
+                           <circle cx="${62 + eyeOffset}" cy="${eyeY}" r="7" fill="#FFFFFF" stroke="#18181b" stroke-width="2"/>
+                           <circle cx="${38 + eyeOffset}" cy="${eyeY}" r="2.5" fill="#18181b"/>
+                           <circle cx="${62 + eyeOffset}" cy="${eyeY}" r="2.5" fill="#18181b"/>`;
+            }
+
+            const mouthType = getVal();
+            let mouthSvg = '';
+            if (mouthType > 0.6) {
+                mouthSvg = `<path d="M ${40 + eyeOffset} ${eyeY + 12} Q ${50 + eyeOffset} ${eyeY + 22} ${60 + eyeOffset} ${eyeY + 12}" stroke="#18181b" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+            } else if (mouthType > 0.3) {
+                mouthSvg = `<circle cx="${50 + eyeOffset}" cy="${eyeY + 14}" r="4.5" fill="#18181b"/>`;
+            } else {
+                mouthSvg = `<path d="M ${42 + eyeOffset} ${eyeY + 15} Q ${50 + eyeOffset} ${eyeY + 10} ${58 + eyeOffset} ${eyeY + 15}" stroke="#18181b" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+            }
+
+            return `<svg viewBox="0 0 100 100" width="100%" height="100%" style="display: block; overflow: visible;">
+                        <defs>
+                            <linearGradient id="${uniqueGradId}" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="${bodyColor}" />
+                                <stop offset="100%" stop-color="${bodyColor2}" />
+                            </linearGradient>
+                        </defs>
+                        <path d="${pathD}" fill="url(#${uniqueGradId})" stroke="rgba(255,255,255,0.3)" stroke-width="2.5" />
+                        ${eyesSvg}
+                        ${mouthSvg}
+                    </svg>`;
+        }
+
+        const DEFAULT_CATEGORIES = {
+            animals: { name: "Animales", icon: "dog", desc: "Fauna salvaje y doméstica.", words: ["León", "Elefante", "Tigre", "Jirafa", "Delfín", "Águila", "Serpiente", "Lobo", "Oso", "Ballena", "Gato", "Perro", "Cocodrilo", "Canguro", "Pingüino", "Búho", "Zorro", "Caballo", "Tiburón", "Gorila"] },
+            food: { name: "Comida y Gastronomía", icon: "utensils", desc: "Platos populares y alimentos.", words: ["Pizza", "Hamburguesa", "Sushi", "Tacos", "Paella", "Lasaña", "Chocolate", "Helado", "Empanada", "Croquetas", "Burrito", "Pasta", "Tortilla", "Milanesa", "Churros"] },
+            cities: { name: "Ciudades y Países", icon: "globe", desc: "Destinos y geografía mundial.", words: ["París", "Tokio", "Nueva York", "Roma", "Madrid", "Londres", "Egipto", "Brasil", "Japón", "Australia", "Barcelona", "Buenos Aires", "Venecia", "Pekín", "México"] },
+            movies: { name: "Cine y Series", icon: "film", desc: "Películas y sagas célebres.", words: ["Titanic", "Harry Potter", "Star Wars", "Avatar", "Matrix", "Jurassic Park", "Shrek", "Batman", "Spider-Man", "El Señor de los Anillos", "Avengers", "Coco", "Gladiator", "Inception", "Toy Story"] },
+            jobs: { name: "Profesiones", icon: "briefcase", desc: "Oficios y carreras laborales.", words: ["Médico", "Bombero", "Astronauta", "Chef", "Policía", "Piloto", "Profesor", "Científico", "Juez", "Arquitecto", "Pintor", "Músico", "Fontanero", "Detective", "Programador"] },
+            objects: { name: "Objetos Cotidianos", icon: "box", desc: "Cosas comunes del día a día.", words: ["Espejo", "Reloj", "Teléfono", "Lámpara", "Paraguas", "Cepillo", "Llaves", "Mochila", "Auriculares", "Tijeras", "Silla", "Zapato", "Cuchillo", "Portátil", "Almohada"] },
+            sports: { name: "Deportes", icon: "trophy", desc: "Disciplinas y juegos deportivos.", words: ["Fútbol", "Baloncesto", "Tenis", "Natación", "Boxeo", "Atletismo", "Voleibol", "Golf", "Esquí", "Surf", "Ciclismo", "Rugby", "Béisbol", "Karate", "Patinaje"] },
+            games: { name: "Videojuegos", icon: "gamepad-2", desc: "Juegos digitales legendarios.", words: ["Minecraft", "Fortnite", "Mario Bros", "Zelda", "Pokémon", "GTA", "Tetris", "Among Us", "Pac-Man", "FIFA", "Roblox", "League of Legends", "Sonic", "Portal", "Clash Royale"] }
+        };
+
+        let appData = {
+            settings: { soundEnabled: true },
+            stats: { games: 0, innocentWins: 0, impostorWins: 0, clownWins: 0, totalSeconds: 0 },
+            presets: JSON.parse(localStorage.getItem('impostor_presets') || '[]'),
+            customPacks: JSON.parse(localStorage.getItem('impostor_custom_packs') || '{}')
+        };
+
+        let gameState = {
+            players: ["Ana", "Carlos", "Sofía", "David"],
+            gameMode: 'classic', // 'classic' o 'surprise'
+            impostorCount: 1,
+            impostorHints: false,
+            selectedCategoryKey: "animals",
+            secretWord: "",
+            wordHint: "",
+            impostorIndexes: [],
+            clownIndex: -1, // -1 si no hay payaso
+            currentRevealIndex: 0,
+            currentRound: 1,
+            roundSeconds: 0,
+            totalSeconds: 0,
+            timerInterval: null,
+            selectedVoteIndex: -1
+        };
+
+        const savedSettings = localStorage.getItem('impostor_settings');
+        if (savedSettings) appData.settings = JSON.parse(savedSettings);
+
+        const savedStats = localStorage.getItem('impostor_stats');
+        if (savedStats) appData.stats = JSON.parse(savedStats);
+
+        function saveAppData() {
+            localStorage.setItem('impostor_settings', JSON.stringify(appData.settings));
+            localStorage.setItem('impostor_stats', JSON.stringify(appData.stats));
+            localStorage.setItem('impostor_presets', JSON.stringify(appData.presets));
+            localStorage.setItem('impostor_custom_packs', JSON.stringify(appData.customPacks));
+        }
+
+        function showScreen(screenId) {
+            playAudio('click');
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            const targetScreen = document.getElementById(screenId);
+            if (targetScreen) targetScreen.classList.add('active');
+
+            const metaElem = document.getElementById('header-meta');
+            const metaMap = {
+                'screen-home': 'Menú Principal',
+                'screen-players': 'Configuración de Jugadores',
+                'screen-categories': 'Ajustes y Categoría',
+                'screen-reveal': 'Reparto de Roles',
+                'screen-gameplay': 'Partida en Curso',
+                'screen-voting': 'Fase de Votación',
+                'screen-cinematic': 'Revelación Final',
+                'screen-summary': 'Resumen de Partida'
+            };
+            if (metaElem && metaMap[screenId]) metaElem.innerText = metaMap[screenId];
+        }
+
+        function openModal(modalId) {
+            playAudio('click');
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.classList.add('active');
+                document.getElementById('main-view').classList.add('backgrounded');
+            }
+        }
+
+        function closeActiveModal(modalId) {
+            playAudio('click');
+            const modal = document.getElementById(modalId);
+            if (modal) modal.classList.remove('active');
+            document.getElementById('main-view').classList.remove('backgrounded');
+        }
+
+        function renderPresets() {
+            const container = document.getElementById('preset-container');
+            container.innerHTML = '';
+
+            if (appData.presets.length === 0) {
+                container.innerHTML = `<span style="font-size: 0.8rem; color: var(--text-muted);">Sin presets guardados</span>`;
+                return;
+            }
+
+            appData.presets.forEach((preset, idx) => {
+                const pill = document.createElement('div');
+                pill.className = 'preset-pill';
+                pill.innerHTML = `<i data-lucide="users" size="14"></i> ${preset.name} (${preset.players.length})`;
+                pill.onclick = () => {
+                    gameState.players = [...preset.players];
+                    renderPlayerInputs();
+                    playAudio('click');
+                };
+                
+                const delBtn = document.createElement('i');
+                delBtn.setAttribute('data-lucide', 'x');
+                delBtn.style.cssText = "margin-left: 4px; opacity: 0.6; cursor: pointer;";
+                delBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    appData.presets.splice(idx, 1);
+                    saveAppData();
+                    renderPresets();
+                    playAudio('click');
+                };
+                pill.appendChild(delBtn);
+
+                container.appendChild(pill);
+            });
+            lucide.createIcons();
+        }
+
+        function renderPlayerInputs() {
+            const container = document.getElementById('player-inputs-container');
+            container.innerHTML = '';
+
+            gameState.players.forEach((name, idx) => {
+                const card = document.createElement('div');
+                card.className = 'player-item-card';
+
+                const avatar = document.createElement('div');
+                avatar.className = 'player-avatar-small';
+                avatar.innerHTML = generateBlobatar(name || `p_${idx}`);
+
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.value = name;
+                input.placeholder = `Jugador ${idx + 1}`;
+                input.oninput = (e) => {
+                    gameState.players[idx] = e.target.value;
+                    avatar.innerHTML = generateBlobatar(e.target.value || `p_${idx}`);
+                };
+
+                card.appendChild(avatar);
+                card.appendChild(input);
+                container.appendChild(card);
+            });
+
+            document.getElementById('player-count-display').innerText = `${gameState.players.length} Jugadores`;
+            document.getElementById('btn-remove-player').disabled = gameState.players.length <= 3;
+
+            validateImpostorCountLimits();
+        }
+
+        document.getElementById('btn-add-player').onclick = () => {
+            if (gameState.players.length < 12) {
+                gameState.players.push(`Jugador ${gameState.players.length + 1}`);
+                renderPlayerInputs();
+                playAudio('click');
+            }
+        };
+
+        document.getElementById('btn-remove-player').onclick = () => {
+            if (gameState.players.length > 3) {
+                gameState.players.pop();
+                renderPlayerInputs();
+                playAudio('click');
+            }
+        };
+
+        document.getElementById('btn-save-preset-trigger').onclick = () => {
+            document.getElementById('preset-name-input').value = '';
+            openModal('modal-save-preset');
+        };
+
+        document.getElementById('btn-confirm-save-preset').onclick = () => {
+            const name = document.getElementById('preset-name-input').value.trim();
+            if (name) {
+                appData.presets.push({ name, players: [...gameState.players] });
+                saveAppData();
+                renderPresets();
+                closeActiveModal('modal-save-preset');
+            }
+        };
+
+        function selectGameMode(mode) {
+            gameState.gameMode = mode;
+            document.getElementById('mode-card-classic').className = `mode-card ${mode === 'classic' ? 'selected' : ''}`;
+            document.getElementById('mode-card-surprise').className = `mode-card ${mode === 'surprise' ? 'selected-clown' : ''}`;
+            validateImpostorCountLimits();
+            playAudio('click');
+        }
+
+        function validateImpostorCountLimits() {
+            const numPlayers = gameState.players.length;
+            // En modo sorpresa hay 1 payaso obligatoriamente, así que debe haber máximo N-2 impostores
+            const maxImpostors = gameState.gameMode === 'surprise' ? Math.max(1, numPlayers - 2) : Math.max(1, numPlayers - 1);
+            
+            if (gameState.impostorCount > maxImpostors) {
+                gameState.impostorCount = maxImpostors;
+            }
+
+            document.getElementById('impostors-val-display').innerText = gameState.impostorCount;
+            document.getElementById('impostors-count-hint').innerText = `${gameState.impostorCount} de ${numPlayers} jugadores serán impostores`;
+        }
+
+        document.getElementById('btn-inc-impostors').onclick = () => {
+            const numPlayers = gameState.players.length;
+            const maxImpostors = gameState.gameMode === 'surprise' ? Math.max(1, numPlayers - 2) : Math.max(1, numPlayers - 1);
+            if (gameState.impostorCount < maxImpostors) {
+                gameState.impostorCount++;
+                validateImpostorCountLimits();
+                playAudio('click');
+            }
+        };
+
+        document.getElementById('btn-dec-impostors').onclick = () => {
+            if (gameState.impostorCount > 1) {
+                gameState.impostorCount--;
+                validateImpostorCountLimits();
+                playAudio('click');
+            }
+        };
+
+        function renderCategoryGrid() {
+            const container = document.getElementById('category-grid-container');
+            container.innerHTML = '';
+
+            const allCategories = { ...DEFAULT_CATEGORIES, ...appData.customPacks };
+
+            Object.keys(allCategories).forEach(key => {
+                const cat = allCategories[key];
+                const card = document.createElement('div');
+                card.className = `category-card ${gameState.selectedCategoryKey === key ? 'selected' : ''}`;
+                
+                card.innerHTML = `
+                    <div class="category-icon">
+                        <i data-lucide="${cat.icon || 'folder'}" size="22"></i>
+                    </div>
+                    <div class="category-info">
+                        <h3>${cat.name}</h3>
+                        <p>${cat.desc}</p>
+                    </div>
+                    <span class="category-badge">${cat.words.length} palabras</span>
+                `;
+
+                card.onclick = () => {
+                    gameState.selectedCategoryKey = key;
+                    renderCategoryGrid();
+                    playAudio('click');
+                };
+
+                container.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        document.getElementById('btn-add-custom-pack').onclick = () => {
+            document.getElementById('custom-pack-title').value = '';
+            document.getElementById('custom-pack-desc').value = '';
+            document.getElementById('custom-pack-words').value = '';
+            openModal('modal-custom-pack');
+        };
+
+        document.getElementById('btn-copy-ai-prompt').onclick = () => {
+            const promptText = `✦Prompt IA - Impostor
+Genera una lista de palabras en español sobre la temática que aparece abajo separadas por comas, sin números ni viñetas, devuelve solo eso en tu mensaje y nada más, si es posible usa en codeblock para poder copiar fácilmente el pack. 
+✦ Número de palabras: 20
+✦ Tema:`;
+            document.execCommand('copy');
+            alert("Prompt copiado al portapapeles. Pégalo en tu IA favorita para generar listas de palabras rápidamente.");
+        };
+
+        document.getElementById('btn-confirm-custom-pack').onclick = () => {
+            const title = document.getElementById('custom-pack-title').value.trim();
+            const desc = document.getElementById('custom-pack-desc').value.trim() || 'Categoría personalizada.';
+            const wordsRaw = document.getElementById('custom-pack-words').value;
+
+            const words = wordsRaw.split(/[,;\n]+/).map(w => w.trim()).filter(w => w.length > 0);
+
+            if (title && words.length >= 5) {
+                const customKey = `custom_${Date.now()}`;
+                appData.customPacks[customKey] = { name: title, icon: 'sparkles', desc, words };
+                saveAppData();
+                gameState.selectedCategoryKey = customKey;
+                renderCategoryGrid();
+                closeActiveModal('modal-custom-pack');
+            } else {
+                alert("Por favor añade un título y al menos 5 palabras separadas por comas.");
+            }
+        };
+
+        document.getElementById('btn-to-categories').onclick = () => {
+            showScreen('screen-categories');
+            renderCategoryGrid();
+            validateImpostorCountLimits();
+        };
+
+        document.getElementById('btn-start-game-final').onclick = () => {
+            const allCategories = { ...DEFAULT_CATEGORIES, ...appData.customPacks };
+            const activeCat = allCategories[gameState.selectedCategoryKey];
+
+            // Seleccionar palabra al azar
+            const randomWordIdx = Math.floor(Math.random() * activeCat.words.length);
+            gameState.secretWord = activeCat.words[randomWordIdx];
+
+            // Crear pista para impostor (primera letra + número de letras)
+            const firstLetter = gameState.secretWord.charAt(0).toUpperCase();
+            gameState.wordHint = `Empieza por "${firstLetter}" (${gameState.secretWord.length} letras)`;
+
+            // Guardar opción de pistas
+            gameState.impostorHints = document.getElementById('toggle-impostor-hints').checked;
+
+            const numPlayers = gameState.players.length;
+            const indexes = Array.from({ length: numPlayers }, (_, i) => i);
+
+            // Asignar Impostor(es)
+            gameState.impostorIndexes = [];
+            for (let i = 0; i < gameState.impostorCount; i++) {
+                const randIdx = Math.floor(Math.random() * indexes.length);
+                gameState.impostorIndexes.push(indexes.splice(randIdx, 1)[0]);
+            }
+
+            // Asignar Payaso si está en Modo Sorpresa
+            gameState.clownIndex = -1;
+            if (gameState.gameMode === 'surprise' && indexes.length > 0) {
+                const randClownIdx = Math.floor(Math.random() * indexes.length);
+                gameState.clownIndex = indexes.splice(randClownIdx, 1)[0];
+            }
+
+            gameState.currentRevealIndex = 0;
+            gameState.currentRound = 1;
+            gameState.roundSeconds = 0;
+            gameState.totalSeconds = 0;
+
+            setupRevealPlayerScreen();
+            showScreen('screen-reveal');
+        };
+
+        function setupRevealPlayerScreen() {
+            const playerIdx = gameState.currentRevealIndex;
+            const playerName = gameState.players[playerIdx];
+            const allCategories = { ...DEFAULT_CATEGORIES, ...appData.customPacks };
+            const categoryName = allCategories[gameState.selectedCategoryKey].name;
+
+            document.getElementById('reveal-player-name').innerText = playerName;
+            document.getElementById('reveal-avatar').innerHTML = generateBlobatar(playerName);
+            document.getElementById('reveal-cat-label').innerText = categoryName;
+
+            const isImpostor = gameState.impostorIndexes.includes(playerIdx);
+            const isClown = (playerIdx === gameState.clownIndex);
+
+            const roleElem = document.getElementById('reveal-role-value');
+            const guideElem = document.getElementById('reveal-guide-text');
+            const hintContainer = document.getElementById('reveal-hint-container');
+
+            hintContainer.style.display = 'none';
+
+            if (isImpostor) {
+                roleElem.innerText = "¡ERES EL IMPOSTOR!";
+                roleElem.style.color = "var(--accent-danger)";
+                guideElem.innerText = "No conoces la palabra secreta. Escucha atentamente las pistas de los demás y disimula.";
+                
+                if (gameState.impostorHints) {
+                    hintContainer.style.display = 'block';
+                    hintContainer.innerHTML = `<i data-lucide="lightbulb" size="14"></i> Pista: ${gameState.wordHint}`;
+                    lucide.createIcons();
+                }
+            } else if (isClown) {
+                roleElem.innerText = "¡ERES EL PAYASO! 🤡";
+                roleElem.style.color = "var(--accent-clown)";
+                guideElem.innerText = "Tampoco conoces la palabra. Tu objetivo es actuar sospechoso para que TE EXPULSEN en la votación. ¡Si te expulsan, ganas tú!";
+            } else {
+                roleElem.innerText = gameState.secretWord;
+                roleElem.style.color = "var(--text-main)";
+                guideElem.innerText = "Conoces la palabra secreta. Di una pista relacionada pero sutil para no regalarla al impostor.";
+            }
+
+            const nextBtn = document.getElementById('btn-next-reveal-player');
+            nextBtn.disabled = true;
+
+            const card = document.getElementById('card-trigger');
+            card.classList.remove('pressing');
+            document.getElementById('peek-hidden').style.display = 'flex';
+            document.getElementById('peek-shown').style.display = 'none';
+        }
+
+        const cardTrigger = document.getElementById('card-trigger');
+
+        function startPress() {
+            cardTrigger.classList.add('pressing');
+            document.getElementById('peek-hidden').style.display = 'none';
+            document.getElementById('peek-shown').style.display = 'flex';
+            document.getElementById('btn-next-reveal-player').disabled = false;
+            playAudio('reveal');
+        }
+
+        function endPress() {
+            cardTrigger.classList.remove('pressing');
+            document.getElementById('peek-hidden').style.display = 'flex';
+            document.getElementById('peek-shown').style.display = 'none';
+        }
+
+        cardTrigger.addEventListener('mousedown', startPress);
+        cardTrigger.addEventListener('mouseup', endPress);
+        cardTrigger.addEventListener('mouseleave', endPress);
+
+        cardTrigger.addEventListener('touchstart', (e) => { e.preventDefault(); startPress(); });
+        cardTrigger.addEventListener('touchend', (e) => { e.preventDefault(); endPress(); });
+
+        document.getElementById('btn-next-reveal-player').onclick = () => {
+            gameState.currentRevealIndex++;
+            if (gameState.currentRevealIndex < gameState.players.length) {
+                setupRevealPlayerScreen();
+            } else {
+                startGameplayRound();
+            }
+        };
+
+        function startGameplayRound() {
+            showScreen('screen-gameplay');
+            renderTurnSequence();
+            startTimer();
+        }
+
+        function renderTurnSequence() {
+            document.getElementById('round-label-display').innerText = `Ronda ${gameState.currentRound}`;
+            const list = document.getElementById('turn-sequence-list');
+            list.innerHTML = '';
+
+            const shiftedPlayers = [...gameState.players];
+            const shiftCount = (gameState.currentRound - 1) % shiftedPlayers.length;
+            for (let i = 0; i < shiftCount; i++) {
+                shiftedPlayers.push(shiftedPlayers.shift());
+            }
+
+            shiftedPlayers.forEach((name, idx) => {
+                const item = document.createElement('div');
+                item.className = 'turn-card';
+                item.innerHTML = `
+                    <span style="font-weight: 700; color: var(--text-muted); font-size: 0.9rem; width: 20px;">#${idx + 1}</span>
+                    <div class="turn-avatar-container">${generateBlobatar(name)}</div>
+                    <span style="font-weight: 600; font-size: 0.95rem;">${name}</span>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function startTimer() {
+            clearInterval(gameState.timerInterval);
+            gameState.timerInterval = setInterval(() => {
+                gameState.roundSeconds++;
+                gameState.totalSeconds++;
+
+                document.getElementById('round-timer-display').innerText = formatTime(gameState.roundSeconds);
+                document.getElementById('total-timer-display').innerText = formatTime(gameState.totalSeconds);
+            }, 1000);
+        }
+
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60).toString().padStart(2, '0');
+            const s = (sec % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        document.getElementById('btn-next-round').onclick = () => {
+            gameState.currentRound++;
+            gameState.roundSeconds = 0;
+            renderTurnSequence();
+            playAudio('click');
+        };
+
+        document.getElementById('btn-go-to-vote').onclick = () => {
+            clearInterval(gameState.timerInterval);
+            setupVotingScreen();
+            showScreen('screen-voting');
+        };
+
+        function setupVotingScreen() {
+            const grid = document.getElementById('vote-grid-container');
+            grid.innerHTML = '';
+            gameState.selectedVoteIndex = -1;
+
+            const confirmBtn = document.getElementById('btn-confirm-vote');
+            confirmBtn.disabled = true;
+
+            gameState.players.forEach((name, idx) => {
+                const card = document.createElement('div');
+                card.className = 'vote-card';
+                card.innerHTML = `
+                    <div class="check-badge"><i data-lucide="check" size="14"></i></div>
+                    <div class="vote-avatar-container">${generateBlobatar(name)}</div>
+                    <span style="font-weight: 600; font-size: 0.95rem;">${name}</span>
+                `;
+
+                card.onclick = () => {
+                    document.querySelectorAll('.vote-card').forEach(c => c.classList.remove('selected'));
+                    card.classList.add('selected');
+                    gameState.selectedVoteIndex = idx;
+                    confirmBtn.disabled = false;
+                    playAudio('click');
+                };
+
+                grid.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        document.getElementById('btn-confirm-vote').onclick = () => {
+            if (gameState.selectedVoteIndex >= 0) {
+                runCinematicReveal(gameState.selectedVoteIndex);
+            }
+        };
+
+        function runCinematicReveal(expelledIndex) {
+            showScreen('screen-cinematic');
+            playAudio('dramatic');
+
+            const expelledName = gameState.players[expelledIndex];
+            const isImpostor = gameState.impostorIndexes.includes(expelledIndex);
+            const isClown = (expelledIndex === gameState.clownIndex);
+
+            document.getElementById('cinematic-avatar').innerHTML = generateBlobatar(expelledName);
+            document.getElementById('cinematic-line1').innerText = `${expelledName} fue expulsado...`;
+
+            const line2 = document.getElementById('cinematic-line2');
+            line2.classList.remove('show', 'text-is-impostor', 'text-not-impostor', 'text-is-clown');
+            document.getElementById('btn-cinematic-continue').style.display = 'none';
+
+            setTimeout(() => {
+                if (isClown) {
+                    line2.innerText = "Y ERA EL PAYASO 🤡";
+                    line2.classList.add('text-is-clown');
+                } else if (isImpostor) {
+                    line2.innerText = "Y ERA EL IMPOSTOR";
+                    line2.classList.add('text-is-impostor');
+                } else {
+                    line2.innerText = "Y NO ERA EL IMPOSTOR";
+                    line2.classList.add('text-not-impostor');
+                }
+                line2.classList.add('show');
+                document.getElementById('btn-cinematic-continue').style.display = 'flex';
+            }, 1800);
+
+            // Actualizar estadísticas de juego
+            appData.stats.games++;
+            appData.stats.totalSeconds += gameState.totalSeconds;
+            if (isClown) {
+                appData.stats.clownWins++;
+            } else if (isImpostor) {
+                appData.stats.innocentWins++;
+            } else {
+                appData.stats.impostorWins++;
+            }
+            saveAppData();
+        }
+
+        document.getElementById('btn-cinematic-continue').onclick = () => {
+            setupSummaryScreen();
+            showScreen('screen-summary');
+        };
+
+        function setupSummaryScreen() {
+            const expelledIndex = gameState.selectedVoteIndex;
+            const isImpostor = gameState.impostorIndexes.includes(expelledIndex);
+            const isClown = (expelledIndex === gameState.clownIndex);
+
+            const titleElem = document.getElementById('summary-title');
+            const subElem = document.getElementById('summary-subtitle');
+            const badgeIcon = document.getElementById('summary-badge-icon');
+
+            if (isClown) {
+                titleElem.innerText = "¡Victoria del Payaso! 🤡";
+                subElem.innerText = `${gameState.players[expelledIndex]} logró que lo expulsaran engañando a todos.`;
+                badgeIcon.style.color = "var(--accent-clown)";
+                playAudio('victory');
+            } else if (isImpostor) {
+                titleElem.innerText = "¡Victoria de los Inocentes!";
+                subElem.innerText = "El impostor fue descubierto y expulsado.";
+                badgeIcon.style.color = "var(--accent-success)";
+                playAudio('victory');
+            } else {
+                titleElem.innerText = "¡Victoria del Impostor!";
+                subElem.innerText = "Expulsaron a un inocente y el impostor triunfó.";
+                badgeIcon.style.color = "var(--accent-danger)";
+            }
+
+            document.getElementById('summary-word').innerText = gameState.secretWord;
+
+            const impostorNames = gameState.impostorIndexes.map(i => gameState.players[i]).join(', ');
+            document.getElementById('summary-impostor-name').innerText = impostorNames;
+
+            const clownRow = document.getElementById('summary-clown-row');
+            if (gameState.clownIndex >= 0) {
+                clownRow.style.display = 'flex';
+                document.getElementById('summary-clown-name').innerText = gameState.players[gameState.clownIndex];
+            } else {
+                clownRow.style.display = 'none';
+            }
+
+            const totalMin = Math.ceil(gameState.totalSeconds / 60);
+            document.getElementById('summary-stats-text').innerText = `${gameState.currentRound} Rondas • ${totalMin} min`;
+        }
+
+        document.getElementById('btn-replay-same').onclick = () => {
+            document.getElementById('btn-start-game-final').click();
+        };
+
+        document.getElementById('btn-return-home').onclick = () => {
+            showScreen('screen-home');
+        };
+
+        document.getElementById('btn-open-stats').onclick = () => {
+            document.getElementById('st-games').innerText = appData.stats.games;
+            document.getElementById('st-innocent-wins').innerText = appData.stats.innocentWins;
+            document.getElementById('st-impostor-wins').innerText = appData.stats.impostorWins;
+            document.getElementById('st-clown-wins').innerText = appData.stats.clownWins || 0;
+            document.getElementById('st-time').innerText = `${Math.round(appData.stats.totalSeconds / 60)}m`;
+            openModal('modal-stats');
+        };
+
+        document.getElementById('btn-reset-stats').onclick = () => {
+            appData.stats = { games: 0, innocentWins: 0, impostorWins: 0, clownWins: 0, totalSeconds: 0 };
+            saveAppData();
+            document.getElementById('st-games').innerText = 0;
+            document.getElementById('st-innocent-wins').innerText = 0;
+            document.getElementById('st-impostor-wins').innerText = 0;
+            document.getElementById('st-clown-wins').innerText = 0;
+            document.getElementById('st-time').innerText = '0m';
+        };
+
+        document.getElementById('btn-open-settings').onclick = () => {
+            document.getElementById('setting-sound-toggle').checked = appData.settings.soundEnabled;
+            openModal('modal-settings');
+        };
+
+        document.getElementById('btn-save-settings').onclick = () => {
+            appData.settings.soundEnabled = document.getElementById('setting-sound-toggle').checked;
+            saveAppData();
+            closeActiveModal('modal-settings');
+        };
+
+        document.getElementById('btn-home-play').onclick = () => {
+            renderPresets();
+            renderPlayerInputs();
+            showScreen('screen-players');
+        };
+
+        document.getElementById('btn-home-howto').onclick = () => {
+            openModal('modal-howto');
+        };
+
+        document.getElementById('btn-home-about').onclick = () => {
+            openModal('modal-about');
+        };
+
+        window.onload = () => {
+            lucide.createIcons();
+            renderPresets();
+            renderPlayerInputs();
+        };
+    </script>
+</body>
+</html>
