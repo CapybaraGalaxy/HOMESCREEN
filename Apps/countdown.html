@@ -117,6 +117,9 @@
         #modal-settings { z-index: 450; transform: translateY(100%); }
         #modal-fullscreen { z-index: 500; background: var(--bg); transform: translateY(100%); opacity: 0; pointer-events: none; }
         #modal-shared { z-index: 600; transform: translateY(100%); }
+        #modal-photo-request [hidden] { display:none!important; }
+        #modal-photo-request { z-index: 630; transform: translateY(100%); }
+        #modal-photo-request.active { transform: translateY(0); opacity:1; pointer-events:all; }
         #modal-share-publish { z-index: 625; transform: translateY(100%); }
         #modal-calendar-choices { z-index: 640; transform: translateY(100%); }
         #modal-widget { z-index: 650; transform: translateY(100%); }
@@ -527,6 +530,8 @@
         <div class="modal-header"><button class="btn-icon" onclick="closeTopModal()"><i data-lucide="arrow-left"></i></button><h2 style="font-size: 1.2rem; font-weight: 500;">Ajustes</h2></div>
         <div class="modal-content">
             <div class="form-group flex-row settings-panel"><div><label style="margin-bottom: 2px;">Efecto de Difuminado (Blur)</label><span style="font-size: 0.85rem; color: var(--text-muted);">Activar o desactivar efectos glassmorphism</span></div><label class="switch"><input type="checkbox" id="settings-blur-switch" onchange="toggleBlurSetting()"><span class="slider"></span></label></div>
+            <div class="settings-section-title">Fotos de eventos</div>
+            <div class="settings-panel"><button type="button" class="btn-secondary" onclick="openModal('modal-photo-request')"><i data-lucide="image-plus"></i> Solicitar una foto</button><span class="settings-description">Prepara una propuesta de fotografía para un evento.</span></div>
             <div class="settings-section-title">Creación de eventos</div>
             <div class="settings-panel"><div class="form-group flex-row" style="margin-bottom:0"><div><label style="margin-bottom:2px">Funciones de inteligencia artificial <span class="settings-chip">Experimental</span></label><span class="settings-description">Permite utilizar herramientas de inteligencia artificial para preparar eventos automáticamente. Puedes desactivarlas cuando quieras.</span></div><label class="switch"><input type="checkbox" id="settings-ai-switch" onchange="toggleAiSetting()"><span class="slider"></span></label></div></div>
             <div class="settings-section-title">Apariencia</div>
@@ -583,6 +588,14 @@
         </section>
         <div class="shared-brand"><strong>Creado con Cuenta Atrás en Homescreen</strong><button class="btn-secondary" onclick="createOwnFromShared()"><i data-lucide="plus" size="17"></i> Crea y comparte el tuyo propio</button></div></div></div>
     <div class="modal" id="modal-calendar-choices"><div class="modal-header"><button class="btn-icon" onclick="closeTopModal()" aria-label="Volver"><i data-lucide="arrow-left"></i></button><h2>Añadir al calendario</h2></div><div class="modal-content"><p style="color:var(--text-muted);margin-bottom:18px">Elige dónde quieres guardar este acontecimiento.</p><div class="calendar-choice-list"><button class="btn-secondary" onclick="addSharedToCalendar('google')"><i data-lucide="calendar"></i> Google Calendar</button><button class="btn-secondary" onclick="addSharedToCalendar('outlook')"><i data-lucide="calendar-days"></i> Outlook</button><button class="btn-secondary" onclick="addSharedToCalendar('ics')"><i data-lucide="download"></i> Descargar archivo .ics (Apple y otros)</button></div><p class="form-hint" style="margin-top:16px">El archivo .ics también se puede importar en Apple Calendar, Outlook y otras aplicaciones compatibles.</p></div></div>
+    <div class="modal" id="modal-photo-request">
+        <div class="modal-header"><button class="btn-icon" onclick="closeTopModal()" aria-label="Volver"><i data-lucide="arrow-left"></i></button><h2>Solicitar foto</h2></div>
+        <div class="modal-content">
+            <p style="line-height:1.5;color:var(--text-muted);margin-bottom:18px">Para sugerir una foto o un diseño, abrirás un formulario externo de Jotform en una pestaña nueva.</p>
+            <a class="btn-primary" href="https://form.jotform.com/263575387709069" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Abrir formulario de Jotform <i data-lucide="external-link"></i></a>
+            <button type="button" class="btn-secondary" style="margin-top:10px;width:100%" onclick="closeTopModal()">Cancelar</button>
+        </div>
+    </div>
     <div class="modal" id="modal-share-publish">
         <div class="modal-header"><button class="btn-icon" onclick="closeTopModal()" aria-label="Cerrar"><i data-lucide="x"></i></button><h2>Compartir acontecimiento</h2></div>
         <div class="modal-content">
@@ -604,6 +617,7 @@
                         </div>
                     </div>
                 </div>
+                <button type="button" class="btn-secondary" onclick="openModal('modal-photo-request')"><i data-lucide="image-plus"></i> Sugerir foto o diseño</button>
                 <button class="btn-primary" onclick="copyCurrentShareLink()"><i data-lucide="copy"></i> Copiar enlace</button>
                 <button class="btn-secondary" id="share-native-button" onclick="nativeShareCurrent()"><i data-lucide="share-2"></i> Compartir...</button>
             </div>
