@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>¡La Navidad está por llegar! · Navidad · Countdown</title>
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="¡La Navidad está por llegar!">
+    <meta property="og:description" content="Abre el enlace para ver la cuenta atrás y los detalles navideños.">
+    <meta property="og:image" content="https://github.com/CapybaraGalaxy/HOMESCREEN/blob/main/Media/Share/Event/16.png?raw=true">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:locale" content="es_ES">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="¡La Navidad está por llegar!">
+    <meta name="twitter:description" content="Abre el enlace para ver la cuenta atrás y los detalles navideños.">
+    <meta name="twitter:image" content="https://github.com/CapybaraGalaxy/HOMESCREEN/blob/main/Media/Share/Event/16.png?raw=true">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%2210%22%2F%3E%3Cpath%20d%3D%22M12%206v6l4%202%22%2F%3E%3C%2Fsvg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="../../lucide.min.js"></script>
+    <style>
+        :root {
+            --bg: #000000;
+            --surface: #121212;
+            --surface-elevated: #1a1a1c;
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --text-main: #FFFFFF;
+            --text-muted: #8E8E93;
+            --accent: #E11D48;
+            --bezier: cubic-bezier(0.16, 1, 0.3, 1);
+            --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            min-height: 100dvh;
+            display: grid;
+            place-items: center;
+            padding: calc(env(safe-area-inset-top, 16px) + 20px) 20px calc(env(safe-area-inset-bottom, 16px) + 20px);
+            background-image: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 65%);
+        }
+
+        .invite-card {
+            width: 100%;
+            max-width: 420px;
+            background: var(--surface);
+            border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--glass-border));
+            border-radius: 28px;
+            padding: 28px 24px;
+            box-shadow: 0 28px 60px rgba(0, 0, 0, 0.75);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 16px;
+            animation: cardIn 0.45s var(--spring) both;
+        }
+
+        @keyframes cardIn {
+            from {
+                opacity: 0;
+                transform: translateY(18px) scale(0.97);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .invite-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 26%, rgba(255, 255, 255, 0.08)), color-mix(in srgb, var(--accent) 8%, rgba(255, 255, 255, 0.02)));
+            border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--glass-border));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: color-mix(in srgb, var(--accent) 70%, #FFFFFF);
+        }
+
+        .invite-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 100px;
+            background: color-mix(in srgb, var(--accent) 14%, rgba(255, 255, 255, 0.03));
+            border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--glass-border));
+            color: color-mix(in srgb, var(--accent) 65%, #FFFFFF);
+            font-size: 0.78rem;
+            font-weight: 500;
+            letter-spacing: 0.02em;
+        }
+
+        h1 {
+            font-size: 1.45rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+        }
+
+        .invite-subtitle {
+            color: var(--text-muted);
+            font-size: 0.92rem;
+            line-height: 1.45;
+            max-width: 32ch;
+        }
+
+        .btn-open {
+            width: 100%;
+            min-height: 50px;
+            margin-top: 6px;
+            padding: 14px 20px;
+            border-radius: 14px;
+            background: var(--accent);
+            color: #FFFFFF;
+            border: 1px solid color-mix(in srgb, var(--accent) 80%, #FFFFFF);
+            font-family: 'Outfit', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: transform 0.25s var(--spring), background 0.2s var(--bezier);
+            box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 28%, transparent);
+        }
+
+        .btn-open:hover {
+            background: color-mix(in srgb, var(--accent) 86%, #FFFFFF);
+            transform: translateY(-1px);
+        }
+
+        .btn-open:active {
+            transform: scale(0.97);
+        }
+
+        .invite-brand {
+            margin-top: 4px;
+            font-size: 0.75rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .noscript-note {
+            margin-top: 4px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+    <main class="invite-card" role="main">
+        <div class="invite-icon" aria-hidden="true">
+            <i id="main-icon" data-lucide="star" size="24"></i>
+        </div>
+        <div class="invite-badge">
+            <i data-lucide="snowflake" size="14"></i>
+            <span>Navidad</span>
+        </div>
+        <h1>¡La Navidad está por llegar!</h1>
+        <p class="invite-subtitle">Abre el enlace para ver la cuenta atrás y los detalles navideños en Cuenta Atrás.</p>
+        <a id="open-event-btn" class="btn-open" href="../../Apps/countdown.html">
+            <span>Abrir</span>
+            <i data-lucide="arrow-up-right" size="18"></i>
+        </a>
+        <noscript>
+            <p class="noscript-note">JavaScript está desactivado: el botón abrirá Cuenta Atrás sin los parámetros del enlace.</p>
+        </noscript>
+        <div class="invite-brand">Cuenta Atrás · Homescreen</div>
+    </main>
+
+    <script>
+        (function () {
+            const params = new URLSearchParams(window.location.search);
+            const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+            const getParam = (k) => params.get(k) || hashParams.get(k) || '';
+
+            const titleParam = getParam('title') || getParam('name') || getParam('event');
+            const descParam = getParam('desc') || getParam('description');
+            const colorParam = getParam('color') || getParam('accent');
+            const iconParam = getParam('icon');
+
+            if (titleParam) {
+                const h1El = document.querySelector('h1');
+                if (h1El) h1El.textContent = titleParam;
+                document.title = titleParam + ' · Countdown';
+            }
+            if (descParam) {
+                const subEl = document.querySelector('.invite-subtitle');
+                if (subEl) subEl.textContent = descParam;
+            }
+            if (colorParam) {
+                const cleanColor = /^#?[0-9a-fA-F]{3,8}$/.test(colorParam.trim())
+                    ? (colorParam.trim().startsWith('#') ? colorParam.trim() : '#' + colorParam.trim())
+                    : (/^[a-zA-Z]+$/.test(colorParam.trim()) ? colorParam.trim() : '');
+                if (cleanColor) {
+                    document.documentElement.style.setProperty('--accent', cleanColor);
+                }
+            }
+            if (iconParam && /^[a-z0-9-]+$/i.test(iconParam.trim())) {
+                const mainIconEl = document.getElementById('main-icon');
+                if (mainIconEl) {
+                    mainIconEl.setAttribute('data-lucide', iconParam.trim().toLowerCase());
+                }
+            }
+
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+
+            const targetUrl = '../../Apps/countdown.html' + window.location.search + window.location.hash;
+            const openBtn = document.getElementById('open-event-btn');
+            if (openBtn) {
+                openBtn.href = targetUrl;
+            }
+            window.location.replace(targetUrl);
+        })();
+    </script>
+</body>
+</html>
