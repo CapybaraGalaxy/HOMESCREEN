@@ -384,20 +384,14 @@
         }
 
         function automaticOptions() {
-            return Object.assign(defaultOptions(username), {
-                seed: username,
-                animated: false,
-                idle: true,
-                blink: true,
-                hover: true,
-                gaze: true
-            });
+            const defaults = defaultOptions(username);
+            const named = window.Blobatar.resolveNameAvatar(username, defaults);
+            return cleanOptions(named, username);
         }
 
         function currentOptions() {
             if (profile.mode === 'automatic') {
-                return Object.assign(defaultOptions(username), {
-                    seed: username,
+                return Object.assign(automaticOptions(), {
                     animated: false,
                     idle: false,
                     blink: false,
@@ -1207,6 +1201,73 @@
         document.getElementById('neoEditorSavePresetBtn').addEventListener('click', openSavePresetModal);
         document.getElementById('neoEditorSavePresetMobileBtn').addEventListener('click', openSavePresetModal);
 
+        function makeAvatarLink(options) {
+            const payload = JSON.stringify({v:1, options:cleanOptions(options, username)});
+            const bytes = new TextEncoder().encode(payload);
+            let binary = '';
+            bytes.forEach(byte => { binary += String.fromCharCode(byte); });
+            const url = new URL('Share/avatar.html', location.href);
+            url.search = '';
+            url.hash = '';
+            url.searchParams.set('avatar', btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/g,''));
+            return url.href;
+        }
+
+        function readAvatarLink(value) {
+            const url = new URL(value);
+            const encoded = url.searchParams.get('avatar');
+            if (!encoded || encoded.length > 12000 || !/^[A-Za-z0-9_-]+$/.test(encoded)) throw new Error('Enlace no válido');
+            const binary = atob(encoded.replace(/-/g,'+').replace(/_/g,'/'));
+            const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+            const data = JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(bytes));
+            if (data.v !== 1 || !data.options || typeof data.options !== 'object' || Array.isArray(data.options)) throw new Error('Avatar no válido');
+            return cleanOptions(data.options, username);
+        }
+
+        function importAvatarOptions(options, confirmed = false) {
+            const signature = comparableOptions(options);
+            if (profile.presets.some(preset => comparableOptions(preset.options) === signature)) {
+                notifyToast('Este avatar ya est\u00e1 en tu colecci\u00f3n', 'bookmark');
+                return;
+            }
+            if (profile.presets.length >= PRESET_LIMIT) {
+                notifyToast('Colección de presets llena', 'alert-circle');
+                return;
+            }
+            if (!confirmed && !window.confirm('¿Quieres añadir este avatar a tu colección? Tu avatar actual se conservará.')) return;
+            const now = new Date().toISOString();
+            const preset = {
+                id: 'preset-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+                name: generateUniquePresetName('Avatar compartido'),
+                options: cleanOptions(options, username),
+                createdAt: now,
+                updatedAt: now
+            };
+            profile.presets.push(preset);
+            if (persistProfile(true)) {
+                renderPresets();
+                notifyToast('Avatar añadido a la colección', 'bookmark-check');
+            } else {
+                profile.presets.pop();
+            }
+        }
+
+        document.getElementById('neoAvatarShare').addEventListener('click', async () => {
+            const link = makeAvatarLink(currentOptions());
+            try {
+                await navigator.clipboard.writeText(link);
+                notifyToast('Enlace de avatar copiado', 'link');
+            } catch (_) {
+                window.prompt('Copia este enlace para compartir tu avatar:', link);
+            }
+        });
+        document.getElementById('neoAvatarImportLink').addEventListener('click', () => {
+            const link = window.prompt('Pega el enlace de un avatar:');
+            if (!link) return;
+            try { importAvatarOptions(readAvatarLink(link.trim())); }
+            catch (_) { notifyToast('Enlace de avatar no válido', 'alert-circle'); }
+        });
+
         document.getElementById('neoProfileExportBtn').addEventListener('click', openExportModal);
         document.getElementById('neoAvatarExport').addEventListener('click', openExportModal);
         document.getElementById('neoEditorExportMobileBtn').addEventListener('click', openExportModal);
@@ -1366,6 +1427,17 @@
 
         readProfile();
         renderAll();
+
+        const incomingAvatar = new URL(location.href).searchParams.get('avatar');
+        if (incomingAvatar) {
+            try { importAvatarOptions(readAvatarLink(location.href), new URL(location.href).searchParams.get('collect') === '1'); }
+            catch (_) { notifyToast('Enlace de avatar no válido', 'alert-circle'); }
+            const cleanUrl = new URL(location.href);
+            cleanUrl.searchParams.delete('avatar');
+            cleanUrl.searchParams.delete('collect');
+            history.replaceState(history.state, '', cleanUrl.href);
+        }
+
         if (usernameInput) usernameInput.value = username;
 
         window.NeoAvatarProfile = {

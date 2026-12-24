@@ -39,6 +39,8 @@ const USER_SEED_OVERRIDES = {
     }
   };
 
+  const NAME_AVATAR_MAP = USER_SEED_OVERRIDES;
+
   const DEFAULT_OPTIONS = {
     seed: "usuario@ejemplo.com",
     shapeOverride: "auto",
