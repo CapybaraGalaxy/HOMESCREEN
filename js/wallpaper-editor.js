@@ -6,6 +6,11 @@
         { id: 'particles', type: 'builtin', name: 'Partículas NEO' },
         { id: 'aurora', type: 'builtin', name: 'Aurora' },
         { id: 'orbit', type: 'builtin', name: 'Órbita' },
+        { id: 'graphite', type: 'builtin', name: 'Grafito' },
+        { id: 'dunes', type: 'builtin', name: 'Dunas' },
+        { id: 'mist', type: 'builtin', name: 'Niebla' },
+        { id: 'prism', type: 'builtin', name: 'Prisma' },
+        { id: 'eclipse', type: 'builtin', name: 'Eclipse' },
         { id: 'none', type: 'builtin', name: 'Sin fondo' }
     ];
     let layer, objectUrl, editor, draft, original, profiles, selected, appearances, previousFocus, tab = 'background', filter = 'all';
@@ -224,7 +229,7 @@
             button.append(name, selectedMark);
             button.setAttribute('aria-pressed', String(profile.id === selected));
             const colors = { particles: '#24344b', aurora: 'linear-gradient(135deg,#345579,#543b68,#23483f)', orbit: 'radial-gradient(ellipse at 70% 30%,#46516a,#151722)', none: '#222' };
-            button.style.background = colors[profile.id] || '#343642';
+            button.style.background = window.HomescreenWallpaper?.types.find(t => t.type === profile.id)?.background || colors[profile.id] || '#343642';
             if (profile.type === 'image') {
                 getBackgroundAsset('gallery:' + profile.id).then(asset => {
                     if (!asset?.blob || !button.isConnected) return;

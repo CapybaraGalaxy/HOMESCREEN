@@ -3054,6 +3054,11 @@ function appIconMarkup(app) {
                 type: 'orbit', title: 'Órbita', description: 'Geometría y profundidad sutil', preview: 'wallpaper-preview--orbit',
                 background: 'radial-gradient(circle at 72% 34%, rgba(123,151,194,0.26) 0 1px, transparent 2px), radial-gradient(ellipse at 72% 34%, transparent 0 14%, rgba(151,175,210,0.12) 14.1% 14.3%, transparent 14.5% 25%, rgba(151,175,210,0.08) 25.1% 25.3%, transparent 25.5%), radial-gradient(ellipse at 22% 70%, rgba(55,89,119,0.22), transparent 34%), linear-gradient(135deg, #101217, #141620 54%, #101218)'
             },
+            { type: 'graphite', title: 'Grafito', description: 'Degradado gris suave', preview: 'wallpaper-preview--none', icon: 'circle', background: 'linear-gradient(145deg,#40434a,#18191d 65%,#0b0c0e)' },
+            { type: 'dunes', title: 'Dunas', description: 'Capas cálidas de arena', preview: 'wallpaper-preview--none', icon: 'sun', background: 'radial-gradient(ellipse at 15% 100%,#e0ad78 0 30%,transparent 31%),radial-gradient(ellipse at 75% 100%,#ad7653 0 45%,transparent 46%),linear-gradient(145deg,#604334,#c79770)' },
+            { type: 'mist', title: 'Niebla', description: 'Luz difusa entre sombras', preview: 'wallpaper-preview--none', icon: 'cloud', background: 'radial-gradient(ellipse at 25% 35%,#9b9da0,transparent 55%),linear-gradient(155deg,#54565b,#202126 70%)' },
+            { type: 'prism', title: 'Prisma', description: 'Planos geométricos cálidos', preview: 'wallpaper-preview--none', icon: 'shapes', background: 'conic-gradient(from 25deg at 65% 42%,#b4a295,#655a55,#302b2a,#89796c,#b4a295)' },
+            { type: 'eclipse', title: 'Eclipse', description: 'Halo circular sobre fondo oscuro', preview: 'wallpaper-preview--none', icon: 'moon', background: 'radial-gradient(circle at 65% 40%,#101013 0 16%,#c2b9a7 16.3%,#746a5d 17%,#25231f 23%,#101013 42%)' },
             { type: 'none', title: 'Sin fondo animado', description: 'Conserva el fondo base de Homescreen', preview: 'wallpaper-preview--none', icon: 'ban' },
             { type: 'custom', title: 'Usar mi propia imagen', description: 'Selecciona una fotografía del dispositivo', preview: 'wallpaper-preview--custom', icon: 'image-plus' }
         ];
@@ -3070,6 +3075,7 @@ function appIconMarkup(app) {
                 if (background.type === 'custom') option.id = 'customBackgroundOption';
                 const preview = document.createElement('span');
                 preview.className = `wallpaper-preview ${background.preview}`;
+                if (background.background) preview.style.background = background.background;
                 preview.setAttribute('aria-hidden', 'true');
                 if (background.type === 'custom') preview.id = 'customBackgroundPreview';
                 if (background.icon) {
@@ -4145,7 +4151,8 @@ function appIconMarkup(app) {
                     suppressNextClick = true;
                     window.clearTimeout(suppressClickTimer);
                     suppressClickTimer = window.setTimeout(() => { suppressNextClick = false; }, 800);
-                    if (window.openWallpaperEditor) window.openWallpaperEditor();
+                    if (window.openHomescreenProfiles) window.openHomescreenProfiles();
+                    else if (window.openWallpaperEditor) window.openWallpaperEditor();
                     else openSettingsDeepLink('settingsGroup-wallpaper', 'personalization', 'wallpaper');
                 }, 650);
             }, { passive: true });
@@ -4161,6 +4168,14 @@ function appIconMarkup(app) {
             }, { passive: true });
         }
 
+        window.HomescreenWallpaper = {
+            types: wallpaperTypes, getBackgroundAsset, saveBackgroundAsset, applyWallpaperType,
+            renderCustomWallpaper, updateBatteryAPI, syncAnalogClockAnimation
+        };
+        Object.assign(window, {
+            getBackgroundAsset, saveBackgroundAsset, applyWallpaperType,
+            renderCustomWallpaper, updateBatteryAPI, syncAnalogClockAnimation
+        });
         window.openHomescreenSettingsLink = targetId => openSettingsDeepLink(targetId);
         window.addEventListener('hashchange', handleSettingsDeepLinkHash);
 
@@ -6862,6 +6877,12 @@ function appIconMarkup(app) {
                 backgroundType: 'none',
                 wallpaperDimmer: '0',
                 wallpaperBlur: '0',
+                wallpaperGalleryActive: '',
+                wallpaperGallery: '[]',
+                wallpaperAppearances: '{}',
+                wallpaperClockSize: '100',
+                wallpaperClockColor: '#ffffff',
+                wallpaperShowDate: 'true',
                 darkbg: 'true',
                 noblur: 'false',
                 hideLocalChip: 'false',
@@ -6933,8 +6954,21 @@ function appIconMarkup(app) {
                 return config;
             }
 
+            window.HomescreenPreferences = {
+                capture: getSettingsConfig,
+                defaults: () => ({ ...settingsDefaults }),
+                apply(config) {
+                    settingsKeys.forEach(key => {
+                        if (Object.prototype.hasOwnProperty.call(config, key)) {
+                            localStorage.setItem(key, serializeSettingsValue(key, config[key]));
+                        }
+                    });
+                }
+            };
+
             async function getBackupConfig() {
                 const config = getSettingsConfig();
+                if (window.HomescreenProfileBackup) config._homescreenProfiles = window.HomescreenProfileBackup.export();
                 if (!window.NeoAvatarProfile) throw new Error('El perfil NEO-Avatar-1 no está disponible para la copia.');
                 config.neoAvatar1 = window.NeoAvatarProfile.getBackupProfile();
                 if (!window.HomescreenCustomTools) throw new Error('El gestor de herramientas no está disponible.');
@@ -7003,6 +7037,7 @@ function appIconMarkup(app) {
                 try {
                     const source = JSON.parse(jsonString);
                     if (!source || typeof source !== 'object' || Array.isArray(source)) throw new Error('Formato inválido');
+                    if (source._homescreenProfiles) window.HomescreenProfileBackup?.import(source._homescreenProfiles);
 
                     const config = {};
                     settingsKeys.forEach(key => {
@@ -8761,5 +8796,6 @@ function appIconMarkup(app) {
     </script>
     <link rel="stylesheet" href="css/wallpaper-editor.css">
     <script src="js/wallpaper-editor.js"></script>
+    <script src="js/homescreen-profiles.js"></script>
 </body>
 </html>
