@@ -2151,6 +2151,15 @@ body.zen-mode #bgCanvas { opacity: 0 !important; }
 .search-recent-list button, .search-recent-list a { display: block; width: 100%; text-align: left; padding: 12px; border: 0; border-radius: 12px; background: transparent; color: var(--text-main); font: inherit; cursor: pointer; overflow-wrap: anywhere; text-decoration: none; }
 .search-recent-list button:hover, .search-recent-list button:focus-visible, .search-recent-list a:hover, .search-recent-list a:focus-visible { background: rgba(255,255,255,.1); }
 .search-recent-list button, .search-recent-list a { display: flex; align-items: center; gap: 12px; }
+.search-recent-row { position: relative; display: flex; align-items: center; border-radius: 12px; }
+.search-recent-row > a, .search-recent-row > button:first-child { flex: 1; min-width: 0; padding-right: 48px; }
+.search-recent-list .search-recent-remove { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; padding: 6px; justify-content: center; border-radius: 50%; opacity: 0; color: var(--text-muted); background: rgba(255,255,255,.09); transition: opacity .16s ease, background .16s ease; }
+.search-recent-list .search-recent-remove:hover { background: rgba(255,255,255,.18); color: var(--text-main); }
+.search-recent-row:hover .search-recent-remove, .search-recent-row:focus-within .search-recent-remove { opacity: 1; }
+.search-recent-remove svg, .search-recent-remove i { width: 16px; height: 16px; }
+@media (hover: none) {
+    .search-recent-list .search-recent-remove { opacity: 1; }
+}
 .search-recent-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 20px; color: var(--text-muted); }
 .search-recent-icon svg, .search-recent-icon img { width: 20px; height: 20px; object-fit: contain; }
 .search-shortcuts:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 10px 16px; border-top: 1px solid var(--glass-border); color: var(--text-muted); font-size: .72rem; }

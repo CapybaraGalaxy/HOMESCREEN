@@ -1123,7 +1123,7 @@ function appIconMarkup(app) {
         }
 
         function runAppContextMenuAction(action, url) {
-            const app = getAllAppEntries().find(entry => entry.url === url);
+            const app = getSearchAppEntries().find(entry => entry.url === url);
             if (!app) {
                 closeAppContextMenu();
                 return;
@@ -1163,7 +1163,7 @@ function appIconMarkup(app) {
 
         function showAppContextMenu(event, target) {
             const appUrl = target.dataset.url || target.getAttribute('href');
-            const app = getAllAppEntries().find(entry => entry.url === appUrl);
+            const app = getSearchAppEntries().find(entry => entry.url === appUrl);
             const menu = document.getElementById('appContextMenu');
             const header = document.getElementById('appContextMenuHeader');
             const items = document.getElementById('appContextMenuItems');
@@ -1208,7 +1208,7 @@ function appIconMarkup(app) {
             const menu = document.getElementById('appContextMenu');
             if (!menu || menu.dataset.bound === 'true') return;
             menu.dataset.bound = 'true';
-            const appSelector = '#folderApps .tool-card, #dockContainer .tool-card, #hiddenAppArea .tool-card, #resultsArea .result-item[data-url]';
+            const appSelector = '#folderApps .tool-card, #dockContainer .tool-card, #hiddenAppArea .tool-card, #resultsArea .result-item[data-url], .search-recent-list a[data-url]';
 
             document.addEventListener('contextmenu', event => {
                 const target = event.target.closest?.(appSelector);
@@ -1558,6 +1558,103 @@ function appIconMarkup(app) {
             if (query) rememberSearchDestination({ type: 'web', label: query.slice(0, 200) });
         }
 
+        let webSuggestionTimer;
+        let webSuggestionRequest;
+        let webSuggestionQuery = '';
+
+        function clearSearchSuggestions(area) {
+            clearTimeout(webSuggestionTimer);
+            webSuggestionRequest?.abort();
+            webSuggestionRequest = null;
+            webSuggestionQuery = '';
+            area.querySelectorAll('.search-suggestions-group').forEach(group => group.remove());
+        }
+
+        function addSearchSuggestions(area, title, values, iconName) {
+            if (!values.length) return;
+            const group = document.createElement('div');
+            group.className = 'search-suggestions-group';
+            const heading = document.createElement('div');
+            heading.className = 'search-recent-title';
+            heading.textContent = title;
+            group.append(heading);
+            values.forEach(value => {
+                const link = document.createElement('a');
+                link.className = 'result-item dynamic-item search-suggestion-item';
+                link.href = getSearchEngineUrl() + encodeURIComponent(value);
+                link.setAttribute('role', 'option');
+                link.setAttribute('aria-selected', 'false');
+                link.tabIndex = -1;
+                const icon = document.createElement('i');
+                icon.setAttribute('data-lucide', iconName);
+                icon.setAttribute('aria-hidden', 'true');
+                const label = document.createElement('span');
+                label.textContent = value;
+                label.style.marginLeft = '12px';
+                link.append(icon, label);
+                link.onclick = () => rememberSearchDestination({ type: 'web', label: value.slice(0, 200) });
+                group.append(link);
+            });
+            const webItem = area.querySelector('.web-search-item');
+            area.insertBefore(group, webItem || null);
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function requestWebSuggestions(query, signal) {
+            return new Promise((resolve, reject) => {
+                if (signal.aborted) { reject(new Error('Aborted')); return; }
+                const frame = document.createElement('iframe');
+                frame.hidden = true;
+                frame.setAttribute('sandbox', 'allow-scripts');
+                const url = 'https://api.bing.com/osjson.aspx?JsonType=callback&JsonCallback=homescreenSuggest&query=' + encodeURIComponent(query);
+                const cleanup = () => {
+                    window.removeEventListener('message', receive);
+                    signal.removeEventListener('abort', abort);
+                    frame.remove();
+                };
+                const abort = () => { cleanup(); reject(new Error('Aborted')); };
+                const receive = event => {
+                    if (event.source !== frame.contentWindow || !event.data || event.data.type !== 'homescreen-suggestions') return;
+                    const data = event.data.value;
+                    cleanup();
+                    resolve(data);
+                };
+                window.addEventListener('message', receive);
+                signal.addEventListener('abort', abort, { once: true });
+                frame.srcdoc = '<script>function homescreenSuggest(value){parent.postMessage({type:"homescreen-suggestions",value:value},"*")}<\/script>' +
+                    '<script src="' + url.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"><\/script>';
+                document.body.append(frame);
+            });
+        }
+
+        function scheduleWebSuggestions(area, query) {
+            if (localStorage.getItem('searchWebSuggestions') !== 'true' || query.length < 3) return;
+            webSuggestionQuery = query;
+            webSuggestionTimer = setTimeout(async () => {
+                const controller = new AbortController();
+                webSuggestionRequest = controller;
+                const timeout = setTimeout(() => controller.abort(), 5000);
+                try {
+                    const data = await requestWebSuggestions(query, controller.signal);
+                    if (controller.signal.aborted || webSuggestionQuery !== query ||
+                        searchInput.value.trim() !== query || !searchPanel.classList.contains('expanded') ||
+                        localStorage.getItem('searchWebSuggestions') !== 'true') return;
+                    const local = new Set([...area.querySelectorAll('.search-suggestion-item span')].map(el => normalizeSearchText(el.textContent)));
+                    local.add(normalizeSearchText(query));
+                    const suggestions = Array.isArray(data?.[1]) ? data[1].filter(value => {
+                        if (typeof value !== 'string' || !value.trim() || local.has(normalizeSearchText(value))) return false;
+                        local.add(normalizeSearchText(value));
+                        return true;
+                    }).slice(0, 3) : [];
+                    const selected = area.querySelector('.keyboard-active');
+                    addSearchSuggestions(area, 'Sugerencias web', suggestions, 'globe');
+                    const items = [...area.querySelectorAll('.result-item:not(.search-hidden):not(.search-exit)')];
+                    if (selected) activeResultIndex = items.indexOf(selected);
+                } catch { /* Local results remain available when the provider fails. */ }
+                finally { clearTimeout(timeout); }
+            }, 350);
+        }
+
         function highlightSearchName(item, query) {
             const label = item.querySelector('.search-result-name');
             const name = item.getAttribute('data-name') || '';
@@ -1681,6 +1778,7 @@ function appIconMarkup(app) {
             const query = normalizeSearchText(rawQuery);
             const items = document.querySelectorAll('.results-area .result-item:not(.dynamic-item)');
             const resultsArea = document.getElementById('resultsArea');
+            clearSearchSuggestions(resultsArea);
             const previousVisibleItems = [...items].filter(item => !item.classList.contains('search-hidden') && !item.classList.contains('search-exit'));
             const previousPositions = new Map(previousVisibleItems.map(item => [item, item.getBoundingClientRect().top]));
             currentSearchIndex = -1;
@@ -1704,7 +1802,10 @@ function appIconMarkup(app) {
                     hideSearchItem(item, previousVisibleItems.includes(item));
                 }
             });
-            matchingItems.sort((a, b) => b.score - a.score);
+            const recentApps = new Map(getRecentQueries().filter(entry => entry.type === 'app').map((entry, index) => [entry.url, 8 - index]));
+            matchingItems.sort((a, b) => b.score - a.score ||
+                (recentApps.get(b.item.dataset.url) || 0) - (recentApps.get(a.item.dataset.url) || 0));
+            matchingItems.splice(5).forEach(({ item }) => hideSearchItem(item, false));
             matchingItems.forEach(({ item }) => resultsArea.appendChild(item));
             animateSearchReorder(previousPositions, matchingItems.map(({ item }) => item));
             if (query === '' && showAllWhenEmpty) {
@@ -1740,8 +1841,13 @@ function appIconMarkup(app) {
                 title.textContent = 'Búsquedas recientes';
                 recentBox.append(title);
                 recentQueries.forEach(entry => {
+                    const row = document.createElement('div');
+                    row.className = 'search-recent-row';
                     const button = document.createElement(entry.type === 'app' ? 'a' : 'button');
-                    if (entry.type === 'app') button.href = entry.url;
+                    if (entry.type === 'app') {
+                        button.href = entry.url;
+                        button.dataset.url = entry.url;
+                    }
                     else button.type = 'button';
                     const app = entry.type === 'app' ? getSearchAppEntries().find(app => app.url === entry.url) : null;
                     const icon = document.createElement('span');
@@ -1759,7 +1865,24 @@ function appIconMarkup(app) {
                             window.location.href = getSearchEngineUrl() + encodeURIComponent(entry.label);
                         }
                     };
-                    recentBox.append(button);
+                    const remove = document.createElement('button');
+                    remove.type = 'button';
+                    remove.className = 'search-recent-remove';
+                    remove.setAttribute('aria-label', 'Eliminar del historial: ' + entry.label);
+                    remove.title = 'Eliminar del historial';
+                    remove.innerHTML = '<i data-lucide="x" aria-hidden="true"></i>';
+                    remove.onclick = () => {
+                        const remaining = getRecentQueries().filter(previous =>
+                            previous.type !== entry.type || (entry.type === 'app'
+                                ? previous.url !== entry.url
+                                : normalizeSearchText(previous.label) !== normalizeSearchText(entry.label))
+                        );
+                        localStorage.setItem('recentSearchQueries', JSON.stringify(remaining));
+                        filterSearchPersistent('');
+                        searchInput.focus();
+                    };
+                    row.append(button, remove);
+                    recentBox.append(row);
                 });
             }
 
@@ -1818,6 +1941,14 @@ function appIconMarkup(app) {
             }
 
             if (mathItem && !mathItem.classList.contains('search-hidden')) resultsArea.prepend(mathItem);
+            if (query && searchPreference('searchHistorySuggestions')) {
+                const historySuggestions = getRecentQueries().filter(entry =>
+                    entry.type === 'web' && normalizeSearchText(entry.label).includes(query) &&
+                    normalizeSearchText(entry.label) !== query
+                ).map(entry => entry.label).slice(0, 3);
+                addSearchSuggestions(resultsArea, 'Del historial', historySuggestions, 'history');
+            }
+            if (query) scheduleWebSuggestions(resultsArea, rawQuery);
             if (window.lucide) lucide.createIcons();
 
             const visibleItems = [...resultsArea.querySelectorAll('.result-item:not(.search-hidden):not(.search-exit)')];
@@ -3041,7 +3172,9 @@ function appIconMarkup(app) {
                 ['SearchHighlight', 'searchHighlight', 'Resaltar coincidencias', 'Destaca el texto encontrado en los nombres.', 'highlighter'],
                 ['SearchRecent', 'searchRecent', 'Búsquedas recientes', 'Recuerda las aplicaciones abiertas y las búsquedas web elegidas.', 'history'],
                 ['SearchShortcuts', 'searchShortcuts', 'Atajos visibles', 'Muestra las teclas disponibles al buscar.', 'keyboard'],
-                ['SearchAdaptive', 'searchAdaptive', 'Adaptación móvil', 'Ajusta el panel al espacio disponible.', 'smartphone']
+                ['SearchAdaptive', 'searchAdaptive', 'Adaptación móvil', 'Ajusta el panel al espacio disponible.', 'smartphone'],
+                ['SearchHistorySuggestions', 'searchHistorySuggestions', 'Sugerencias del historial', 'Sugiere búsquedas web anteriores que coincidan con el texto.', 'history'],
+                ['SearchWebSuggestions', 'searchWebSuggestions', 'Autocompletado web', 'Envía el texto escrito a Bing para obtener sugerencias. Requiere conexión.', 'globe']
             ].forEach(([id, key, title, description, icon]) => {
                 const row = document.createElement('div');
                 row.className = 'setting-item-row';
@@ -6452,9 +6585,9 @@ function appIconMarkup(app) {
                 body.classList.toggle('hide-folder-labels', isHidden);
             }, 'false');
 
-            ['SearchEmpty', 'SearchHighlight', 'SearchRecent', 'SearchShortcuts', 'SearchAdaptive'].forEach(id => {
+            ['SearchEmpty', 'SearchHighlight', 'SearchRecent', 'SearchShortcuts', 'SearchAdaptive', 'SearchHistorySuggestions', 'SearchWebSuggestions'].forEach(id => {
                 const key = id[0].toLowerCase() + id.slice(1);
-                setupToggle('toggle' + id, key, () => {}, 'true');
+                setupToggle('toggle' + id, key, () => {}, key === 'searchWebSuggestions' ? 'false' : 'true');
             });
             setupToggle('toggleFavFolder', 'showFavFolder', renderMainGrid, 'true');
             setupToggle('toggleRecentFolder', 'showRecentFolder', renderMainGrid, 'false');
@@ -6737,6 +6870,8 @@ function appIconMarkup(app) {
                 searchRecent: 'true',
                 searchShortcuts: 'true',
                 searchAdaptive: 'true',
+                searchHistorySuggestions: 'true',
+                searchWebSuggestions: 'false',
                 appUsageStats: '{}',
                 homescreenRunUrl: '',
                 showDock: 'false',
