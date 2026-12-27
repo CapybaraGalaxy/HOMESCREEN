@@ -1,0 +1,282 @@
+#wallpaperGalleryLayer { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; background-size: cover; background-position: center; }
+#wallpaperGalleryLayer iframe { width: 100%; height: 100%; border: 0; pointer-events: none; }
+#wallpaperEditor { position: fixed; inset: 0; z-index: 10000; display: flex; flex-direction: column; justify-content: space-between; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); box-sizing: border-box; background: rgba(0,0,0,.18); color: #fff; }
+#wallpaperEditor[hidden] { display: none; }
+#wallpaperEditor button, #wallpaperEditor select, #wallpaperEditor input { font: inherit; }
+.wp-editor-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+#wallpaperEditor button { cursor: pointer; }
+#wallpaperEditor button:focus-visible { outline: 2px solid #a9c5ff; }
+#wallpaperEditor .wp-save { background: var(--accent, #b6cbff); color: #111827; font-weight: 600; }
+.wp-editor-sheet { width: min(680px, 100%); max-height: 48dvh; overflow: auto; margin: 0 auto; padding: 16px; border: 1px solid rgba(255,255,255,.18); border-radius: 24px; background: rgba(22,24,30,.88); backdrop-filter: blur(20px); box-sizing: border-box; }
+.wp-editor-sheet h2, .wp-editor-sheet h3 { margin: 0 0 12px; }
+.wp-editor-tabs, .wp-editor-actions, .wp-gallery { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.wp-gallery { flex-wrap: nowrap; overflow-x: auto; padding: 4px; }
+#wallpaperEditor .wp-tile { flex: 0 0 94px; height: 76px; border-radius: 13px; padding: 6px; background-size: cover; background-position: center; display: flex; align-items: end; justify-content: center; text-shadow: 0 1px 5px #000; }
+#wallpaperEditor [aria-pressed="true"] { outline: 2px solid #b6cbff; outline-offset: 1px; }
+.wp-editor-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(135px,1fr)); gap: 12px; }
+.wp-editor-fields label { display: flex; flex-direction: column; gap: 5px; font-size: .85rem; }
+.wp-editor-fields label.wp-check { flex-direction: row; align-items: center; }
+.wp-editor-fields select, .wp-editor-sheet textarea { background: #292b34; color: #fff; border: 1px solid #555; border-radius: 8px; padding: 8px; }
+.wp-editor-sheet textarea { width: 100%; box-sizing: border-box; min-height: 90px; }
+.wp-editor-sheet [hidden] { display: none !important; }
+body.wallpaper-editing .scroll-wrapper, body.wallpaper-editing .dock-container, body.wallpaper-editing .search-panel, body.wallpaper-editing .settings-btn, body.wallpaper-editing .greeting-wrapper, body.wallpaper-editing .version-tag, body.wallpaper-editing .local-chip { visibility: hidden; }
+body.wallpaper-editing #clock { cursor: default; }
+body.wallpaper-editing .header { margin-top: 12vh; }
+@media (max-width: 500px) { .wp-editor-sheet { max-height: 46dvh; padding: 12px; } .wp-editor-top strong { font-size: .8rem; } }
+
+/* La vista previa conserva las proporciones de la pantalla. */
+#wallpaperPreviewFrame, #bgCanvas, #wallpaperBackdrop, #wallpaperGalleryLayer, .ui-layer {
+    scale: 1;
+    translate: 0 0;
+    transform-origin: 50vw 50dvh;
+    transition: scale .52s cubic-bezier(.2,.8,.2,1), translate .52s cubic-bezier(.2,.8,.2,1),
+        clip-path .52s cubic-bezier(.2,.8,.2,1), opacity .35s ease;
+}
+#wallpaperPreviewFrame {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: var(--bg, #121212); opacity: 0;
+}
+body.wallpaper-editing {
+    --wp-preview-scale: .61;
+    --wp-preview-x: -20vw;
+    --wp-preview-y: 0dvh;
+    background-color: #111219;
+}
+body.wallpaper-editing :is(#wallpaperPreviewFrame, #bgCanvas, #wallpaperBackdrop, #wallpaperGalleryLayer, .ui-layer) {
+    scale: var(--wp-preview-scale);
+    translate: var(--wp-preview-x) var(--wp-preview-y);
+    clip-path: inset(0 round 28px);
+}
+body.wallpaper-editing #wallpaperPreviewFrame {
+    opacity: 1;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,.18);
+}
+body.wallpaper-editing .ui-layer {
+    min-height: 100dvh;
+    pointer-events: none;
+}
+body.wallpaper-editing .scroll-wrapper, body.wallpaper-editing .greeting-wrapper { visibility: visible; }
+body.wallpaper-editing .header { margin-top: 10vh; }
+#wallpaperEditor { background: transparent; pointer-events: none; }
+#wallpaperEditor > * { pointer-events: auto; }
+@media (min-width: 851px) {
+    #wallpaperEditor .wp-editor-top, #wallpaperEditor .wp-editor-sheet {
+        position: absolute; right: 2vw; width: min(34vw, 460px); margin: 0;
+    }
+    #wallpaperEditor .wp-editor-top { top: max(20px, env(safe-area-inset-top)); }
+    #wallpaperEditor .wp-editor-sheet {
+        top: max(86px, env(safe-area-inset-top)); bottom: max(20px, env(safe-area-inset-bottom));
+        max-height: none;
+    }
+}
+.wp-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+#wallpaperEditor .wp-filters button { padding: 6px 12px; font-size: .85rem; }
+.wp-filters [aria-pressed="true"] { background: #394b6d !important; }
+.wp-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); overflow: visible; gap: 10px; }
+#wallpaperEditor .wp-tile { min-width: 0; height: 94px; background-size: cover; background-position: center; }
+#wallpaperEditor .wp-reset-size { align-self: end; font-size: .85rem; }
+html:has(body.wallpaper-editing), body.wallpaper-editing { view-transition-name: none; }
+body.wallpaper-editing #wallpaperBackdrop { view-transition-name: wp-backdrop; }
+body.wallpaper-editing #wallpaperGalleryLayer { view-transition-name: wp-gallery; }
+body.wallpaper-editing #bgCanvas { view-transition-name: wp-particles; }
+body.wallpaper-editing #clock { view-transition-name: wp-clock; }
+body.wallpaper-editing #date { view-transition-name: wp-date; }
+body.wallpaper-editing #batteryStatus { view-transition-name: wp-battery; }
+::view-transition-group(*) { animation-duration: .35s; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+@media (max-width: 850px) {
+    body.wallpaper-editing { --wp-preview-scale: .52; --wp-preview-x: 0vw; --wp-preview-y: -22dvh; }
+    #wallpaperEditor .wp-editor-sheet { max-height: 42dvh; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #wallpaperPreviewFrame, #bgCanvas, #wallpaperBackdrop, #wallpaperGalleryLayer, .ui-layer { transition-duration: .01ms; }
+    ::view-transition-group(*) { animation-duration: .01ms; }
+}
+
+/* Controles compartidos con Personalización. */
+#wallpaperEditor .wp-editor-sheet {
+    background: var(--glass, rgba(22,24,30,.9));
+    border-color: var(--glass-border);
+    color: var(--text-main);
+    box-shadow: 0 16px 48px rgba(0,0,0,.25);
+}
+#wallpaperEditor .settings-category-heading { padding: 2px 2px 14px; }
+.wp-editor-tabs, .wp-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.wp-editor-tabs {
+    padding: 4px; background: rgba(0,0,0,.2); border: 1px solid var(--glass-border);
+    border-radius: 16px;
+}
+#wallpaperEditor .wp-editor-tabs button, #wallpaperEditor .wp-filters button {
+    color: var(--text-muted); background: transparent; border: 1px solid transparent;
+    padding: 8px 12px; border-radius: 12px; font-size: .82rem;
+}
+#wallpaperEditor .wp-editor-tabs button { flex: 1; }
+#wallpaperEditor :is(.wp-editor-tabs,.wp-filters) button[aria-pressed="true"] {
+    color: var(--text-main); background: rgba(255,255,255,.1) !important; border-color: var(--glass-border);
+    outline: none;
+}
+#wallpaperEditor .wp-filters button { border-color: var(--glass-border); }
+#wallpaperEditor .wp-gallery { padding: 4px 2px; margin-bottom: 14px; }
+#wallpaperEditor .wp-tile {
+    position: relative; overflow: hidden; border: 1px solid var(--glass-border);
+    border-radius: 14px; color: #fff; align-items: end;
+}
+#wallpaperEditor .wp-tile::before {
+    content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 25%,rgba(0,0,0,.75));
+}
+#wallpaperEditor .wp-tile-name {
+    position: relative; font-size: .75rem; line-height: 1.2; overflow-wrap: anywhere;
+}
+#wallpaperEditor .wp-tile[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 1px; }
+.wp-editor-actions .settings-action-btn svg, .wp-reset-size svg { width: 16px; height: 16px; }
+.wp-editor-fields { grid-template-columns: repeat(auto-fit,minmax(min(130px,100%),1fr)); }
+.wp-editor-fields label { color: var(--text-main); }
+.wp-editor-fields select, .wp-editor-sheet textarea {
+    border: 1px solid var(--glass-border); background: rgba(255,255,255,.06);
+    color: var(--text-main); border-radius: 12px; padding: 9px 12px; min-width: 0;
+}
+.wp-editor-fields select option { background: #22242b; color: #fff; }
+.wp-size-row, .wp-checks { grid-column: 1 / -1; }
+.wp-size-row { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.wp-size-row > label { flex: 1 1 140px; min-width: 0; }
+.wp-size-row .settings-range-control { min-width: 0; }
+.wp-size-row .settings-range-control input { width: 100%; min-width: 0; }
+.wp-checks { display: grid; gap: 6px; }
+#wallpaperEditor .wp-check-row { flex-direction: row; align-items: center; cursor: pointer; }
+.wp-switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
+.wp-switch:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
+.wp-html-form { display: flex; flex-wrap: wrap; gap: 8px; }
+.wp-html-form button { color: var(--text-main); background: rgba(255,255,255,.08); border: 1px solid var(--glass-border); border-radius: 999px; padding: 8px 12px; }
+.wp-status:empty { display: none; }
+@media (min-width: 851px) {
+    #wallpaperEditor .wp-editor-sheet { bottom: auto; max-height: calc(100dvh - 106px); }
+}
+@media (max-width: 850px) {
+    #wallpaperEditor .wp-editor-sheet { padding: 12px; }
+    #wallpaperEditor .wp-editor-sheet .settings-category-heading { display: none; }
+    #wallpaperEditor .wp-tile { height: 76px; }
+}
+
+/* Seleccion de la galeria */
+#wallpaperEditor .wp-tile {
+    border: 2px solid transparent;
+    transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+#wallpaperEditor .wp-tile:hover { transform: translateY(-2px); }
+#wallpaperEditor .wp-tile[aria-pressed="true"] {
+    border-color: var(--accent, #b6cbff);
+    outline: none;
+    box-shadow: 0 0 0 2px var(--accent-glow, rgba(160,190,255,.3));
+}
+.wp-tile-selected {
+    display: none;
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 22px;
+    height: 22px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--accent, #b6cbff);
+    color: #172033;
+    text-shadow: none;
+    font-weight: 700;
+}
+.wp-tile[aria-pressed="true"] .wp-tile-selected { display: flex; }
+
+/* La animación se aplica al panel que acaba de mostrarse. */
+#wallpaperEditor .wp-background:not([hidden]),
+#wallpaperEditor .wp-appearance:not([hidden]) {
+    animation: wp-panel-enter .24s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes wp-panel-enter {
+    from { transform: translateX(calc(var(--wp-tab-direction, 1) * 20px)); }
+    to { transform: translateX(0); }
+}
+#wallpaperEditor .wp-editor-tabs button {
+    transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+    #wallpaperEditor .wp-background, #wallpaperEditor .wp-appearance { animation: none !important; }
+    #wallpaperEditor .wp-tile { transition: none; }
+}
+
+/* El indicador y el contenido se desplazan con la pestaña. */
+#wallpaperEditor .wp-editor-tabs {
+    position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0; isolation: isolate;
+}
+#wallpaperEditor .wp-editor-tabs::before {
+    content: ""; position: absolute; z-index: -1;
+    top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 2);
+    border-radius: 12px; background: rgba(255,255,255,.1); border: 1px solid var(--glass-border);
+    box-sizing: border-box; transform: translateX(0);
+    transition: transform .3s cubic-bezier(.2,.8,.2,1);
+}
+#wallpaperEditor .wp-editor-tabs[data-active="appearance"]::before { transform: translateX(100%); }
+#wallpaperEditor .wp-editor-tabs button[aria-pressed="true"] {
+    background: transparent !important; border-color: transparent; color: var(--text-main);
+}
+
+/* Los desplegables conservan los estilos compartidos de Homescreen. */
+#wallpaperEditor .wp-dropdown { width: 100%; }
+#wallpaperEditor .wp-dropdown .dropdown-option {
+    display: block; width: 100%; border: 0; text-align: left; background: transparent;
+}
+#wallpaperEditor .wp-dropdown .dropdown-option.selected { background: rgba(255,255,255,.05); }
+#wallpaperEditor .wp-dropdown:not(.active) .dropdown-options { visibility: hidden; }
+#wallpaperEditor .wp-dropdown.active .dropdown-options { visibility: visible; }
+@media (prefers-reduced-motion: reduce) {
+    #wallpaperEditor .wp-editor-tabs::before { transition: none; }
+}
+
+body.wallpaper-editing { --wp-preview-x: -18vw; }
+#wallpaperEditor .wp-editor-top {
+    position: absolute; top: max(14px, env(safe-area-inset-top)); left: 50%; right: auto;
+    transform: translateX(-50%); width: min(520px, calc(100vw - 28px)); margin: 0;
+    display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center;
+}
+.wp-editor-top strong, .wp-editor-top .modal-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.wp-editor-top .wp-cancel { justify-self: start; }
+.wp-editor-top .wp-save { justify-self: end; }
+.wp-editor-top svg { width: 16px; height: 16px; }
+@media (min-width: 851px) {
+    #wallpaperEditor .wp-editor-sheet { top: max(86px, env(safe-area-inset-top)); }
+}
+#wallpaperEditor .wp-dropdown .dropdown-select,
+#wallpaperEditor .wp-dropdown .dropdown-option { color: var(--text-main, #fff); }
+#wallpaperEditor .wp-dropdown .dropdown-select { width: 100%; }
+#wallpaperEditor .wp-dropdown .dropdown-option:not(.selected) { color: var(--text-muted, #aaa); }
+#wallpaperEditor .wp-dropdown .dropdown-select svg {
+    width: 14px; height: 14px; opacity: .7; transition: transform .25s ease;
+}
+#wallpaperEditor .wp-dropdown.active .dropdown-select svg { transform: rotate(180deg); }
+.wp-editor-fields .wp-size-row, .wp-editor-fields .wp-color-row, .wp-editor-fields .wp-checks { grid-column: 1 / -1; }
+.wp-size-row {
+    border-top: 1px solid var(--glass-border); border-bottom: 1px solid var(--glass-border);
+    padding: 14px 0; gap: 12px;
+}
+.wp-size-row .settings-range-control { width: 100%; }
+.wp-size-row .wp-size-value { min-width: 42px; }
+.wp-color-row { padding: 2px 0 8px; }
+.wp-color-control {
+    display: flex; align-items: center; gap: 10px; padding: 6px 10px;
+    border: 1px solid var(--glass-border); border-radius: 12px; background: rgba(255,255,255,.04);
+}
+.wp-color-control input[type="color"] {
+    appearance: none; width: 34px; height: 30px; padding: 2px; border: 1px solid var(--glass-border);
+    border-radius: 8px; background: transparent; cursor: pointer;
+}
+.wp-color-control input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.wp-color-control input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 5px; }
+.wp-color-control input[type="color"]::-moz-color-swatch { border: 0; border-radius: 5px; }
+.wp-color-value { color: var(--text-muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+@media (max-width: 850px) {
+    body.wallpaper-editing { --wp-preview-x: 0vw; }
+}
+@media (max-width: 430px) {
+    .wp-editor-top strong svg { display: none; }
+    #wallpaperEditor .wp-editor-top { gap: 4px; }
+    #wallpaperEditor .wp-editor-top .modal-btn { padding: 8px 10px; }
+}
+

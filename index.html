@@ -3610,6 +3610,7 @@ function appIconMarkup(app) {
         }
 
         function applyWallpaperType(type, persist = true) {
+            if (persist) window.clearWallpaperGalleryLayer?.();
             const selectedType = wallpaperTypes.some(background => background.type === type) ? type : 'none';
             const background = wallpaperTypes.find(item => item.type === selectedType);
             const backdrop = document.getElementById('wallpaperBackdrop');
@@ -4144,7 +4145,8 @@ function appIconMarkup(app) {
                     suppressNextClick = true;
                     window.clearTimeout(suppressClickTimer);
                     suppressClickTimer = window.setTimeout(() => { suppressNextClick = false; }, 800);
-                    openSettingsDeepLink('settingsGroup-wallpaper', 'personalization', 'wallpaper');
+                    if (window.openWallpaperEditor) window.openWallpaperEditor();
+                    else openSettingsDeepLink('settingsGroup-wallpaper', 'personalization', 'wallpaper');
                 }, 650);
             }, { passive: true });
             document.addEventListener('pointermove', event => {
@@ -8757,5 +8759,7 @@ function appIconMarkup(app) {
         });
     })();
     </script>
+    <link rel="stylesheet" href="css/wallpaper-editor.css">
+    <script src="js/wallpaper-editor.js"></script>
 </body>
 </html>
