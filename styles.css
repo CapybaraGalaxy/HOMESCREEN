@@ -2145,6 +2145,21 @@ body.zen-mode #bgCanvas { opacity: 0 !important; }
 .search-enter { animation: searchResultEnter 0.32s var(--bezier) both; }
 .search-exit { max-height: 0; opacity: 0; transform: translateY(-8px); margin-top: 0; margin-bottom: 0; padding-top: 0; padding-bottom: 0; pointer-events: none; }
 .web-search-item { margin-top: 10px; }
+.search-result-name mark { color: inherit; background: rgba(130, 170, 255, .19); border-radius: 3px; }
+.search-empty-message { padding: 18px 16px; color: var(--text-muted); font-size: .9rem; }
+.search-recent-title { padding: 10px 12px; color: var(--text-muted); font-size: .8rem; }
+.search-recent-list button, .search-recent-list a { display: block; width: 100%; text-align: left; padding: 12px; border: 0; border-radius: 12px; background: transparent; color: var(--text-main); font: inherit; cursor: pointer; overflow-wrap: anywhere; text-decoration: none; }
+.search-recent-list button:hover, .search-recent-list button:focus-visible, .search-recent-list a:hover, .search-recent-list a:focus-visible { background: rgba(255,255,255,.1); }
+.search-recent-list button, .search-recent-list a { display: flex; align-items: center; gap: 12px; }
+.search-recent-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 20px; color: var(--text-muted); }
+.search-recent-icon svg, .search-recent-icon img { width: 20px; height: 20px; object-fit: contain; }
+.search-shortcuts:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 10px 16px; border-top: 1px solid var(--glass-border); color: var(--text-muted); font-size: .72rem; }
+.search-panel.expanded { max-height: calc(85dvh - 16px); }
+.results-area { min-height: 0; overscroll-behavior: contain; }
+@media (max-width: 720px), (max-height: 600px) {
+    .search-panel.expanded.search-adaptive { bottom: max(8px, env(safe-area-inset-bottom)); width: min(94vw, 500px); max-width: 94vw; height: min(400px, calc(100dvh - 24px)); max-height: calc(100dvh - 24px); }
+    .search-shortcuts:not([hidden]) { gap: 6px 10px; padding: 8px 12px; }
+}
 @keyframes searchResultEnter {
     from { opacity: 0; transform: translateY(10px) scale(0.98); }
     to { opacity: 1; transform: translateY(0) scale(1); }

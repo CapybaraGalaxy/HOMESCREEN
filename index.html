@@ -1529,6 +1529,73 @@ function appIconMarkup(app) {
             );
         }
 
+        function searchPreference(key) {
+            return localStorage.getItem(key) !== 'false';
+        }
+
+        function getRecentQueries() {
+            try {
+                const value = JSON.parse(localStorage.getItem('recentSearchQueries') || '[]');
+                return Array.isArray(value) ? value.filter(entry =>
+                    entry && typeof entry === 'object' && ['app', 'web'].includes(entry.type) &&
+                    typeof entry.label === 'string' && (entry.type === 'web' || typeof entry.url === 'string')
+                ).slice(0, 8) : [];
+            } catch { return []; }
+        }
+
+        function rememberSearchDestination(entry) {
+            if (!searchPreference('searchRecent') || !entry.label) return;
+            const recent = getRecentQueries().filter(previous =>
+                previous.type !== entry.type || (entry.type === 'app'
+                    ? previous.url !== entry.url
+                    : normalizeSearchText(previous.label) !== normalizeSearchText(entry.label))
+            );
+            localStorage.setItem('recentSearchQueries', JSON.stringify([entry, ...recent].slice(0, 8)));
+        }
+
+        function rememberWebSearch() {
+            const query = searchInput.value.trim();
+            if (query) rememberSearchDestination({ type: 'web', label: query.slice(0, 200) });
+        }
+
+        function highlightSearchName(item, query) {
+            const label = item.querySelector('.search-result-name');
+            const name = item.getAttribute('data-name') || '';
+            label.replaceChildren();
+            if (!query || !searchPreference('searchHighlight')) {
+                label.textContent = name;
+                return;
+            }
+            const words = query.split(/\s+/).filter(Boolean).sort((a, b) => b.length - a.length);
+            let normalized = '';
+            const offsets = [];
+            for (let i = 0; i < name.length; i++) {
+                const part = name[i].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                normalized += part;
+                for (let j = 0; j < part.length; j++) offsets.push(i);
+            }
+            const ranges = [];
+            words.forEach(word => {
+                let start = normalized.indexOf(word);
+                while (start !== -1) {
+                    ranges.push([offsets[start], offsets[start + word.length - 1] + 1]);
+                    start = normalized.indexOf(word, start + word.length);
+                }
+            });
+            ranges.sort((a, b) => a[0] - b[0]);
+            let cursor = 0;
+            ranges.forEach(([start, end]) => {
+                if (end <= cursor) return;
+                start = Math.max(start, cursor);
+                label.append(document.createTextNode(name.slice(cursor, start)));
+                const mark = document.createElement('mark');
+                mark.textContent = name.slice(start, end);
+                label.append(mark);
+                cursor = end;
+            });
+            label.append(document.createTextNode(name.slice(cursor)));
+        }
+
         function createSearchItemElement(container, app, searchOrder) {
             const item = document.createElement('a');
             item.href = app.url;
@@ -1541,8 +1608,12 @@ function appIconMarkup(app) {
             item.setAttribute('data-name', app.name);
             item.setAttribute('data-source', app.source || '');
             item.setAttribute('data-search-order', String(searchOrder));
-            item.onclick = (e) => handleAppClick(e, app.url);
-            item.innerHTML = `${appIconMarkup(app)}<span style="margin-left:12px;">${app.name}</span>`;
+            item.onclick = (e) => {
+                rememberSearchDestination({ type: 'app', label: app.name, url: app.url });
+                handleAppClick(e, app.url);
+            };
+            item.innerHTML = `${appIconMarkup(app)}<span class="search-result-name" style="margin-left:12px;"></span>`;
+            item.querySelector('.search-result-name').textContent = app.name;
             container.appendChild(item);
         }
 
@@ -1623,7 +1694,9 @@ function appIconMarkup(app) {
                     item.getAttribute('data-name'),
                     item.getAttribute('data-source')
                 ) : 0;
-                const isMatch = query === '' ? showAllWhenEmpty : score > 0;
+                highlightSearchName(item, query);
+                const hasRecent = searchPreference('searchRecent') && getRecentQueries().length > 0;
+                const isMatch = query === '' ? showAllWhenEmpty && !hasRecent : score > 0;
                 if (isMatch) {
                     markSearchItemVisible(item, query === '' && previousVisibleItems.length === 0);
                     if (query !== '') matchingItems.push({ item, score });
@@ -1640,6 +1713,54 @@ function appIconMarkup(app) {
                 );
                 originalOrder.forEach(item => resultsArea.appendChild(item));
                 animateSearchReorder(previousPositions, originalOrder);
+            }
+
+            let empty = resultsArea.querySelector('.search-empty-message');
+            if (!empty) {
+                empty = document.createElement('div');
+                empty.className = 'search-empty-message';
+                empty.setAttribute('role', 'status');
+                empty.textContent = 'No hay aplicaciones que coincidan con tu búsqueda.';
+                resultsArea.prepend(empty);
+            }
+            empty.hidden = !(query && !matchingItems.length && searchPreference('searchEmpty'));
+
+            let recentBox = resultsArea.querySelector('.search-recent-list');
+            if (!recentBox) {
+                recentBox = document.createElement('div');
+                recentBox.className = 'search-recent-list';
+                resultsArea.prepend(recentBox);
+            }
+            recentBox.replaceChildren();
+            const recentQueries = !query && showAllWhenEmpty && searchPreference('searchRecent') ? getRecentQueries() : [];
+            recentBox.hidden = !recentQueries.length;
+            if (recentQueries.length) {
+                const title = document.createElement('div');
+                title.className = 'search-recent-title';
+                title.textContent = 'Búsquedas recientes';
+                recentBox.append(title);
+                recentQueries.forEach(entry => {
+                    const button = document.createElement(entry.type === 'app' ? 'a' : 'button');
+                    if (entry.type === 'app') button.href = entry.url;
+                    else button.type = 'button';
+                    const app = entry.type === 'app' ? getSearchAppEntries().find(app => app.url === entry.url) : null;
+                    const icon = document.createElement('span');
+                    icon.className = 'search-recent-icon';
+                    icon.innerHTML = app ? appIconMarkup(app) : `<i data-lucide="${entry.type === 'web' ? 'globe' : 'app-window'}" aria-hidden="true"></i>`;
+                    const label = document.createElement('span');
+                    label.textContent = entry.type === 'app' ? entry.label : 'Web · ' + entry.label;
+                    button.append(icon, label);
+                    button.onclick = (event) => {
+                        if (entry.type === 'app') {
+                            rememberSearchDestination(entry);
+                            handleAppClick(event, entry.url);
+                        } else {
+                            rememberSearchDestination(entry);
+                            window.location.href = getSearchEngineUrl() + encodeURIComponent(entry.label);
+                        }
+                    };
+                    recentBox.append(button);
+                });
             }
 
             const mathExpression = query && /^[0-9+\-*/().\s]+$/.test(query) && /[+\-*/]/.test(query);
@@ -1687,6 +1808,7 @@ function appIconMarkup(app) {
                     element.innerHTML = '<i data-lucide="globe" style="margin-right:15px; width:18px; color: var(--text-muted);"></i><div><div class="web-search-label"></div><small style="opacity:.5">Shift + Enter directo</small></div>';
                     return element;
                 });
+                webItem.onclick = rememberWebSearch;
                 webItem.href = getSearchEngineUrl() + encodeURIComponent(rawQuery);
                 webItem.querySelector('.web-search-label').textContent = `Buscar "${rawQuery}" en ${getSearchEngineName()}`;
                 markSearchItemVisible(webItem, false);
@@ -1714,6 +1836,7 @@ function appIconMarkup(app) {
         }
 
         function handleSearchInputKeydown(event) {
+            if (['Escape', 'ArrowDown', 'ArrowUp', 'Enter'].includes(event.key)) event.stopPropagation();
             if (event.key === 'Escape') {
                 event.preventDefault();
                 toggleSearch(false);
@@ -1721,6 +1844,7 @@ function appIconMarkup(app) {
             }
             if (event.key === 'Enter' && event.shiftKey && searchInput.value.trim()) {
                 event.preventDefault();
+                rememberWebSearch();
                 window.location.href = getSearchEngineUrl() + encodeURIComponent(searchInput.value.trim());
                 return;
             }
@@ -1897,6 +2021,7 @@ function appIconMarkup(app) {
                 <input type="text" class="search-input" id="searchInput" placeholder="¿Qué buscas?" autocomplete="off" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="resultsArea" aria-expanded="false">
             </div>
             <div class="results-area" id="resultsArea" role="listbox" aria-label="Resultados de búsqueda"></div>
+            <div class="search-shortcuts" id="searchShortcutsHint" hidden><span>↑ ↓ Navegar</span><span>↵ Abrir</span><span>Esc Cerrar</span><span>Shift + ↵ Web</span></div>
         </div>
     </div>
 
@@ -2909,6 +3034,29 @@ function appIconMarkup(app) {
             create(personalization, 'layout', 'Diseño y distribución', 'Modo de visualización y tamaño de las aplicaciones.', 'layout-template', false);
             create(personalization, 'layout-advanced', 'Ajustes avanzados de distribución', 'Ancho y número de columnas; algunas opciones afectan a la vista móvil.', 'sliders-horizontal', false, true);
             create(personalization, 'home-elements', 'Elementos de inicio', 'Carpetas, dock, indicadores y accesos visibles.', 'panels-top-left');
+            create(personalization, 'search-bar', 'Barra de búsqueda', 'Resultados, historial y comportamiento del buscador.', 'search');
+            const searchSettings = groups['search-bar'].content;
+            [
+                ['SearchEmpty', 'searchEmpty', 'Aviso sin resultados', 'Muestra un aviso si no hay aplicaciones coincidentes.', 'list-x'],
+                ['SearchHighlight', 'searchHighlight', 'Resaltar coincidencias', 'Destaca el texto encontrado en los nombres.', 'highlighter'],
+                ['SearchRecent', 'searchRecent', 'Búsquedas recientes', 'Recuerda las aplicaciones abiertas y las búsquedas web elegidas.', 'history'],
+                ['SearchShortcuts', 'searchShortcuts', 'Atajos visibles', 'Muestra las teclas disponibles al buscar.', 'keyboard'],
+                ['SearchAdaptive', 'searchAdaptive', 'Adaptación móvil', 'Ajusta el panel al espacio disponible.', 'smartphone']
+            ].forEach(([id, key, title, description, icon]) => {
+                const row = document.createElement('div');
+                row.className = 'setting-item-row';
+                row.innerHTML = `<div class="setting-item-meta"><i data-lucide="${icon}"></i><div><span class="setting-label">${title}</span><span class="setting-desc">${description}</span></div></div><div class="switch" id="toggle${id}"></div>`;
+                searchSettings.append(row);
+            });
+            const clearSearchHistory = document.createElement('button');
+            clearSearchHistory.type = 'button';
+            clearSearchHistory.className = 'modal-btn secondary';
+            clearSearchHistory.textContent = 'Borrar búsquedas recientes';
+            clearSearchHistory.onclick = () => {
+                localStorage.removeItem('recentSearchQueries');
+                showToast('Historial de búsquedas borrado', 'check');
+            };
+            searchSettings.append(clearSearchHistory);
             create(personalization, 'greeting-clock', 'Reloj y bienvenida', 'Saludo, nombre, formato horario y reloj.', 'clock-3');
             create(personalization, 'folders-windows', 'Carpetas y ventanas', 'Tamaños, etiquetas y controles de las carpetas.', 'folder');
             create(personalization, 'visual-style', 'Estilo visual', 'Tipografía y transparencia del cristal.', 'blend');
@@ -4972,6 +5120,8 @@ function appIconMarkup(app) {
             if(open) {
                 playSound('open'); triggerHaptic();
                 searchPanel.classList.add('expanded');
+                searchPanel.classList.toggle('search-adaptive', searchPreference('searchAdaptive'));
+                document.getElementById('searchShortcutsHint').hidden = !searchPreference('searchShortcuts');
                 searchInput.setAttribute('aria-expanded', 'true');
                 overlay.classList.add('active');
                 body.classList.add('search-open');
@@ -6302,6 +6452,10 @@ function appIconMarkup(app) {
                 body.classList.toggle('hide-folder-labels', isHidden);
             }, 'false');
 
+            ['SearchEmpty', 'SearchHighlight', 'SearchRecent', 'SearchShortcuts', 'SearchAdaptive'].forEach(id => {
+                const key = id[0].toLowerCase() + id.slice(1);
+                setupToggle('toggle' + id, key, () => {}, 'true');
+            });
             setupToggle('toggleFavFolder', 'showFavFolder', renderMainGrid, 'true');
             setupToggle('toggleRecentFolder', 'showRecentFolder', renderMainGrid, 'false');
             const updateDockControlVisibility = () => {
@@ -6578,6 +6732,11 @@ function appIconMarkup(app) {
                 hideLocalChip: 'false',
                 disableNotificationsButton: 'false',
                 searchEngine: 'google',
+                searchEmpty: 'true',
+                searchHighlight: 'true',
+                searchRecent: 'true',
+                searchShortcuts: 'true',
+                searchAdaptive: 'true',
                 appUsageStats: '{}',
                 homescreenRunUrl: '',
                 showDock: 'false',
