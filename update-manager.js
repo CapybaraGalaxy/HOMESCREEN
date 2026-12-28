@@ -157,6 +157,7 @@ function reloadAfterUpdate() {
 }
 
 function canUseServiceWorker() {
+    if (window.HomescreenAccess && !window.HomescreenAccess.offlineEnabled()) return false;
     if (!("serviceWorker" in navigator)) {
         return false;
     }
@@ -175,12 +176,9 @@ function canUseServiceWorker() {
 }
 
 async function ensureRegistration() {
+    if (!canUseServiceWorker()) return null;
     if (currentRegistration) {
         return currentRegistration;
-    }
-
-    if (!canUseServiceWorker()) {
-        return null;
     }
 
     currentRegistration = await navigator.serviceWorker.getRegistration();

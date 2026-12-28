@@ -2649,6 +2649,11 @@ function appIconMarkup(app) {
             </div>
             <div class="settings-section">
                 <span class="settings-section-title">Homescreen NEO</span>
+                <button class="settings-action-btn" type="button" onclick="window.location.href='credits.html'"><i data-lucide="heart-handshake"></i> Agradecimientos</button>
+                <button type="button" class="settings-action-btn" data-recommend><i data-lucide="share-2"></i> Recomendar Homescreen</button>
+                <p class="setting-desc">Copia una invitación que incluye tu nombre en el enlace.</p>
+                <p data-access-status role="status"></p>
+
                 <div class="creator-cards-grid">
                 <div class="creator-card">
                     <a class="creator-project-icon external-warning-link" href="https://github.com/CapybaraGalaxy/HOMESCREEN" target="_blank" rel="noopener noreferrer" aria-label="Visitar el código de Homescreen">
@@ -2709,6 +2714,11 @@ function appIconMarkup(app) {
 </div>
             <div class="settings-section">
                 <span class="settings-section-title">Opciones Avanzadas</span>
+                <div class="setting-item-row" id="offlineSettingsRow">
+                    <div class="setting-item-meta"><i data-lucide="hard-drive"></i><div><span class="setting-label">Acceso sin conexión</span><span class="setting-desc" data-offline-size></span></div></div>
+                    <button type="button" class="switch" role="switch" aria-label="Acceso sin conexión" aria-checked="false" data-offline-toggle></button>
+                </div>
+                <p data-access-status role="status"></p>
                 <div class="setting-item-row homescreen-run-row">
                     <div class="setting-item-meta">
                         <i data-lucide="terminal"></i>
@@ -3331,10 +3341,14 @@ function appIconMarkup(app) {
             if (systemSections[0]) systemGroups.updates.appendChild(systemSections[0]);
             if (systemSections[1]) systemGroups.about.appendChild(systemSections[1]);
             if (systemSections[2]) {
-                takeRow('searchEngineDropdown', systemGroups.preferences, systemSections[2]);
+                takeRow('searchEngineDropdown', searchSettings, systemSections[2]);
                 takeRow('toggleNotificationsButton', groups['home-elements'].content, systemSections[2]);
             }
             if (systemSections[3]) {
+                const offlineRow = systemSections[3].querySelector('#offlineSettingsRow');
+                if (offlineRow) systemGroups.tools.appendChild(offlineRow);
+                const offlineStatus = systemSections[3].querySelector('[data-access-status]');
+                if (offlineStatus) systemGroups.tools.appendChild(offlineStatus);
                 takeRow('homescreenRunUrl', systemGroups.tools, systemSections[3]);
                 takeRow('toggleCustomToolConnections', systemGroups.tools, systemSections[3]);
                 takeRow('toggleLocalChip', systemGroups.tools, systemSections[3]);
@@ -7792,6 +7806,7 @@ function appIconMarkup(app) {
 
         window.onload = init;
     </script>
+    <script src="js/access.js"></script>
     <script src="update-manager.js"></script>
     <script src="notifications.js"></script>
     <script src="js/workspace-storage.js"></script>
@@ -7947,27 +7962,24 @@ function appIconMarkup(app) {
 
         <!-- ==================== PASO 4: PERFIL ==================== -->
         <div class="step-pane" data-step="4" id="step-4">
-            <div class="step-scroll onboarding-profile-step">
+            <div class="step-scroll onboarding-profile-step onboarding-name-page">
                 <header>
-                    <p class="onboarding-profile-eyebrow">Tu perfil</p>
-                    <h2>Vamos a personalizar tu experiencia</h2>
+                    <p class="onboarding-profile-eyebrow">Homescreen</p>
+                    <h2>Personalizado para ti</h2>
                 </header>
                 <div class="onboarding-name-form">
                     <label for="onboardingUsernameInput">¿Cómo te llamas?</label>
-                    <div class="onboarding-name-row">
-                        <input type="text" id="onboardingUsernameInput" maxlength="32" autocomplete="nickname" placeholder="Tu nombre" class="focusable-control custom-input">
-                        <button type="button" id="onboardingSaveName" class="pill-btn focusable-control">Guardar</button>
-                    </div>
-                    <p>Tu nombre y avatar se guardan en este dispositivo. No se envían a servidores salvo que actives la sincronización de tu perfil.</p>
+                    <div class="onboarding-user-symbol" aria-hidden="true"><i data-lucide="user"></i></div>
+                    <input type="text" id="onboardingUsernameInput" maxlength="32" autocomplete="nickname" class="focusable-control custom-input">
+                    <p>Tu nombre y avatar se guardan en este dispositivo.<br><small>No se envían a servidores salvo que actives la sincronización de tu perfil.</small></p>
                     <p id="onboardingNameStatus" role="status" aria-live="polite"></p>
                 </div>
-
             </div>
         </div>
 
         <!-- ==================== PASO 5: AVATAR ==================== -->
         <div class="step-pane" data-step="5" id="step-5">
-            <div class="step-scroll onboarding-profile-step">
+            <div class="step-scroll onboarding-profile-step onboarding-avatar-page">
                 <header>
                     <p class="onboarding-profile-eyebrow">Tu avatar</p>
                     <h2>Conoce tu NEO-Avatar</h2>
@@ -8077,12 +8089,55 @@ function appIconMarkup(app) {
                             <span class="toggle-slider"></span>
                         </label>
                     </div>
+                    <div class="setting-row">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="hard-drive" class="w-5 h-5 text-white shrink-0"></i>
+                            <div><div class="text-[16px] font-medium text-white">Acceso sin conexión</div><div class="text-[12px] text-[#A0A0A0]" data-offline-size></div></div>
+                        </div>
+                        <label class="toggle-switch" title="Acceso sin conexión"><input type="checkbox" data-offline-toggle aria-label="Acceso sin conexión" class="focusable-control"><span class="toggle-slider"></span></label>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <!-- ==================== PASO 7: Y MUCHO MÁS ==================== -->
+        <!-- ==================== PASO 7: ACCESO ==================== -->
         <div class="step-pane" data-step="7" id="step-7">
+            <div class="step-scroll onboarding-profile-step">
+                <header><p class="onboarding-profile-eyebrow">Acceso a Homescreen</p><h2>Ten Homescreen a mano</h2></header>
+                <div class="homescreen-guide" data-access-panel>
+                    <p class="guide-device-note" data-device-message></p>
+                    <div class="guide-tabs" role="group" aria-label="Tipo de dispositivo">
+                        <button type="button" data-guide-platform="android">Android</button>
+                        <button type="button" data-guide-platform="ios">iPhone</button>
+                        <button type="button" data-guide-platform="pc">PC</button>
+                    </div>
+                    <div class="guide-content">
+                        <div class="guide-copy" aria-live="polite">
+                            <span class="guide-count" data-guide-count></span>
+                            <h3 data-guide-title></h3>
+                            <p data-guide-description></p>
+                            <button type="button" class="pill-btn focusable-control" data-install-app hidden>Instalar Homescreen</button>
+                        </div>
+                        <div class="guide-visual" aria-hidden="true">
+                            <div class="guide-device" data-guide-device>
+                                <div class="guide-device-top"><span>9:41</span><span>● ▰</span></div>
+                                <div class="guide-screen" data-guide-screen></div>
+                                <div class="guide-device-bottom"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="guide-navigation">
+                        <button type="button" data-guide-back aria-label="Paso anterior de la guía">‹</button>
+                        <div class="guide-progress" data-guide-progress></div>
+                        <button type="button" data-guide-next aria-label="Paso siguiente de la guía">›</button>
+                    </div>
+                    <p role="status" data-access-status></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== PASO 8: Y MUCHO MÁS ==================== -->
+        <div class="step-pane" data-step="8" id="step-8">
             <div class="step-scroll flex flex-col justify-between flex-1 h-full min-h-0 p-5 sm:p-9 pb-4 overflow-y-auto">
                 <!-- Header -->
                 <div class="mb-4 sm:mb-5">
@@ -8145,6 +8200,7 @@ function appIconMarkup(app) {
                 <span class="dot" data-dot="5"></span>
                 <span class="dot" data-dot="6"></span>
                 <span class="dot" data-dot="7"></span>
+                <span class="dot" data-dot="8"></span>
             </div>
 
             <div class="nav-buttons-group">
@@ -8170,7 +8226,7 @@ function appIconMarkup(app) {
         const onboardingRoot = document.getElementById("onboardingModal");
         if (!onboardingRoot) return;
 
-        const TOTAL_STEPS = 7;
+        const TOTAL_STEPS = 8;
         const WELCOME_TOUR_COMPLETED_KEY = 'homescreenWelcomeTourCompleted';
         let currentStep = 1;
         let isTransitioning = false;
@@ -8276,8 +8332,7 @@ function appIconMarkup(app) {
 
         function handleNextStep() {
             if (currentStep === 4 && window.NeoAvatarProfile && !window.NeoAvatarProfile.isOnboardingNameSaved()) {
-                window.NeoAvatarProfile.saveOnboardingName();
-                return;
+                if (!window.NeoAvatarProfile.saveOnboardingName()) return;
             }
             if (currentStep < TOTAL_STEPS) {
                 goToStep(currentStep + 1);

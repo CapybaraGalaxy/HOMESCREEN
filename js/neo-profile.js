@@ -1245,7 +1245,7 @@
             if (!value || value.length > 32 || /[\u0000-\u001f\u007f]/.test(value)) {
                 onboardingStatus.textContent = 'Escribe un nombre de 1 a 32 caracteres.';
                 onboardingName.focus();
-                return;
+                return false;
             }
             if (existingUsername) {
                 existingUsername.value = value;
@@ -1260,6 +1260,7 @@
             onboardingSavedName = value;
             onboardingStatus.textContent = 'Nombre guardado en este dispositivo.';
             renderOnboardingAvatar();
+            return true;
         }
 
         function openOnboardingEditor() {
@@ -1661,7 +1662,7 @@
             renderOnboardingAvatar();
         });
         onboardingName?.addEventListener('keydown', event => {
-            if (event.key === 'Enter') { event.preventDefault(); saveOnboardingName(); }
+            if (event.key === 'Enter') { event.preventDefault(); document.getElementById('nextStepBtn').click(); }
         });
         document.getElementById('onboardingCustomizeAvatar')?.addEventListener('click', openOnboardingEditor);
 

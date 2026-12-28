@@ -1,0 +1,1715 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Invitación a Homescreen</title>
+    <meta name="description" content="Te han invitado a Homescreen NEO: tu espacio personal, gratuito y de código abierto para reunir herramientas y accesos directos.">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Te han invitado a Homescreen">
+    <meta property="og:description" content="Tu espacio personal para aplicaciones y herramientas. Gratis, de código abierto y sin registro.">
+    <meta property="og:image" content="https://github.com/CapybaraGalaxy/HOMESCREEN/blob/main/Media/Share/Invite/default.png?raw=true">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:locale" content="es_ES">
+    <link rel="icon" type="image/png" href="../../favicon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode/1.5.3/qrcode.min.js"></script>
+    <style>
+        :root {
+            --bg: #000000;
+            --surface: #121212;
+            --surface-hover: #1c1c1e;
+
+            --glass: rgba(15, 15, 15, 0.4);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --blur-val: 30px;
+
+            --text-main: #FFFFFF;
+            --text-muted: #8E8E93;
+
+            --accent-danger: #FF453A;
+            --accent-success: #34C759;
+
+            --bezier: cubic-bezier(0.16, 1, 0.3, 1);
+            --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html,
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            font-family: 'Outfit', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            overflow-x: hidden;
+        }
+
+        a:focus-visible,
+        button:focus-visible,
+        input:focus-visible {
+            outline: 2px solid var(--text-main);
+            outline-offset: 2px;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 900px;
+            height: 100dvh;
+            margin: 0 auto;
+            padding: env(safe-area-inset-top) 24px calc(env(safe-area-inset-bottom) + 16px) 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            transition: filter 0.35s var(--bezier), opacity 0.35s var(--bezier);
+        }
+
+        .app-container.backgrounded {
+            filter: blur(8px);
+            opacity: 0.45;
+            pointer-events: none;
+        }
+
+        .app-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--glass-border);
+            flex-shrink: 0;
+        }
+
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .app-icon-badge {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.14), rgba(18, 18, 18, 0.85) 75%);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+            overflow: hidden;
+            transition: transform 0.35s var(--spring);
+        }
+
+        .app-icon-badge:hover {
+            transform: scale(1.06);
+        }
+
+        .app-icon-badge img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .header-title {
+            font-size: 1.0625rem;
+            font-weight: 600;
+            letter-spacing: -0.015em;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .header-meta {
+            font-size: 0.8125rem;
+            font-weight: 400;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            transition: transform 0.3s var(--spring), color 0.2s var(--bezier);
+        }
+
+        .header-meta.pulse {
+            transform: scale(1.08);
+            color: var(--text-main);
+        }
+
+        .header-icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 11px;
+            display: grid;
+            place-items: center;
+            background: var(--surface);
+            color: var(--text-main);
+            border: 1px solid var(--glass-border);
+            cursor: pointer;
+            transition: background-color 0.25s var(--bezier), border-color 0.25s var(--bezier), transform 0.35s var(--spring);
+        }
+
+        .header-icon-btn:hover {
+            background: var(--surface-hover);
+            border-color: rgba(255, 255, 255, 0.16);
+        }
+
+        .header-icon-btn:active {
+            transform: scale(0.95);
+        }
+
+        .header-icon-btn.copied {
+            border-color: rgba(52, 199, 89, 0.55);
+            color: var(--accent-success);
+        }
+
+        .main-content {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            scrollbar-width: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            gap: 14px;
+            padding-bottom: 8px;
+        }
+
+        .main-content::-webkit-scrollbar {
+            display: none;
+        }
+
+        .invite-card {
+            width: 100%;
+            background: var(--glass);
+            backdrop-filter: blur(var(--blur-val));
+            -webkit-backdrop-filter: blur(var(--blur-val));
+            border: 1px solid var(--glass-border);
+            border-radius: 22px;
+            padding: clamp(18px, 3vw, 24px);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            animation: cardIn 0.4s var(--bezier) both;
+        }
+
+        @keyframes cardIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .sender-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .sender-avatar {
+            width: 46px;
+            height: 46px;
+            border-radius: 13px;
+            object-fit: cover;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: var(--surface);
+            flex-shrink: 0;
+        }
+
+        .sender-avatar-fallback {
+            width: 46px;
+            height: 46px;
+            border-radius: 13px;
+            display: grid;
+            place-items: center;
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+            flex-shrink: 0;
+        }
+
+        .sender-copy {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .sender-title-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .invite-title {
+            font-size: clamp(1.3rem, 3.2vw, 1.75rem);
+            font-weight: 600;
+            line-height: 1.18;
+            letter-spacing: -0.025em;
+            color: var(--text-main);
+            overflow-wrap: anywhere;
+        }
+
+        .promo-badge-btn[hidden] { display: none !important; }
+        .promo-badge-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: var(--surface);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: var(--text-main);
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.75rem;
+            font-weight: 500;
+            letter-spacing: 0.02em;
+            cursor: pointer;
+            font-variant-numeric: tabular-nums;
+            transition: background-color 0.25s var(--bezier), border-color 0.25s var(--bezier), transform 0.35s var(--spring);
+        }
+
+        .promo-badge-btn:hover {
+            background: var(--surface-hover);
+        }
+
+        .promo-badge-btn:active {
+            transform: scale(0.96);
+        }
+
+        .promo-badge-btn.copied {
+            border-color: rgba(52, 199, 89, 0.55);
+            color: var(--accent-success);
+        }
+
+        .invite-subtitle {
+            font-size: 0.9rem;
+            font-weight: 300;
+            line-height: 1.45;
+            color: var(--text-muted);
+        }
+
+        .promo-notice {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            border-radius: 13px;
+            background: var(--surface);
+            border: 1px solid rgba(255, 69, 58, 0.35);
+            color: var(--text-main);
+            font-size: 0.825rem;
+        }
+
+        .promo-notice[hidden] {
+            display: none;
+        }
+
+        .promo-notice i {
+            color: var(--accent-danger);
+            flex-shrink: 0;
+        }
+
+        .promo-custom-slot {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .promo-custom-slot:empty {
+            display: none;
+        }
+
+        .promo-custom-banner {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: 14px;
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+        }
+
+        .promo-custom-logo {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            object-fit: cover;
+            flex-shrink: 0;
+            border: 1px solid var(--glass-border);
+        }
+
+        .promo-custom-copy {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .promo-custom-heading {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .promo-custom-text {
+            font-size: 0.82rem;
+            font-weight: 300;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        .promo-custom-image {
+            width: 100%;
+            max-height: 148px;
+            object-fit: cover;
+            border-radius: 14px;
+            border: 1px solid var(--glass-border);
+            display: block;
+        }
+
+        .media-banner {
+            width: 100%;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid var(--glass-border);
+            background: var(--surface);
+            flex-shrink: 0;
+        }
+
+        .media-banner img {
+            width: 100%;
+            max-height: 120px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .actions-row {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        .action-btn {
+            min-height: 46px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 11px 16px;
+            border-radius: 13px;
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.92rem;
+            font-weight: 500;
+            text-decoration: none;
+            cursor: pointer;
+            border: 1px solid var(--glass-border);
+            transition: background-color 0.25s var(--bezier), border-color 0.25s var(--bezier), transform 0.35s var(--spring);
+        }
+
+        .action-btn:active {
+            transform: scale(0.98);
+        }
+
+        .action-secondary {
+            background: var(--surface);
+            color: var(--text-main);
+        }
+
+        .action-secondary:hover {
+            background: var(--surface-hover);
+            border-color: rgba(255, 255, 255, 0.16);
+        }
+
+        .action-primary {
+            background: var(--text-main);
+            color: var(--bg);
+            border-color: var(--text-main);
+            font-weight: 600;
+        }
+
+        .action-primary:hover {
+            background: #e5e5ea;
+            border-color: #e5e5ea;
+        }
+
+        .info-box {
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            border-radius: 18px;
+            padding: 18px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .info-box-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-main);
+        }
+
+        .info-box-title {
+            font-size: 1.02rem;
+            font-weight: 600;
+            letter-spacing: -0.015em;
+        }
+
+        .info-box-desc {
+            font-size: 0.875rem;
+            font-weight: 300;
+            line-height: 1.5;
+            color: var(--text-muted);
+        }
+
+        .info-list {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        .info-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .info-item-icon {
+            width: 24px;
+            height: 24px;
+            display: grid;
+            place-items: center;
+            color: var(--text-muted);
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        .info-item-content {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+        }
+
+        .info-item-title {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-main);
+            line-height: 1.35;
+        }
+
+        .info-item-text {
+            font-size: 0.825rem;
+            font-weight: 300;
+            color: var(--text-muted);
+            line-height: 1.42;
+        }
+
+        .card-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding-top: 4px;
+            border-top: 1px solid var(--glass-border);
+            font-size: 0.8125rem;
+            color: var(--text-muted);
+        }
+
+        .subtle-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: color 0.2s var(--bezier);
+        }
+
+        .subtle-link:hover {
+            color: var(--text-main);
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.72);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 50;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.25s var(--bezier), visibility 0.25s var(--bezier);
+        }
+
+        .modal-backdrop.active {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 440px;
+            max-height: min(90dvh, 760px);
+            overflow-y: auto;
+            scrollbar-width: thin;
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            transform: translateY(12px) scale(0.98);
+            transition: transform 0.35s var(--spring);
+        }
+
+        .modal-backdrop.active .modal-card {
+            transform: translateY(0) scale(1);
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .modal-title {
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .field-label {
+            font-size: 0.8125rem;
+            color: var(--text-muted);
+        }
+
+        .field-input {
+            width: 100%;
+            min-height: 42px;
+            padding: 10px 12px;
+            border-radius: 11px;
+            background: var(--bg);
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.9rem;
+            transition: border-color 0.2s var(--bezier);
+        }
+
+        .field-input.error-shake {
+            border-color: var(--accent-danger);
+            animation: shakeX 0.3s var(--bezier);
+        }
+
+        @keyframes shakeX {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+
+        .generated-preview {
+            padding: 10px 12px;
+            border-radius: 11px;
+            background: var(--bg);
+            border: 1px solid var(--glass-border);
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            overflow-wrap: anywhere;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .modal-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .privacy-note {
+            margin-top: -2px;
+            font-size: 0.76rem;
+            line-height: 1.4;
+            color: var(--text-muted);
+        }
+
+        .modal-actions .action-btn:last-child {
+            grid-column: 1 / -1;
+        }
+
+        .feedback-msg {
+            font-size: 0.8rem;
+            color: var(--accent-success);
+            min-height: 18px;
+            line-height: 1.35;
+        }
+
+        .feedback-msg.error {
+            color: var(--accent-danger);
+        }
+
+        .app-toast {
+            position: fixed;
+            left: 50%;
+            bottom: calc(env(safe-area-inset-bottom) + 22px);
+            z-index: 100;
+            max-width: min(90vw, 420px);
+            padding: 11px 16px;
+            border: 1px solid var(--glass-border);
+            border-radius: 13px;
+            background: rgba(28, 28, 30, 0.96);
+            color: var(--text-main);
+            font-size: 0.84rem;
+            text-align: center;
+            opacity: 0;
+            visibility: hidden;
+            transform: translate(-50%, 10px);
+            transition: opacity 0.22s var(--bezier), transform 0.22s var(--bezier), visibility 0.22s;
+            pointer-events: none;
+        }
+
+        .app-toast.visible {
+            opacity: 1;
+            visibility: visible;
+            transform: translate(-50%, 0);
+        }
+
+        @media (min-width: 640px) {
+            .actions-row {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .info-list {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 14px 20px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container" id="main-view">
+        <header class="app-header">
+            <div class="header-brand">
+                <div class="app-icon-badge" aria-hidden="true">
+                    <img src="../../favicon.png" alt="" onerror="this.style.display='none';">
+                </div>
+                <span class="header-title">Invitación a Homescreen</span>
+            </div>
+            <div class="header-actions">
+
+                <button type="button" class="header-icon-btn" id="quick-copy-link-btn" aria-label="Copiar enlace limpio" title="Copiar enlace limpio">
+                    <i data-lucide="link-2" size="16" id="quick-copy-link-icon" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="header-icon-btn" id="open-share-modal" aria-label="Crear y compartir invitación" title="Crear invitación">
+                    <i data-lucide="share-2" size="16" aria-hidden="true"></i>
+                </button>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <section class="invite-card" aria-labelledby="invite-title">
+                <div class="sender-header" id="sender-header">
+                    <div id="sender-avatar-slot"></div>
+                    <div class="sender-copy">
+                        <div class="sender-title-row">
+                            <h1 class="invite-title" id="invite-title">Te han invitado</h1>
+                            <button type="button" class="promo-badge-btn" id="promo-copy-btn" hidden>
+                                <i data-lucide="copy" size="13" id="promo-copy-icon" aria-hidden="true"></i>
+                                <span id="promo-copy-label"></span>
+                            </button>
+                        </div>
+                        <p class="invite-subtitle" id="invite-subtitle">Un espacio personal para reunir tus herramientas, aplicaciones y accesos directos.</p>
+                    </div>
+                </div>
+
+                <div class="promo-notice" id="promo-status-notice" role="status" hidden>
+                    <i data-lucide="alert-circle" size="16" aria-hidden="true"></i>
+                    <span id="promo-status-text"></span>
+                </div>
+
+                <div class="promo-custom-slot" id="promo-custom-html"></div>
+
+                <div class="media-banner" id="media-banner">
+                    <img src="../../Media/Intro/Main header.webp" alt="Vista previa de Homescreen" onerror="document.getElementById('media-banner').style.display='none';">
+                </div>
+
+                <div class="actions-row">
+                    <a href="../../about.html" class="action-btn action-secondary">
+                        <i data-lucide="info" size="17" aria-hidden="true"></i>
+                        <span>Aprende más</span>
+                    </a>
+                    <a href="../../index.html" class="action-btn action-primary" id="primary-cta-link">
+                        <i data-lucide="arrow-up-right" size="17" aria-hidden="true"></i>
+                        <span id="primary-cta-label">Prueba Homescreen</span>
+                    </a>
+                </div>
+
+                <div class="info-box">
+                    <div class="info-box-header">
+                        <i data-lucide="layout-grid" size="18" aria-hidden="true"></i>
+                        <h2 class="info-box-title" id="info-box-title">Qué incluye Homescreen</h2>
+                    </div>
+                    <p class="info-box-desc" id="info-box-desc">
+                        Diseñado para adaptarse a móvil, tablet y ordenador sin distracciones ni cuentas obligatorias.
+                    </p>
+                    <div class="info-list" id="info-list"></div>
+                </div>
+
+                <footer class="card-footer">
+                    <span>Proyecto abierto · Pulsa Enter para abrir</span>
+                    <a href="https://github.com/CapybaraGalaxy/HOMESCREEN" target="_blank" rel="noopener noreferrer" class="subtle-link">
+                        <i data-lucide="github" size="15" aria-hidden="true"></i>
+                        <span>GitHub · CapybaraGalaxy/HOMESCREEN</span>
+                    </a>
+                </footer>
+            </section>
+        </main>
+    </div>
+
+    <div class="modal-backdrop" id="share-modal" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 class="modal-title" id="share-modal-title">Generar tu invitación</h2>
+                <button type="button" class="header-icon-btn" id="close-share-modal" aria-label="Cerrar">
+                    <i data-lucide="x" size="16" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div class="field-group">
+                <label for="sender-name-input" class="field-label">Tu nombre</label>
+                <input type="text" id="sender-name-input" class="field-input" placeholder="Ej. Lucía" maxlength="40" autocomplete="name">
+                <p class="privacy-note">Tu invitación se generará siempre como personal. El nombre aparecerá en el enlace y será visible para quien lo reciba; no incluyas información privada.</p>
+            </div>
+
+            <div class="generated-preview" id="generated-url-preview"></div>
+            <div class="feedback-msg" id="modal-feedback" role="status"></div>
+
+            <div class="modal-actions">
+                <button type="button" class="action-btn action-secondary" id="copy-generated-btn">
+                    <i data-lucide="copy" size="16" aria-hidden="true"></i>
+                    <span>Copiar enlace</span>
+                </button>
+                <button type="button" class="action-btn action-primary" id="native-share-btn">
+                    <i data-lucide="share-2" size="16" aria-hidden="true"></i>
+                    <span>Compartir</span>
+                </button>
+                <button type="button" class="action-btn action-secondary" id="download-card-btn">
+                    <i data-lucide="image-down" size="16" aria-hidden="true"></i>
+                    <span>Descargar tarjeta PNG</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-toast" id="app-toast" role="status" aria-live="polite"></div>
+
+    <template data-promo="BIENVENIDA">
+        <div class="promo-custom-banner">
+            <img src="../../favicon.png" alt="Logo Bienvenida" class="promo-custom-logo" onerror="this.style.display='none';">
+            <div class="promo-custom-copy">
+                <p class="promo-custom-heading">Pack inicial listo para configurar</p>
+                <p class="promo-custom-text">Copia el código de activación mostrado junto al título y pégalo al iniciar Homescreen para cargar accesos recomendados.</p>
+            </div>
+        </div>
+    </template>
+
+    <template data-promo="LANZAMIENTO">
+        <div class="promo-custom-banner">
+            <img src="../../Media/gp.png" alt="Logo Lanzamiento" class="promo-custom-logo" onerror="this.style.display='none';">
+            <div class="promo-custom-copy">
+                <p class="promo-custom-heading">Novedades de lanzamiento y herramientas</p>
+                <p class="promo-custom-text">Incluye acceso directo al espacio principal, soporte offline y vista multidispositivo optimizada.</p>
+            </div>
+        </div>
+        <img src="../../Media/Devices/pc.jpg" alt="Vista de Homescreen en PC, tablet y móvil" class="promo-custom-image" onerror="this.style.display='none';">
+    </template>
+
+    <template data-promo="COMUNIDAD">
+        <div class="promo-custom-banner">
+            <img src="../../favicon.png" alt="Logo Comunidad" class="promo-custom-logo" onerror="this.style.display='none';">
+            <div class="promo-custom-copy">
+                <p class="promo-custom-heading">Invitación informativa de la comunidad</p>
+                <p class="promo-custom-text">Este enlace lleva directamente a la guía general para conocer el proyecto antes de abrir la aplicación.</p>
+            </div>
+        </div>
+    </template>
+
+    <script>
+        /*
+         * CONFIGURACIÓN DE INVITACIONES (todo se administra desde este HTML)
+         *
+         * Tipos disponibles:
+         * - Personal: ?type=personal&from=Nombre (el generador crea SIEMPRE este tipo)
+         * - Comunidad: ?type=community
+         * - Creador de contenido: ?type=creator (también se mantiene ?dev por compatibilidad)
+         * - Promocional: ?promo=CODIGO (se configura en PROMO_CODES)
+         *
+         * En INVITATION_TYPES puedes editar textos, avatar, destino y confetti por tipo.
+         * En PROMO_CODES puedes añadir códigos con title, desc, targetUrl, ctaLabel,
+         * enableCopy, copyCode, expiresAt, manuallyExpired y confetti.
+         * confetti: true activa la celebración para ese tipo/código; false la desactiva.
+         *
+         * IMPORTANTE: los códigos se validan en el navegador. Sin backend no pueden
+         * proteger descuentos, accesos ni ventajas realmente exclusivas.
+         * Las fechas YYYY-MM-DD caducan al final de ese día (hora local del visitante).
+         */
+        const INVITATION_TYPES = {
+            personal: {
+                label: 'Personal',
+                title: 'Te han invitado',
+                subtitle: 'Un espacio personal para reunir tus herramientas, aplicaciones y accesos directos.',
+                senderTitle: (name) => `${name} te ha invitado a usar Homescreen`,
+                senderSubtitle: 'Te han compartido un acceso directo a tu nueva pantalla de inicio.',
+                avatarUrl: '',
+                targetUrl: '../../index.html',
+                ctaLabel: 'Prueba Homescreen',
+                confetti: false
+            },
+            community: {
+                label: 'Comunidad',
+                title: 'La comunidad te invita a Homescreen',
+                subtitle: 'Descubre un proyecto abierto, gratuito y creado para reunir herramientas, aplicaciones y accesos directos.',
+                avatarUrl: '../../favicon.png',
+                targetUrl: '../../about.html',
+                ctaLabel: 'Conoce la comunidad',
+                confetti: false
+            },
+            creator: {
+                label: 'Creador de contenido',
+                sender: 'CapybaraGalaxy',
+                title: 'CapybaraGalaxy te invita a usar Homescreen',
+                subtitle: 'Una invitación directa del creador de Homescreen.',
+                avatarUrl: '../../Media/gp.png',
+                targetUrl: '../../index.html',
+                ctaLabel: 'Probar Homescreen',
+                confetti: true
+            }
+        };
+
+        const PROMO_CODES = {
+            BIENVENIDA: {
+                title: 'Bienvenido a Homescreen',
+                desc: 'Tu invitación especial ya está lista. Abre tu espacio y personalízalo a tu ritmo.',
+                targetUrl: '../../index.html',
+                ctaLabel: 'Prueba Homescreen',
+                enableCopy: true,
+                copyCode: 'HS-BIENVENIDA-2026',
+                expiresAt: '2027-12-31',
+                manuallyExpired: false,
+                confetti: true
+            },
+            LANZAMIENTO: {
+                title: 'Acceso de lanzamiento',
+                desc: 'Explora las herramientas flotantes, el modo offline y la sincronización opcional con GitHub Gist.',
+                targetUrl: '../../index.html',
+                ctaLabel: 'Abrir Homescreen',
+                enableCopy: true,
+                copyCode: 'NEO-LAUNCH-PRO',
+                expiresAt: '2027-06-30',
+                manuallyExpired: false,
+                confetti: false
+            },
+            COMUNIDAD: {
+                title: 'Invitación de la comunidad',
+                desc: 'Homescreen es abierto, gratuito y creado para mantener tus utilidades siempre a mano.',
+                targetUrl: '../../about.html',
+                ctaLabel: 'Ver detalles',
+                enableCopy: false,
+                copyCode: '',
+                expiresAt: '',
+                manuallyExpired: false,
+                confetti: false
+            },
+            CADUCADO_PRUEBA: {
+                title: 'Campaña anterior',
+                desc: 'Esta promoción ya no está activa, pero puedes seguir abriendo Homescreen con normalidad.',
+                targetUrl: '../../index.html',
+                ctaLabel: 'Prueba Homescreen',
+                enableCopy: false,
+                copyCode: '',
+                expiresAt: '2025-01-01',
+                manuallyExpired: true,
+                confetti: false
+            }
+        };
+
+        const DEFAULT_ITEMS = [
+            {
+                icon: 'wifi-off',
+                title: 'Funciona sin conexión',
+                text: 'Se guarda en caché como app instalable para abrirlo incluso offline.'
+            },
+            {
+                icon: 'sliders-horizontal',
+                title: 'Personalización total',
+                text: 'Adapta la distribución, el reloj, las fuentes y el aspecto a tu estilo.'
+            },
+            {
+                icon: 'blocks',
+                title: 'Herramientas integradas',
+                text: 'Utilidades listas para usar y extensiones desde la tienda oficial.'
+            },
+            {
+                icon: 'shield-check',
+                title: 'Sin cuentas ni anuncios',
+                text: 'Tus datos permanecen en local y con copia opcional en GitHub Gist.'
+            }
+        ];
+
+        const appData = {
+            mode: 'personal',
+            sender: '',
+            invitationType: 'personal',
+            promoCode: '',
+            promoState: 'none', // 'none' | 'valid' | 'expired' | 'invalid'
+            promoNoticeMessage: '',
+            enableCopy: false,
+            copyCode: '',
+            confetti: false,
+            title: 'Te han invitado',
+            subtitle: 'Un espacio personal para reunir tus herramientas, aplicaciones y accesos directos.',
+            boxTitle: 'Qué incluye Homescreen',
+            boxDesc: 'Diseñado para adaptarse a móvil, tablet y ordenador sin distracciones ni cuentas obligatorias.',
+            avatarUrl: '',
+            targetUrl: '../../index.html',
+            ctaLabel: 'Prueba Homescreen',
+            items: DEFAULT_ITEMS
+        };
+
+        let activeModalsStack = [];
+        let promoCopyTimer = null;
+        let quickLinkCopyTimer = null;
+        let toastTimer = null;
+
+        function openModal(modalId) {
+            document.getElementById('main-view').classList.add('backgrounded');
+            document.getElementById(modalId).classList.add('active');
+            activeModalsStack.push(modalId);
+            window.history.pushState({ modalId: modalId }, '');
+        }
+
+        function closeActiveModal(modalId) {
+            if (activeModalsStack.includes(modalId)) {
+                window.history.back();
+            }
+        }
+
+        window.addEventListener('popstate', () => {
+            if (activeModalsStack.length > 0) {
+                const topModalId = activeModalsStack.pop();
+                const el = document.getElementById(topModalId);
+                if (el) el.classList.remove('active');
+                if (activeModalsStack.length === 0) {
+                    document.getElementById('main-view').classList.remove('backgrounded');
+                }
+            }
+        });
+
+        function sanitizeTargetUrl(url) {
+            if (!url || typeof url !== 'string') return '../../index.html';
+            const trimmed = url.trim();
+            if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('../') || trimmed.startsWith('./') || trimmed.startsWith('/')) {
+                return trimmed;
+            }
+            return '../../index.html';
+        }
+
+        function isPromoExpired(promo) {
+            if (!promo) return true;
+            if (promo.manuallyExpired === true) return true;
+            if (promo.expiresAt) {
+                const rawDate = String(promo.expiresAt).trim();
+                let expiryTime;
+
+                // Una fecha sin hora incluye todo el día indicado; una fecha ISO con hora
+                // conserva la hora exacta especificada en la configuración.
+                if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+                    const [year, month, day] = rawDate.split('-').map(Number);
+                    expiryTime = new Date(year, month - 1, day, 23, 59, 59, 999).getTime();
+                } else {
+                    expiryTime = Date.parse(rawDate);
+                }
+
+                if (!Number.isNaN(expiryTime) && Date.now() > expiryTime) return true;
+            }
+            return false;
+        }
+
+        function applyInvitationType(type, sender = '') {
+            const config = INVITATION_TYPES[type] || INVITATION_TYPES.personal;
+            appData.invitationType = INVITATION_TYPES[type] ? type : 'personal';
+            appData.mode = appData.invitationType;
+            appData.sender = config.sender || sender || '';
+            appData.title = type === 'personal' && sender
+                ? config.senderTitle(sender)
+                : (config.title || INVITATION_TYPES.personal.title);
+            appData.subtitle = type === 'personal' && sender
+                ? config.senderSubtitle
+                : (config.subtitle || INVITATION_TYPES.personal.subtitle);
+            appData.avatarUrl = config.avatarUrl || '';
+            appData.targetUrl = sanitizeTargetUrl(config.targetUrl);
+            appData.ctaLabel = config.ctaLabel || 'Prueba Homescreen';
+            appData.confetti = config.confetti === true;
+        }
+
+        function readUrlState() {
+            const params = new URLSearchParams(window.location.search);
+            const requestedType = (params.get('type') || '').trim().toLowerCase();
+            const rawDev = params.has('dev') || requestedType === 'creator';
+            const rawPromo = (params.get('promo') || '').trim().toUpperCase().slice(0, 32);
+            const rawFrom = (params.get('from') || params.get('name') || '').trim().slice(0, 40);
+            const requestedCommunity = requestedType === 'community';
+
+            if (rawDev) {
+                applyInvitationType('creator');
+            } else if (requestedCommunity) {
+                applyInvitationType('community');
+            } else {
+                // Las invitaciones nuevas creadas desde el modal son siempre personales.
+                applyInvitationType('personal', rawFrom);
+            }
+
+            appData.promoCode = '';
+            appData.promoState = 'none';
+            appData.promoNoticeMessage = '';
+            appData.enableCopy = false;
+            appData.copyCode = '';
+
+            if (!rawPromo) return;
+
+            const promo = PROMO_CODES[rawPromo];
+            if (!promo) {
+                appData.promoState = 'invalid';
+                appData.promoNoticeMessage = `El código "${rawPromo}" no es válido.`;
+                return;
+            }
+
+            if (isPromoExpired(promo)) {
+                appData.promoState = 'expired';
+                const expText = promo.expiresAt ? ` (vigente hasta ${promo.expiresAt})` : '';
+                appData.promoNoticeMessage = `El código "${rawPromo}" ha caducado${expText}.`;
+                appData.confetti = false;
+                return;
+            }
+
+            appData.promoCode = rawPromo;
+            appData.promoState = 'valid';
+            appData.mode = 'promo';
+            appData.invitationType = 'promo';
+            appData.title = promo.title || appData.title;
+            appData.subtitle = promo.desc || appData.subtitle;
+            appData.targetUrl = sanitizeTargetUrl(promo.targetUrl);
+            appData.ctaLabel = promo.ctaLabel || 'Prueba Homescreen';
+            appData.enableCopy = Boolean(promo.enableCopy) && Boolean((promo.copyCode || '').trim());
+            appData.copyCode = appData.enableCopy ? (promo.copyCode || '').trim() : '';
+            appData.confetti = promo.confetti === true;
+        }
+
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('app-toast');
+            toast.textContent = message;
+            toast.style.borderColor = isError ? 'rgba(255, 69, 58, 0.45)' : 'var(--glass-border)';
+            toast.classList.add('visible');
+            if (toastTimer) window.clearTimeout(toastTimer);
+            toastTimer = window.setTimeout(() => toast.classList.remove('visible'), 2600);
+        }
+
+        function triggerConfetti() {
+            if (!appData.confetti || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+            canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:90;';
+            canvas.width = Math.max(1, window.innerWidth * (window.devicePixelRatio || 1));
+            canvas.height = Math.max(1, window.innerHeight * (window.devicePixelRatio || 1));
+            ctx.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1);
+            document.body.appendChild(canvas);
+
+            const colors = ['#B5C4FF', '#FFFFFF', '#34C759', '#FFD166', '#FF8FAB'];
+            const pieces = Array.from({ length: 95 }, () => ({
+                x: Math.random() * window.innerWidth,
+                y: -20 - Math.random() * window.innerHeight * 0.45,
+                size: 3 + Math.random() * 5,
+                speed: 2.2 + Math.random() * 3.8,
+                drift: (Math.random() - 0.5) * 2.4,
+                rotation: Math.random() * Math.PI,
+                spin: (Math.random() - 0.5) * 0.15,
+                color: colors[Math.floor(Math.random() * colors.length)]
+            }));
+
+            const startedAt = performance.now();
+            function frame(now) {
+                const elapsed = now - startedAt;
+                ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+                pieces.forEach((piece) => {
+                    piece.x += piece.drift;
+                    piece.y += piece.speed;
+                    piece.rotation += piece.spin;
+                    ctx.save();
+                    ctx.translate(piece.x, piece.y);
+                    ctx.rotate(piece.rotation);
+                    ctx.fillStyle = piece.color;
+                    ctx.globalAlpha = Math.max(0, 1 - elapsed / 2600);
+                    ctx.fillRect(-piece.size / 2, -piece.size / 2, piece.size, piece.size * 1.7);
+                    ctx.restore();
+                });
+                if (elapsed < 2600) requestAnimationFrame(frame);
+                else canvas.remove();
+            }
+            requestAnimationFrame(frame);
+        }
+
+        function renderAvatar(container) {
+            container.replaceChildren();
+            if (appData.avatarUrl) {
+                const img = document.createElement('img');
+                img.className = 'sender-avatar';
+                img.src = appData.avatarUrl;
+                img.alt = appData.sender || 'CapybaraGalaxy';
+                img.onerror = function () {
+                    const fallback = document.createElement('div');
+                    fallback.className = 'sender-avatar-fallback';
+                    const icon = document.createElement('i');
+                    icon.setAttribute('data-lucide', 'user');
+                    icon.setAttribute('size', '20');
+                    fallback.appendChild(icon);
+                    container.replaceChildren(fallback);
+                    if (window.lucide) window.lucide.createIcons();
+                };
+                container.appendChild(img);
+            } else {
+                const fallback = document.createElement('div');
+                fallback.className = 'sender-avatar-fallback';
+                const icon = document.createElement('i');
+                icon.setAttribute('data-lucide', appData.promoState === 'valid' ? 'sparkles' : 'mail');
+                icon.setAttribute('size', '20');
+                fallback.appendChild(icon);
+                container.appendChild(fallback);
+            }
+        }
+
+        function renderPromoBadge() {
+            const btn = document.getElementById('promo-copy-btn');
+            const label = document.getElementById('promo-copy-label');
+            const hasValidCode = appData.promoState === 'valid' && appData.enableCopy && Boolean(appData.copyCode);
+            if (!hasValidCode) {
+                btn.hidden = true;
+                btn.disabled = true;
+                return;
+            }
+            btn.hidden = false;
+            btn.disabled = false;
+            btn.classList.remove('copied');
+            label.textContent = appData.copyCode;
+            const icon = document.getElementById('promo-copy-icon');
+            if (icon) icon.setAttribute('data-lucide', 'copy');
+        }
+
+        function renderPromoNotice() {
+            const notice = document.getElementById('promo-status-notice');
+            const textEl = document.getElementById('promo-status-text');
+            if (appData.promoState === 'invalid' || appData.promoState === 'expired') {
+                textEl.textContent = appData.promoNoticeMessage;
+                notice.hidden = false;
+            } else {
+                textEl.textContent = '';
+                notice.hidden = true;
+            }
+        }
+
+        function renderPromoCustomHtml() {
+            const slot = document.getElementById('promo-custom-html');
+            slot.replaceChildren();
+            if (appData.promoState !== 'valid' || !appData.promoCode) return;
+            const tpl = document.querySelector(`template[data-promo="${appData.promoCode}"]`);
+            if (tpl && tpl.content) {
+                slot.appendChild(tpl.content.cloneNode(true));
+            }
+        }
+
+        function pulseMeta(text) {
+            const metaEl = document.getElementById('header-meta');
+            const changed = metaEl.textContent !== text;
+            metaEl.textContent = text;
+            if (changed) {
+                metaEl.classList.remove('pulse');
+                void metaEl.offsetWidth;
+                metaEl.classList.add('pulse');
+                window.setTimeout(() => {
+                    metaEl.classList.remove('pulse');
+                }, 300);
+            }
+        }
+
+        function renderApp() {
+            document.title = appData.sender
+                ? `${appData.sender} · Invitación a Homescreen`
+                : 'Invitación a Homescreen';
+
+            document.getElementById('invite-title').textContent = appData.title;
+            document.getElementById('invite-subtitle').textContent = appData.subtitle;
+            document.getElementById('info-box-title').textContent = appData.boxTitle;
+            document.getElementById('info-box-desc').textContent = appData.boxDesc;
+
+            const ctaLink = document.getElementById('primary-cta-link');
+            ctaLink.href = appData.targetUrl;
+            document.getElementById('primary-cta-label').textContent = appData.ctaLabel;
+
+
+            renderPromoBadge();
+            renderPromoNotice();
+            renderPromoCustomHtml();
+            renderAvatar(document.getElementById('sender-avatar-slot'));
+
+            const listEl = document.getElementById('info-list');
+            const nodes = appData.items.map((item) => {
+                const row = document.createElement('div');
+                row.className = 'info-item';
+
+                const iconWrap = document.createElement('div');
+                iconWrap.className = 'info-item-icon';
+                const icon = document.createElement('i');
+                icon.setAttribute('data-lucide', item.icon);
+                icon.setAttribute('size', '18');
+                icon.setAttribute('aria-hidden', 'true');
+                iconWrap.appendChild(icon);
+
+                const content = document.createElement('div');
+                content.className = 'info-item-content';
+
+                const title = document.createElement('p');
+                title.className = 'info-item-title';
+                title.textContent = item.title;
+
+                const text = document.createElement('p');
+                text.className = 'info-item-text';
+                text.textContent = item.text;
+
+                content.appendChild(title);
+                content.appendChild(text);
+                row.appendChild(iconWrap);
+                row.appendChild(content);
+                return row;
+            });
+            listEl.replaceChildren(...nodes);
+
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
+        }
+
+        function buildCleanCurrentUrl() {
+            const url = new URL(window.location.href);
+            url.hash = '';
+            return url.toString();
+        }
+
+        function buildInviteUrl() {
+            const nameInput = document.getElementById('sender-name-input');
+            const nameVal = (nameInput.value || '').trim().slice(0, 40);
+
+            const url = new URL(window.location.href);
+            url.search = '';
+            url.hash = '';
+            if (nameVal) url.searchParams.set('name', nameVal);
+            return url.toString();
+        }
+
+        function updateGeneratedPreview() {
+            document.getElementById('generated-url-preview').textContent = buildInviteUrl();
+        }
+
+        function triggerInputError(inputEl) {
+            inputEl.classList.remove('error-shake');
+            void inputEl.offsetWidth;
+            inputEl.classList.add('error-shake');
+            window.setTimeout(() => {
+                inputEl.classList.remove('error-shake');
+            }, 300);
+        }
+
+        async function copyText(text) {
+            if (!text) throw new Error('No hay contenido que copiar.');
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                await navigator.clipboard.writeText(text);
+                return true;
+            }
+
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            temp.setAttribute('readonly', '');
+            temp.style.position = 'fixed';
+            temp.style.opacity = '0';
+            document.body.appendChild(temp);
+            temp.select();
+            let ok = false;
+            try {
+                ok = document.execCommand('copy');
+            } finally {
+                temp.remove();
+            }
+            if (!ok) throw new Error('El navegador no permitió copiar al portapapeles.');
+            return true;
+        }
+
+        function loadImage(src) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = () => resolve(null);
+                img.src = src;
+            });
+        }
+
+        function roundedRect(ctx, x, y, width, height, radius) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.arcTo(x + width, y, x + width, y + height, radius);
+            ctx.arcTo(x + width, y + height, x, y + height, radius);
+            ctx.arcTo(x, y + height, x, y, radius);
+            ctx.arcTo(x, y, x + width, y, radius);
+            ctx.closePath();
+        }
+
+        function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 2) {
+            const words = String(text).split(/\s+/);
+            let line = '';
+            let lineIndex = 0;
+            for (const word of words) {
+                const candidate = line ? `${line} ${word}` : word;
+                if (ctx.measureText(candidate).width > maxWidth && line) {
+                    ctx.fillText(line, x, y + lineIndex * lineHeight);
+                    lineIndex += 1;
+                    line = word;
+                    if (lineIndex >= maxLines - 1) break;
+                } else {
+                    line = candidate;
+                }
+            }
+            if (line && lineIndex < maxLines) ctx.fillText(line, x, y + lineIndex * lineHeight);
+        }
+
+        async function downloadInvitationCard() {
+            const name = document.getElementById('sender-name-input').value.trim().slice(0, 40);
+            const feedbackEl = document.getElementById('modal-feedback');
+            if (!name) {
+                triggerInputError(document.getElementById('sender-name-input'));
+                throw new Error('Escribe tu nombre para crear la tarjeta.');
+            }
+            if (!window.QRCode || typeof window.QRCode.toCanvas !== 'function') {
+                throw new Error('No se pudo cargar el generador QR. Comprueba tu conexión e inténtalo de nuevo.');
+            }
+
+            const finalUrl = buildInviteUrl();
+            const qrCanvas = document.createElement('canvas');
+            await window.QRCode.toCanvas(qrCanvas, finalUrl, {
+                errorCorrectionLevel: 'M',
+                margin: 1,
+                width: 260,
+                color: { dark: '#111318', light: '#FFFFFF' }
+            });
+
+            if (document.fonts && document.fonts.ready) await document.fonts.ready;
+
+            const canvas = document.createElement('canvas');
+            canvas.width = 1200;
+            canvas.height = 630;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) throw new Error('No se pudo preparar la imagen en este navegador.');
+
+            const bg = ctx.createLinearGradient(0, 0, 1200, 630);
+            bg.addColorStop(0, '#090A0D');
+            bg.addColorStop(1, '#171A22');
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const glow = ctx.createRadialGradient(170, 80, 10, 170, 80, 560);
+            glow.addColorStop(0, 'rgba(181,196,255,0.18)');
+            glow.addColorStop(1, 'rgba(181,196,255,0)');
+            ctx.fillStyle = glow;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            roundedRect(ctx, 42, 42, 1116, 546, 34);
+            ctx.fillStyle = 'rgba(255,255,255,0.045)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.13)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            const logo = await loadImage('../../favicon.png');
+            roundedRect(ctx, 88, 88, 78, 78, 19);
+            ctx.fillStyle = 'rgba(255,255,255,0.09)';
+            ctx.fill();
+            if (logo) {
+                ctx.save();
+                roundedRect(ctx, 88, 88, 78, 78, 19);
+                ctx.clip();
+                ctx.drawImage(logo, 88, 88, 78, 78);
+                ctx.restore();
+            } else {
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = '600 38px Outfit, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('H', 127, 127);
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'alphabetic';
+            }
+
+            ctx.fillStyle = 'rgba(255,255,255,0.68)';
+            ctx.font = '500 20px Outfit, sans-serif';
+            ctx.fillText('HOMESCREEN NEO  ·  INVITACIÓN PERSONAL', 188, 135);
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '600 54px Outfit, sans-serif';
+            drawWrappedText(ctx, `${name} te invita a usar Homescreen`, 88, 252, 700, 66, 2);
+
+            ctx.fillStyle = 'rgba(255,255,255,0.68)';
+            ctx.font = '300 25px Outfit, sans-serif';
+            drawWrappedText(ctx, 'Tu espacio personal para reunir tus herramientas, aplicaciones y accesos directos.', 90, 405, 690, 38, 2);
+
+            ctx.fillStyle = 'rgba(255,255,255,0.48)';
+            ctx.font = '400 17px Outfit, sans-serif';
+            ctx.fillText('Escanea el código QR para descubrirlo', 90, 526);
+
+            roundedRect(ctx, 846, 152, 270, 310, 24);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fill();
+            ctx.drawImage(qrCanvas, 851, 157, 260, 260);
+            ctx.fillStyle = '#171A22';
+            ctx.font = '600 18px Outfit, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('ABRIR HOMESCREEN', 981, 444);
+            ctx.textAlign = 'left';
+
+            const safeName = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'invitacion';
+            const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+            if (!blob) throw new Error('No se pudo exportar la tarjeta PNG.');
+            const objectUrl = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = objectUrl;
+            link.download = `homescreen-invitacion-${safeName}.png`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+        }
+
+        function bindInteractions() {
+            const promoBtn = document.getElementById('promo-copy-btn');
+            promoBtn.addEventListener('click', async () => {
+                const canCopy = appData.promoState === 'valid' && appData.enableCopy && Boolean(appData.copyCode);
+                if (!canCopy) return;
+                try {
+                    await copyText(appData.copyCode);
+                    showToast('Código promocional copiado.');
+                    promoBtn.classList.add('copied');
+                    document.getElementById('promo-copy-label').textContent = 'Copiado';
+                    const icon = document.getElementById('promo-copy-icon');
+                    if (icon) icon.setAttribute('data-lucide', 'check');
+                    if (window.lucide) window.lucide.createIcons();
+
+                    if (promoCopyTimer) window.clearTimeout(promoCopyTimer);
+                    promoCopyTimer = window.setTimeout(() => {
+                        renderPromoBadge();
+                        if (window.lucide) window.lucide.createIcons();
+                    }, 1500);
+                } catch (error) {
+                    showToast(error.message || 'No se pudo copiar el código.', true);
+                }
+            });
+
+            const quickCopyBtn = document.getElementById('quick-copy-link-btn');
+            quickCopyBtn.addEventListener('click', async () => {
+                try {
+                    await copyText(buildCleanCurrentUrl());
+                    showToast('Enlace copiado.');
+                    quickCopyBtn.classList.add('copied');
+                    const icon = document.getElementById('quick-copy-link-icon');
+                    if (icon) icon.setAttribute('data-lucide', 'check');
+                    if (window.lucide) window.lucide.createIcons();
+
+                    if (quickLinkCopyTimer) window.clearTimeout(quickLinkCopyTimer);
+                    quickLinkCopyTimer = window.setTimeout(() => {
+                        quickCopyBtn.classList.remove('copied');
+                        const restored = document.getElementById('quick-copy-link-icon');
+                        if (restored) restored.setAttribute('data-lucide', 'link-2');
+                        if (window.lucide) window.lucide.createIcons();
+                    }, 1500);
+                } catch (error) {
+                    showToast(error.message || 'No se pudo copiar el enlace.', true);
+                }
+            });
+
+            const openModalBtn = document.getElementById('open-share-modal');
+            const closeModalBtn = document.getElementById('close-share-modal');
+            const shareModal = document.getElementById('share-modal');
+            const nameInput = document.getElementById('sender-name-input');
+            const feedbackEl = document.getElementById('modal-feedback');
+
+            openModalBtn.addEventListener('click', () => {
+                feedbackEl.textContent = '';
+                feedbackEl.classList.remove('error');
+                nameInput.classList.remove('error-shake');
+                if (appData.sender && appData.invitationType === 'personal') {
+                    nameInput.value = appData.sender;
+                }
+                updateGeneratedPreview();
+                openModal('share-modal');
+                nameInput.focus();
+            });
+
+            closeModalBtn.addEventListener('click', () => {
+                closeActiveModal('share-modal');
+            });
+
+            shareModal.addEventListener('click', (e) => {
+                if (e.target === shareModal) {
+                    closeActiveModal('share-modal');
+                }
+            });
+
+            nameInput.addEventListener('input', () => {
+                feedbackEl.textContent = '';
+                feedbackEl.classList.remove('error');
+                updateGeneratedPreview();
+            });
+
+            document.getElementById('copy-generated-btn').addEventListener('click', async () => {
+                const rawName = nameInput.value.trim();
+                if (!rawName) {
+                    triggerInputError(nameInput);
+                    feedbackEl.textContent = 'Escribe tu nombre antes de copiar la invitación.';
+                    feedbackEl.classList.add('error');
+                    return;
+                }
+                const finalUrl = buildInviteUrl();
+                try {
+                    await copyText(finalUrl);
+                    feedbackEl.textContent = 'Enlace copiado al portapapeles.';
+                    feedbackEl.classList.remove('error');
+                } catch (error) {
+                    feedbackEl.textContent = error.message || 'No se pudo copiar el enlace.';
+                    feedbackEl.classList.add('error');
+                }
+            });
+
+            document.getElementById('native-share-btn').addEventListener('click', async () => {
+                const rawName = nameInput.value.trim();
+                if (!rawName) {
+                    triggerInputError(nameInput);
+                    feedbackEl.textContent = 'Escribe tu nombre antes de compartir la invitación.';
+                    feedbackEl.classList.add('error');
+                    return;
+                }
+                const finalUrl = buildInviteUrl();
+                if (typeof navigator.share === 'function') {
+                    try {
+                        await navigator.share({
+                            title: 'Invitación a Homescreen',
+                            text: `${rawName} te ha invitado a usar Homescreen`,
+                            url: finalUrl
+                        });
+                        feedbackEl.textContent = 'Invitación compartida.';
+                        feedbackEl.classList.remove('error');
+                    } catch (error) {
+                        if (error.name !== 'AbortError') {
+                            feedbackEl.textContent = 'No se pudo abrir el menú para compartir.';
+                            feedbackEl.classList.add('error');
+                        }
+                    }
+                } else {
+                    try {
+                        await copyText(finalUrl);
+                        feedbackEl.textContent = 'Enlace copiado al portapapeles.';
+                        feedbackEl.classList.remove('error');
+                    } catch (error) {
+                        feedbackEl.textContent = error.message || 'No se pudo compartir ni copiar el enlace.';
+                        feedbackEl.classList.add('error');
+                    }
+                }
+            });
+
+            document.getElementById('download-card-btn').addEventListener('click', async () => {
+                feedbackEl.textContent = 'Preparando tu tarjeta...';
+                feedbackEl.classList.remove('error');
+                try {
+                    await downloadInvitationCard();
+                    feedbackEl.textContent = 'Tarjeta PNG generada correctamente.';
+                } catch (error) {
+                    feedbackEl.textContent = error.message || 'No se pudo generar la tarjeta.';
+                    feedbackEl.classList.add('error');
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                const isModalOpen = activeModalsStack.includes('share-modal');
+                if (e.key === 'Escape' && isModalOpen) {
+                    closeActiveModal('share-modal');
+                    return;
+                }
+                const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+                const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
+                if (e.key === 'Enter' && !isModalOpen && !isTyping && !e.metaKey && !e.ctrlKey && !e.altKey) {
+                    e.preventDefault();
+                    window.location.href = appData.targetUrl;
+                }
+            });
+        }
+
+        window.onload = function () {
+            readUrlState();
+            renderApp();
+            bindInteractions();
+            updateGeneratedPreview();
+            triggerConfetti();
+        };
+    </script>
+</body>
+</html>
