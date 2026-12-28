@@ -826,3 +826,75 @@ body.remote-nav #onboardingModal .tv-focused {
 }
 #onboardingModal [class~="w-full"] { width: 100%; }
 #onboardingModal [class~="h-full"] { height: 100%; }
+
+/* Perfil durante el recorrido */
+#onboardingModal .onboarding-profile-step {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: clamp(20px, 4vw, 36px);
+    padding-bottom: 12px;
+}
+#onboardingModal .onboarding-profile-eyebrow {
+    margin: 0 0 4px;
+    font-size: 19px;
+    color: #ddd;
+}
+#onboardingModal .onboarding-profile-step h2 {
+    color: #fff;
+    font-size: clamp(26px, 5vw, 42px);
+    line-height: 1.12;
+    margin: 0;
+}
+#onboardingModal .onboarding-name-form,
+#onboardingModal .onboarding-avatar-card {
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 20px;
+    background: rgba(255,255,255,.045);
+    padding: 18px;
+}
+#onboardingModal .onboarding-name-form label {
+    display: block;
+    font-size: 19px;
+    font-weight: 600;
+    color: white;
+    margin-bottom: 10px;
+}
+#onboardingModal .onboarding-name-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+#onboardingModal .onboarding-name-row input {
+    flex: 1 1 150px;
+    width: auto;
+    text-align: left;
+}
+#onboardingModal .onboarding-profile-step p {
+    color: #aaa;
+    font-size: 14px;
+    line-height: 1.45;
+    margin: 8px 0 0;
+}
+#onboardingModal #onboardingNameStatus:empty { display: none; }
+#onboardingModal .onboarding-avatar-card:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: clamp(12px, 3vw, 28px);
+}
+#onboardingModal .onboarding-avatar-card[hidden] { display: none; }
+#onboardingModal .onboarding-avatar-preview {
+    width: clamp(88px, 22vw, 150px);
+    aspect-ratio: 1;
+    flex-shrink: 0;
+}
+#onboardingModal .onboarding-avatar-preview svg { width: 100%; height: 100%; }
+#onboardingModal .onboarding-avatar-card h3 { color: white; font-size: 21px; margin: 0; }
+#onboardingModal .onboarding-avatar-card button { margin-top: 12px; }
+@media (max-width: 430px) {
+    #onboardingModal .onboarding-avatar-card:not([hidden]) { flex-direction: column; align-items: flex-start; }
+}

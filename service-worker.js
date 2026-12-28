@@ -1,4 +1,4 @@
-const CACHE_NAME = "homescreen-cache-v10.4";
+const CACHE_NAME = "homescreen-cache-v10.6";
 const CORE = [
     "./",
     "./index.html",
@@ -10,6 +10,7 @@ const CORE = [
     "./favicon.png",
     "./styles.css",
     "./css/neo-profile.css",
+    "./css/onboarding.css",
     "./css/tools.css",
     "./css/wallpaper-editor.css",
     "./vendor/blobatar.js",

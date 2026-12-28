@@ -31,7 +31,7 @@
             mouthOverride: 'auto',
             colorOverride: 'auto',
             accessoryOverride: 'auto',
-            animated: false,
+            animated: true,
             idle: true,
             blink: true,
             hover: true,
@@ -100,6 +100,7 @@
     function makeDefaultProfile(username) {
         return {
             version: 1,
+            motionDefaultsVersion: 1,
             mode: 'automatic',
             options: defaultOptions(username),
             presets: [],
@@ -131,6 +132,14 @@
         const profile = makeDefaultProfile(username);
         profile.mode = source.mode === 'custom' ? 'custom' : 'automatic';
         profile.options = cleanOptions(source.options, username);
+        // Earlier versions disabled animation by default. Apply the new default once.
+        if (source.motionDefaultsVersion !== 1) {
+            profile.options.animated = true;
+            profile.options.idle = true;
+            profile.options.blink = true;
+            profile.options.hover = true;
+            profile.options.gaze = true;
+        }
         profile.updatedAt = parseIsoTime(source.updatedAt);
         const seenIds = new Set();
         profile.presets = Array.isArray(source.presets)
@@ -224,6 +233,7 @@
 
         return {
             version: 1,
+            motionDefaultsVersion: 1,
             mode: primary.mode,
             options: cleanOptions(primary.options, fallbackUsername),
             presets,
@@ -340,7 +350,113 @@
         let storageCorrupt = false;
         let presetModalContext = null;
         let exportState = { format: 'png', size: 1024, options: null };
+        let onboardingEditor = null;
+        let onboardingSavedName = null;
+        const onboardingName = document.getElementById('onboardingUsernameInput');
+        const onboardingCard = document.getElementById('onboardingAvatarCard');
+        const onboardingStatus = document.getElementById('onboardingNameStatus');
+        const onboardingModal = document.getElementById('onboardingModal');
         const instances = new WeakMap();
+        const dropdowns = new Map();
+        let openDropdown = null;
+
+        function closeDropdown() {
+            if (!openDropdown) return;
+            openDropdown.wrapper.classList.remove('active');
+            openDropdown.trigger.setAttribute('aria-expanded', 'false');
+            openDropdown = null;
+        }
+
+        function syncDropdowns() {
+            dropdowns.forEach(({ select, trigger, menu }) => {
+                trigger.firstElementChild.textContent = select.selectedOptions[0]?.textContent || '';
+                trigger.disabled = select.disabled;
+                menu.querySelectorAll('button').forEach(button => {
+                    const selected = button.dataset.value === select.value;
+                    button.classList.toggle('selected', selected);
+                    button.setAttribute('aria-selected', String(selected));
+                });
+            });
+        }
+
+        function setupDropdowns() {
+            document.querySelectorAll('#neoAvatarControls select[data-avatar-option]').forEach((select, index) => {
+                const label = select.parentElement;
+                const field = document.createElement('div');
+                field.className = label.className;
+                if (label.id) { field.id = label.id; label.removeAttribute('id'); }
+                while (label.firstChild) field.appendChild(label.firstChild);
+                label.replaceWith(field);
+                select.hidden = true;
+                const wrapper = document.createElement('div');
+                wrapper.className = 'custom-dropdown app-form-dropdown neo-select';
+                const trigger = document.createElement('button');
+                trigger.type = 'button';
+                trigger.className = 'dropdown-select';
+                trigger.setAttribute('aria-haspopup', 'listbox');
+                trigger.setAttribute('aria-expanded', 'false');
+                trigger.setAttribute('aria-label', field.firstElementChild?.textContent || 'Opciones');
+                trigger.innerHTML = '<span></span><i data-lucide="chevron-down" aria-hidden="true"></i>';
+                const menu = document.createElement('div');
+                menu.className = 'dropdown-options';
+                menu.id = 'neoSelectMenu' + index;
+                menu.setAttribute('role', 'listbox');
+                trigger.setAttribute('aria-controls', menu.id);
+                const item = { select, wrapper, trigger, menu };
+                select.querySelectorAll('option').forEach(option => {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'dropdown-option';
+                    button.setAttribute('role', 'option');
+                    button.dataset.value = option.value;
+                    button.textContent = option.textContent;
+                    button.addEventListener('click', () => {
+                        select.value = option.value;
+                        select.dispatchEvent(new Event('change', { bubbles: true }));
+                        syncDropdowns();
+                        closeDropdown();
+                        trigger.focus();
+                    });
+                    menu.appendChild(button);
+                });
+                trigger.addEventListener('click', () => {
+                    const wasOpen = openDropdown === item;
+                    closeDropdown();
+                    if (wasOpen) return;
+                    const rect = trigger.getBoundingClientRect();
+                    const height = Math.min(230, menu.children.length * 38 + 8);
+                    const above = window.innerHeight - rect.bottom < height + 10 && rect.top > height + 10;
+                    menu.style.width = rect.width + 'px';
+                    menu.style.left = rect.left + 'px';
+                    menu.style.top = (above ? rect.top - height - 6 : rect.bottom + 6) + 'px';
+                    menu.style.maxHeight = height + 'px';
+                    wrapper.classList.add('active');
+                    trigger.setAttribute('aria-expanded', 'true');
+                    openDropdown = item;
+                });
+                wrapper.addEventListener('keydown', event => {
+                    if (event.key === 'Escape' && openDropdown === item) {
+                        event.preventDefault(); event.stopPropagation(); closeDropdown(); trigger.focus();
+                    } else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && openDropdown === item) {
+                        event.preventDefault(); event.stopPropagation();
+                        const buttons = Array.from(menu.children);
+                        const current = buttons.indexOf(document.activeElement);
+                        buttons[(current + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length].focus();
+                    }
+                });
+                wrapper.append(trigger, menu);
+                field.appendChild(wrapper);
+                dropdowns.set(select, item);
+            });
+            document.addEventListener('pointerdown', event => {
+                if (openDropdown && !openDropdown.wrapper.contains(event.target)) closeDropdown();
+            });
+            window.addEventListener('resize', closeDropdown);
+            document.addEventListener('scroll', event => {
+                if (openDropdown && !openDropdown.menu.contains(event.target)) closeDropdown();
+            }, true);
+            syncDropdowns();
+        }
         const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 
         function setStatus(message, isError) {
@@ -355,7 +471,9 @@
             storageCorrupt = false;
             if (serialized) {
                 try {
-                    profile = normalizeProfile(JSON.parse(serialized), username);
+                    const stored = JSON.parse(serialized);
+                    profile = normalizeProfile(stored, username);
+                    if (stored.motionDefaultsVersion !== 1) persistProfile(false);
                     return;
                 } catch (error) {
                     console.error('No se pudo leer el perfil guardado de NEO-Avatar-1.', error);
@@ -392,11 +510,7 @@
         function currentOptions() {
             if (profile.mode === 'automatic') {
                 return Object.assign(automaticOptions(), {
-                    animated: false,
-                    idle: false,
-                    blink: false,
-                    hover: false,
-                    gaze: false
+                    animated: true, idle: true, blink: true, hover: true, gaze: true
                 });
             }
             return cleanOptions(profile.options, username);
@@ -441,13 +555,14 @@
             stageTools.hidden = !editing;
             backLabel.textContent = editing ? 'Volver al perfil' : 'Volver a Ajustes';
             profileTitle.textContent = editing ? 'Personalizar avatar' : 'Perfil';
+            if (onboardingEditor) backLabel.textContent = 'Volver al recorrido';
             if (avatarAutoBtn) avatarAutoBtn.hidden = profile.mode === 'automatic';
             if (motionNote) motionNote.hidden = !reduceMotionQuery.matches;
         }
 
         function renderPreview() {
             const options = editing && draft ? draft : currentOptions();
-            drawAvatar(preview, options, profileOpen && editing);
+            drawAvatar(preview, options, true);
             document.getElementById('neoProfilePreviewName').textContent = username;
             const modeLabel = document.getElementById('neoProfileModeLabel');
             if (editing) {
@@ -462,7 +577,7 @@
 
         function renderCard() {
             document.getElementById('settingsProfileName').textContent = username;
-            drawAvatar(document.getElementById('settingsProfileAvatar'), currentOptions(), false);
+            drawAvatar(document.getElementById('settingsProfileAvatar'), currentOptions(), true);
         }
 
         function createActionButton(iconName, label, ariaLabel, className, onClick) {
@@ -667,6 +782,7 @@
                 mouthField.classList.toggle('is-disabled', !enabled);
                 const select = mouthField.querySelector('select');
                 if (select) select.disabled = !enabled;
+                syncDropdowns();
             }
             if (key === 'frame') syncFrameVisual(value);
         }
@@ -686,6 +802,7 @@
                 syncSwitchVisual(key, draft[key]);
             });
             updateControlVisibility('includeMouth', draft.includeMouth);
+            syncDropdowns();
             renderPreview();
         }
 
@@ -701,6 +818,10 @@
         }
 
         function closeEditorWithoutSaving() {
+            if (onboardingEditor) {
+                finishOnboardingEditor();
+                return;
+            }
             editing = false;
             draft = null;
             draftInitialSig = '';
@@ -734,6 +855,7 @@
                 draft = null;
                 draftInitialSig = '';
                 renderAll();
+                if (onboardingEditor) finishOnboardingEditor();
                 setStatus('Avatar personalizado guardado en este dispositivo.');
                 notifyToast('Avatar guardado correctamente', 'check');
             }
@@ -1102,6 +1224,108 @@
             renderProfileData();
         }
 
+        function renderOnboardingAvatar() {
+            if (!onboardingCard || !onboardingName) return;
+            const visible = Boolean(onboardingSavedName && onboardingName.value.trim() === onboardingSavedName);
+            onboardingCard.hidden = !visible;
+            if (visible) drawAvatar(document.getElementById('onboardingAvatarPreview'), currentOptions(), true);
+        }
+
+        function prepareOnboarding() {
+            if (!onboardingName) return;
+            const stored = (localStorage.getItem('username') || '').trim();
+            onboardingName.value = stored;
+            onboardingSavedName = stored || null;
+            if (onboardingStatus) onboardingStatus.textContent = '';
+            renderOnboardingAvatar();
+        }
+
+        function saveOnboardingName() {
+            const value = onboardingName.value.trim();
+            if (!value || value.length > 32 || /[\u0000-\u001f\u007f]/.test(value)) {
+                onboardingStatus.textContent = 'Escribe un nombre de 1 a 32 caracteres.';
+                onboardingName.focus();
+                return;
+            }
+            if (existingUsername) {
+                existingUsername.value = value;
+                existingUsername.dispatchEvent(new Event('input', { bubbles: true }));
+                existingUsername.dispatchEvent(new Event('change', { bubbles: true }));
+            } else {
+                localStorage.setItem('username', value);
+                updateUsernameDisplay();
+                persistProfile(true);
+            }
+            onboardingName.value = value;
+            onboardingSavedName = value;
+            onboardingStatus.textContent = 'Nombre guardado en este dispositivo.';
+            renderOnboardingAvatar();
+        }
+
+        function openOnboardingEditor() {
+            if (onboardingEditor) return;
+            const placeholder = document.createComment('neo-profile-view');
+            profileView.before(placeholder);
+            const dialog = document.createElement('div');
+            dialog.className = 'neo-onboarding-editor popup-entering';
+            dialog.setAttribute('role', 'dialog');
+            dialog.setAttribute('aria-modal', 'true');
+            dialog.setAttribute('aria-labelledby', 'neoProfileTitle');
+            dialog.addEventListener('keydown', event => {
+                if (document.querySelector('.custom-modal.active')) return;
+                if (event.key === 'Escape' || event.key === 'BrowserBack') {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    requestCancelEditing();
+                } else if (event.key === 'Tab') {
+                    const focusable = Array.from(dialog.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), summary, a[href]'))
+                        .filter(element => element.getClientRects().length);
+                    if (!focusable.length) return;
+                    if (event.shiftKey && document.activeElement === focusable[0]) {
+                        event.preventDefault();
+                        focusable[focusable.length - 1].focus();
+                    } else if (!event.shiftKey && document.activeElement === focusable[focusable.length - 1]) {
+                        event.preventDefault();
+                        focusable[0].focus();
+                    }
+                }
+            });
+            document.body.appendChild(dialog);
+            dialog.appendChild(profileView);
+            requestAnimationFrame(() => requestAnimationFrame(() => dialog.classList.remove('popup-entering')));
+            onboardingEditor = { placeholder, dialog };
+            onboardingModal.inert = true;
+            onboardingModal.setAttribute('aria-modal', 'false');
+            profileOpen = true;
+            profileView.hidden = false;
+            startEditing();
+            backLabel.textContent = 'Volver al recorrido';
+            backBtn.focus();
+        }
+
+        function finishOnboardingEditor() {
+            if (!onboardingEditor) return;
+            const { placeholder, dialog } = onboardingEditor;
+            if (dialog.classList.contains('popup-closing')) return;
+            closeDropdown();
+            dialog.classList.add('popup-closing');
+            setTimeout(() => {
+            onboardingEditor = null;
+            editing = false;
+            profileOpen = false;
+            draft = null;
+            draftInitialSig = '';
+            profileView.hidden = true;
+            placeholder.replaceWith(profileView);
+            dialog.remove();
+            onboardingModal.inert = false;
+            onboardingModal.setAttribute('aria-modal', 'true');
+            renderAll();
+            renderOnboardingAvatar();
+            document.getElementById('onboardingCustomizeAvatar')?.focus();
+            }, 200);
+        }
+
         function openProfile() {
             profileOpen = true;
             editing = false;
@@ -1121,6 +1345,7 @@
                 requestCancelEditing();
                 return;
             }
+            if (onboardingEditor) { finishOnboardingEditor(); return; }
             profileOpen = false;
             profileView.hidden = true;
             settingsLayout.hidden = false;
@@ -1421,12 +1646,24 @@
         if (typeof reduceMotionQuery.addEventListener === 'function') {
             reduceMotionQuery.addEventListener('change', () => {
                 if (motionNote) motionNote.hidden = !reduceMotionQuery.matches;
+                renderCard();
                 if (profileOpen) renderPreview();
+                renderOnboardingAvatar();
             });
         }
 
+        setupDropdowns();
         readProfile();
         renderAll();
+        document.getElementById('onboardingSaveName')?.addEventListener('click', saveOnboardingName);
+        onboardingName?.addEventListener('input', () => {
+            if (onboardingStatus) onboardingStatus.textContent = '';
+            renderOnboardingAvatar();
+        });
+        onboardingName?.addEventListener('keydown', event => {
+            if (event.key === 'Enter') { event.preventDefault(); saveOnboardingName(); }
+        });
+        document.getElementById('onboardingCustomizeAvatar')?.addEventListener('click', openOnboardingEditor);
 
         const incomingAvatar = new URL(location.href).searchParams.get('avatar');
         if (incomingAvatar) {
@@ -1442,6 +1679,10 @@
 
         window.NeoAvatarProfile = {
             storageKey: STORAGE_KEY,
+            prepareOnboarding,
+            showOnboardingAvatar: renderOnboardingAvatar,
+            saveOnboardingName,
+            isOnboardingNameSaved: () => Boolean(onboardingSavedName && onboardingName?.value.trim() === onboardingSavedName),
             getBackupProfile() {
                 if (storageCorrupt) {
                     const raw = localStorage.getItem(STORAGE_KEY);
