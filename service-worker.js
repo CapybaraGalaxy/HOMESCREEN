@@ -1,4 +1,4 @@
-const CACHE_NAME = "homescreen-cache-v10.9-screen-collections";
+const CACHE_NAME = "homescreen-cache-v10.11-elastic-demo";
 const CORE = [
     "./",
     "./index.html",
@@ -24,6 +24,8 @@ const CORE = [
     "./js/window-manager.js",
     "./js/custom-tools.js",
     "./js/wallpaper-editor.js",
+    "./js/screen-configurations.js",
+    "./js/elastic-demo.js",
     "./js/homescreen-profiles.js",
     "./lucide.min.js",
     "./changelog.js",

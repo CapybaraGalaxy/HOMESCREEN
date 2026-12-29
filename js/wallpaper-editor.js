@@ -1,7 +1,8 @@
 (() => {
     const galleryKey = 'wallpaperGallery';
     const activeKey = 'wallpaperGalleryActive';
-    const appearanceKeys = ['clockStyle', 'fontFamily', 'showSeconds', 'showBattery', 'timeFormat', 'wallpaperClockSize', 'wallpaperClockColor', 'wallpaperShowDate'];
+    const visualKeys = ['layoutMode', 'hideFolderLabels', 'noblur', 'glassOpacity', 'hideWelcome', 'hideWelcomeAlways', 'welcomeAnimation', 'welcomeDuration', 'greetingPack'];
+    const appearanceKeys = ['clockStyle', 'fontFamily', 'wallpaperClockFont', 'showSeconds', 'showBattery', 'timeFormat', 'wallpaperClockSize', 'wallpaperClockColor', 'wallpaperShowDate', ...visualKeys];
     const builtins = [
         { id: 'particles', type: 'builtin', name: 'Partículas NEO' },
         { id: 'aurora', type: 'builtin', name: 'Aurora' },
@@ -14,8 +15,10 @@
         { id: 'none', type: 'builtin', name: 'Sin fondo' }
     ];
     let layer, objectUrl, editor, draft, original, profiles, selected, previousFocus, tab = 'background', filter = 'all';
-    let renderVersion = 0, legacyAvailable = false;
+    let renderVersion = 0, legacyAvailable = false, hoverPreview, hoverTarget, hoverBackground;
     let thumbnailUrls = [];
+    let previewDisposers = [];
+    const collectionPositions = new Map();
     let tabAnimation, tabChange = 0;
     function syncDropdown(select) {
         const dropdown = select.parentElement.querySelector('.wp-dropdown');
@@ -128,13 +131,23 @@
         const font = values.fontFamily || 'Outfit';
         const fontStack = font === 'system' ? 'system-ui, sans-serif' : font === 'monospace' ? 'monospace' :
             "'" + font.replace(/'/g, '') + "', sans-serif";
-        document.documentElement.style.setProperty('--font-main', fontStack);
-        clock.classList.remove('clock-digital', 'clock-analog-wide', 'clock-analog-hands');
-        clock.classList.add('clock-' + (values.clockStyle || 'digital'));
         const scale = (Number(values.wallpaperClockSize) || 100) / 100;
         clock.style.fontSize = 'clamp(2rem, ' + (12 * scale) + 'vw, ' + (6 * scale) + 'rem)';
         clock.style.color = values.wallpaperClockColor || '';
-        clock.style.fontFamily = fontStack;
+        const clockFont = values.wallpaperClockFont || font;
+        clock.style.fontFamily = clockFont === 'system' ? 'system-ui, sans-serif' : clockFont === 'monospace' ? 'monospace' : "'" + clockFont.replace(/'/g, '') + "', sans-serif";
+        const changed = [];
+        visualKeys.forEach(key => {
+            if (values[key] != null && localStorage.getItem(key) !== values[key]) {
+                localStorage.setItem(key, values[key]); changed.push(key);
+            } else if (values[key] == null && localStorage.getItem(key) !== null) {
+                localStorage.removeItem(key); changed.push(key);
+            }
+        });
+        if (changed.length) window.refreshHomescreenAppearance?.(changed);
+        document.documentElement.style.setProperty('--font-main', fontStack);
+        clock.classList.remove('clock-digital', 'clock-analog-wide', 'clock-analog-hands');
+        clock.classList.add('clock-' + (values.clockStyle || 'digital'));
         document.getElementById('date').style.display = values.wallpaperShowDate === 'false' ? 'none' : '';
         clock.classList.toggle('clock-hide-seconds', values.showSeconds === 'false');
         const now = new Date();
@@ -150,34 +163,73 @@
         if (typeof syncAnalogClockAnimation === 'function') syncAnalogClockAnimation();
     }
     async function paint(profile) {
+        const version = ++renderVersion;
         const values = profile.appearance || appearance();
         profile = sourceOf(profile);
-        clearLayer();
-        const version = renderVersion;
-        if (profile.type === 'builtin' || profile.type === 'legacy') {
+        let asset, nextLayer, nextUrl;
+        if (!['builtin', 'legacy'].includes(profile.type)) {
+            asset = await getBackgroundAsset('gallery:' + profile.id);
+            if (version !== renderVersion || !asset) return;
+            nextLayer = document.createElement('div');
+            nextLayer.id = 'wallpaperGalleryLayer';
+            nextLayer.setAttribute('aria-hidden', 'true');
+            if (profile.type === 'html') {
+                const frame = document.createElement('iframe');
+                frame.setAttribute('sandbox', 'allow-scripts');
+                frame.tabIndex = -1;
+                frame.title = 'Fondo HTML';
+                const ready = new Promise(resolve => {
+                    frame.onload = resolve;
+                    setTimeout(resolve, 1500);
+                });
+                frame.srcdoc = asset.html || '';
+                nextLayer.append(frame);
+                nextLayer.removeAttribute('id');
+                nextLayer.style.visibility = 'hidden';
+                document.body.append(nextLayer);
+                await ready;
+                nextLayer.id = 'wallpaperGalleryLayer';
+            } else if (asset.blob) {
+                nextUrl = URL.createObjectURL(asset.blob);
+                const image = new Image();
+                image.src = nextUrl;
+                try { await image.decode(); } catch { URL.revokeObjectURL(nextUrl); throw new Error('No se pudo cargar la imagen.'); }
+                nextLayer.style.backgroundImage = 'url("' + nextUrl + '")';
+            }
+        }
+        if (version !== renderVersion) {
+            nextLayer?.remove();
+            if (nextUrl) URL.revokeObjectURL(nextUrl);
+            return;
+        }
+        const backdrop = document.getElementById('wallpaperBackdrop');
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('super-performance');
+        let cover;
+        if (!reduced && editor && !editor.hidden) {
+            cover = document.createElement('div');
+            cover.className = 'wp-background-transition';
+            const style = getComputedStyle(backdrop);
+            cover.style.background = layer ? getComputedStyle(layer).background : style.opacity === '0' ? getComputedStyle(document.body).backgroundColor : style.background;
+            if (layer?.querySelector('iframe')) cover.remove();
+            else document.body.append(cover);
+        }
+        const oldLayer = layer, oldUrl = objectUrl;
+        layer = null; objectUrl = null;
+        oldLayer?.remove();
+        if (['builtin', 'legacy'].includes(profile.type)) {
             applyWallpaperType(profile.type === 'legacy' ? 'custom' : profile.id, false);
             if (profile.type === 'legacy') await renderCustomWallpaper();
         } else {
             applyWallpaperType('none', false);
-            const asset = await getBackgroundAsset('gallery:' + profile.id);
-            if (version !== renderVersion || !asset) return;
-            layer = document.createElement('div');
-            layer.id = 'wallpaperGalleryLayer';
-            layer.setAttribute('aria-hidden', 'true');
-            if (profile.type === 'html') {
-                const frame = document.createElement('iframe');
-                frame.setAttribute('sandbox', 'allow-scripts');
-                frame.setAttribute('tabindex', '-1');
-                frame.title = 'Fondo HTML';
-                frame.srcdoc = asset.html || '';
-                layer.append(frame);
-            } else if (asset.blob) {
-                objectUrl = URL.createObjectURL(asset.blob);
-                layer.style.backgroundImage = 'url("' + objectUrl + '")';
-            }
-            document.body.append(layer);
+            layer = nextLayer; objectUrl = nextUrl;
+            if (layer) { layer.style.visibility = ''; if (!layer.isConnected) document.body.append(layer); }
         }
+        if (oldUrl) URL.revokeObjectURL(oldUrl);
         if (version === renderVersion) paintAppearance(values);
+        if (cover?.isConnected) {
+            const fade = cover.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease-out' });
+            fade.finished.catch(() => {}).finally(() => cover.remove());
+        }
     }
     function allProfiles() {
         const legacy = legacyAvailable || localStorage.getItem('backgroundType') === 'custom';
@@ -239,6 +291,23 @@
     }
     function selectedProfile() { return allProfiles().find(p => p.id === selected) || builtins[0]; }
     window.HomescreenScreens = {
+        captureVisual() {
+            profiles = read();
+            const value = current();
+            return { backgroundId: sourceOf(value).id, appearance: { ...value.appearance } };
+        },
+        async activateVisual(visual) {
+            profiles = read();
+            const target = allProfiles().find(p => p.id === visual.backgroundId) ||
+                builtins.find(p => p.id === visual.backgroundId) || builtins.find(p => p.id === 'none');
+            const value = { ...target, appearance: { ...visual.appearance } };
+            persistProfile(value);
+            await paint(value);
+        },
+        async refresh() {
+            profiles = read();
+            await paint(current());
+        },
         list() {
             profiles = read();
             const saved = readAppearances();
@@ -265,7 +334,7 @@
         currentId() { profiles = read(); return current().id; },
         async preview(id) {
             profiles = read();
-            const profile = allProfiles().find(item => item.id === id);
+            const profile = allProfiles().find(item => item.id === id) || builtins.find(item => item.id === id);
             if (!profile) throw new Error('No se encontró la pantalla.');
             const source = sourceOf(profile);
             const asset = source.type === 'legacy' ? await getBackgroundAsset('original')
@@ -346,9 +415,12 @@
         if (status) status.textContent = error?.message || 'No se pudo cargar el fondo.';
     }
     function render() {
+        previewDisposers.forEach(dispose => dispose());
+        previewDisposers = [];
         thumbnailUrls.forEach(url => URL.revokeObjectURL(url));
         thumbnailUrls = [];
         const gallery = editor.querySelector('.wp-gallery');
+        gallery.querySelectorAll('[data-collection]').forEach(track => collectionPositions.set(track.dataset.collection, track.scrollLeft));
         gallery.replaceChildren();
         const visibleProfiles = allProfiles().filter(profile => profile.type !== 'preset' && (filter === 'all' ||
             (filter === 'photo' ? ['image', 'legacy'].includes(profile.type) : profile.type === filter)));
@@ -358,6 +430,7 @@
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'wp-tile';
+            button.dataset.backgroundId = profile.id;
             const name = document.createElement('span');
             name.className = 'wp-tile-name';
             name.textContent = profile.name;
@@ -369,15 +442,15 @@
             button.setAttribute('aria-pressed', String(profile.id === selected));
             const colors = { particles: '#24344b', aurora: 'linear-gradient(135deg,#345579,#543b68,#23483f)', orbit: 'radial-gradient(ellipse at 70% 30%,#46516a,#151722)', none: '#222' };
             button.style.background = window.HomescreenWallpaper?.types.find(t => t.type === source.id)?.background || colors[source.id] || '#343642';
-            if (source.type === 'image') {
-                getBackgroundAsset('gallery:' + source.id).then(asset => {
-                    if (!asset?.blob || !button.isConnected) return;
-                    const url = URL.createObjectURL(asset.blob);
-                    thumbnailUrls.push(url);
-                    button.style.backgroundImage = 'url("' + url + '")';
-                }).catch(report);
+            const scene = document.createElement('span');
+            scene.className = 'wp-tile-scene';
+            scene.setAttribute('aria-hidden', 'true');
+            button.prepend(scene);
+            if (window.HomescreenPreview) {
+                previewDisposers.push(window.HomescreenPreview.mount(scene, () => window.HomescreenScreens.preview(profile.id)));
             }
             button.onclick = () => {
+                hoverBackground = null;
                 transitionPreview(async () => {
                     selected = profile.id;
                     if (original.type === 'preset') {
@@ -389,17 +462,42 @@
                     await paint(draft);
                 });
             };
-            gallery.append(button);
+            const group = window.HomescreenScreens?.collections().find(g => g.items.some(p => p.id === profile.id));
+            if (group) {
+                let track = gallery.querySelector('[data-collection="' + group.id + '"]');
+                if (!track) {
+                    const heading = document.createElement('h4');
+                    heading.textContent = group.name;
+                    track = document.createElement('div');
+                    track.className = 'wp-collection-track'; track.dataset.collection = group.id;
+                    gallery.append(heading, track);
+                }
+                track.append(button);
+            } else gallery.append(button);
+        });
+        gallery.querySelectorAll('[data-collection]').forEach(track => {
+            track.scrollLeft = collectionPositions.get(track.dataset.collection) || 0;
+            track.addEventListener('scroll', () => collectionPositions.set(track.dataset.collection, track.scrollLeft), { passive: true });
         });
         editor.querySelectorAll('[data-tab]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.tab === tab)));
         editor.querySelector('.wp-editor-tabs').dataset.active = tab;
-        editor.querySelector('.wp-background').hidden = tab !== 'background';
-        editor.querySelector('.wp-appearance').hidden = tab !== 'appearance';
+        if (!window.ScreenEditorPanels) {
+            editor.querySelector('.wp-background').hidden = tab !== 'background';
+            editor.querySelector('.wp-appearance').hidden = tab !== 'appearance';
+        }
         const a = draft.appearance;
         editor.querySelectorAll('[data-pref]').forEach(input => {
             const key = input.dataset.pref;
-            if (input.type === 'checkbox') input.checked = a[key] !== 'false' && (key !== 'showBattery' || a[key] === 'true');
-            else input.value = a[key] || input.dataset.default || '';
+            if (input.type === 'checkbox') input.checked = a[key] == null ? ['showSeconds', 'wallpaperShowDate', 'hideWelcome'].includes(key) : a[key] === 'true';
+            else input.value = a[key] || (key === 'wallpaperClockFont' ? a.fontFamily : null) ||
+                input.dataset.default || ({ layoutMode: 'pill', fontFamily: 'Outfit', glassOpacity: '50',
+                    greetingPack: 'greetings', welcomeAnimation: 'blur', welcomeDuration: '4' }[key] || '');
+            if (input.type === 'range') {
+                const min = Number(input.min), max = Number(input.max);
+                input.style.setProperty('--range-progress', ((Number(input.value) - min) / (max - min) * 100) + '%');
+                const output = editor.querySelector('[data-range-output="' + key + '"]');
+                if (output) output.textContent = input.value + (key === 'glassOpacity' ? '%' : ' s');
+            }
             input.closest('.wp-switch')?.classList.toggle('on', input.checked);
             if (input.tagName === 'SELECT') syncDropdown(input);
         });
@@ -407,6 +505,7 @@
         editor.querySelector('.wp-size-value').textContent = size.value + '%';
         size.style.setProperty('--range-progress', ((size.value - 50) / 100 * 100) + '%');
         editor.querySelector('.wp-color-value').textContent = editor.querySelector('[type="color"]').value.toUpperCase();
+        window.ScreenEditorPanels?.sync(editor, a);
     }
     async function addAsset(type, value, name) {
         const id = 'wp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
@@ -423,6 +522,21 @@
     }
     function close(save) {
         if (!editor) return;
+        if (!save && initialDraft && (JSON.stringify(draft) !== initialDraft || window.ScreenEditorPanels?.name() !== initialName)) {
+            if (editor.querySelector('.wp-discard-note')) return;
+            const note = document.createElement('div');
+            note.className = 'wp-discard-note';
+            note.setAttribute('role', 'alert');
+            note.innerHTML = '<span>Hay cambios sin guardar.</span><button type="button" class="modal-btn secondary">Descartar</button><button type="button" class="modal-btn">Seguir editando</button>';
+            editor.querySelector('.wp-editor-top').append(note);
+            note.querySelectorAll('button')[0].onclick = () => { initialDraft = null; close(false); };
+            note.querySelectorAll('button')[1].onclick = () => { note.remove(); editor.querySelector('.wp-cancel').focus(); };
+            note.querySelector('button').focus();
+            return;
+        }
+        previewDisposers.forEach(dispose => dispose());
+        previewDisposers = [];
+        hoverPreview = hoverTarget = hoverBackground = null;
         const final = save ? draft : original;
         if (save) {
             if (final.type === 'preset') {
@@ -436,9 +550,12 @@
         }
         paint(final).catch(console.error);
         editor.hidden = true;
-        document.body.classList.remove('wallpaper-editing');
+        document.body.classList.remove('wallpaper-editing', 'wp-detail-open');
         document.removeEventListener('keydown', onKey);
         if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
+        const complete = editorCompletion;
+        editorCompletion = null;
+        complete?.(save);
     }
     function onKey(event) {
         if (event.key === 'Escape') {
@@ -453,7 +570,7 @@
         }
         if (event.key === 'Tab') {
             const controls = [...editor.querySelectorAll('button:not([disabled]), select:not([disabled]), input:not([hidden]):not([disabled]), textarea')]
-                .filter(control => control.getClientRects().length);
+                .filter(control => control.getClientRects().length && getComputedStyle(control).visibility !== 'hidden' && !control.closest('[hidden]'));
             const first = controls[0], last = controls[controls.length - 1];
             if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
             else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
@@ -487,6 +604,7 @@
             checks.append(label);
         });
         document.body.append(editor);
+        window.ScreenEditorPanels?.mount(editor, editorConfigName);
         editor.querySelectorAll('select').forEach(enhanceDropdown);
         document.addEventListener('pointerdown', event => {
             if (!event.target.closest('.wp-dropdown')) closeDropdowns();
@@ -497,6 +615,57 @@
         document.body.insertBefore(previewFrame, document.getElementById('bgCanvas'));
         if (window.lucide) lucide.createIcons();
         editor.addEventListener('keydown', event => event.stopPropagation());
+        editor.addEventListener('pointermove', event => {
+            const range = event.target.closest('input[type="range"][data-pref]');
+            if (!range || event.pointerType !== 'mouse' || event.buttons || !draft) return;
+            const rect = range.getBoundingClientRect();
+            const fraction = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+            hoverTarget = range;
+            hoverPreview = { ...draft.appearance, [range.dataset.pref]: String(Math.round(Number(range.min) + fraction * (Number(range.max) - Number(range.min)))) };
+            paintAppearance(hoverPreview);
+        });
+        const previewTarget = event => {
+            if ((event.type === 'pointerover' && event.pointerType !== 'mouse') || !draft) return;
+            const tile = event.target.closest('[data-background-id]');
+            if (tile && tile !== hoverBackground) {
+                const profile = allProfiles().find(p => p.id === tile.dataset.backgroundId);
+                if (!profile) return;
+                hoverBackground = tile;
+                const preview = original.type === 'preset'
+                    ? { ...draft, sourceId: sourceOf(profile).id }
+                    : { ...profile, appearance: { ...draft.appearance } };
+                paint(preview).catch(report);
+                return;
+            }
+            const target = event.target.closest('.dropdown-option[data-value], [data-clock-style], .wp-check-row');
+            if (!target || target === hoverTarget) return;
+            let key, value;
+            if (target.matches('[data-clock-style]')) { key = 'clockStyle'; value = target.dataset.clockStyle; }
+            else if (target.matches('.dropdown-option')) {
+                key = target.closest('.wp-dropdown')?.parentElement.querySelector('select[data-pref]')?.dataset.pref;
+                value = target.dataset.value;
+            } else {
+                const input = target.querySelector('[data-pref]');
+                key = input?.dataset.pref; value = String(!input?.checked);
+            }
+            if (!key) return;
+            hoverTarget = target;
+            hoverPreview = { ...draft.appearance, [key]: value };
+            paintAppearance(hoverPreview);
+        };
+        editor.addEventListener('pointerover', previewTarget);
+        editor.addEventListener('focusin', previewTarget);
+        const leavePreview = event => {
+            if (hoverBackground && !hoverBackground.contains(event.relatedTarget)) {
+                hoverBackground = null;
+                if (draft && !editor.hidden) paint(draft).catch(report);
+            }
+            if (!hoverTarget || hoverTarget.contains(event.relatedTarget)) return;
+            hoverTarget = hoverPreview = null;
+            if (draft && !editor.hidden) paintAppearance(draft.appearance);
+        };
+        editor.addEventListener('pointerout', leavePreview);
+        editor.addEventListener('focusout', leavePreview);
         editor.querySelector('.wp-cancel').onclick = () => close(false);
         editor.querySelector('.wp-save').onclick = () => close(true);
         editor.querySelectorAll('[data-tab]').forEach(button => button.onclick = () => changeTab(button.dataset.tab));
@@ -507,7 +676,20 @@
             render();
         };
         editor.querySelectorAll('[data-pref]').forEach(input => input.oninput = () => {
+            hoverTarget = hoverPreview = null;
+            if (input.tagName === 'SELECT') syncDropdown(input);
             draft.appearance[input.dataset.pref] = input.type === 'checkbox' ? String(input.checked) : input.value;
+            if (input.dataset.pref === 'welcomeDuration') {
+                draft.appearance.welcomeDuration = String(Math.max(1, Math.min(30, Number(input.value) || 4)));
+            }
+            if (input.type === 'range') {
+                const min = Number(input.min), max = Number(input.max);
+                input.style.setProperty('--range-progress', ((Number(input.value) - min) / (max - min) * 100) + '%');
+                const output = editor.querySelector('[data-range-output="' + input.dataset.pref + '"]');
+                if (output) output.textContent = input.value + (input.dataset.pref === 'glassOpacity' ? '%' : ' s');
+            }
+            if (input.dataset.pref === 'greetingPack') window.ScreenEditorPanels?.sync(editor, draft.appearance);
+            if (input.dataset.pref === 'clockStyle') window.ScreenEditorPanels?.sync(editor, draft.appearance);
             input.closest('.wp-switch')?.classList.toggle('on', input.checked);
             if (input.dataset.pref === 'wallpaperClockSize') {
                 editor.querySelector('.wp-size-value').textContent = input.value + '%';
@@ -547,16 +729,27 @@
             } catch (error) { report(error); }
         };
     }
+    let editorCompletion, editorConfigName, initialDraft, initialName;
     window.openWallpaperEditor = (options = {}) => {
+        editorCompletion = options.onComplete || null;
+        editorConfigName = options.name || 'Mi configuración';
         previousFocus = options.returnFocus || document.activeElement;
         if (!editor) build();
+        const updateMobileScale = () => document.body.style.setProperty('--wp-mobile-scale', String(Math.min(.88, .36 * innerHeight / innerWidth)));
+        updateMobileScale();
+        const name = editor.querySelector('.wp-config-name');
+        if (name) name.value = editorConfigName;
         profiles = read();
         original = current();
         draft = { ...original, appearance: { ...original.appearance } };
+        initialDraft = JSON.stringify(draft);
+        initialName = editorConfigName;
+        editor.querySelector('.wp-discard-note')?.remove();
         selected = sourceOf(draft).id;
         tab = 'background';
         filter = 'all';
         editor.hidden = false;
+        window.ScreenEditorPanels?.reset(editor);
         document.body.classList.add('wallpaper-editing');
         document.addEventListener('keydown', onKey, true);
         render();
@@ -574,6 +767,6 @@
         else paintAppearance(appearance());
     });
     setInterval(() => {
-        if (editor && !editor.hidden && draft) paintAppearance(draft.appearance);
+        if (editor && !editor.hidden && draft) paintAppearance(hoverPreview || draft.appearance);
     }, 1000);
 })();

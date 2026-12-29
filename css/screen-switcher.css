@@ -129,11 +129,11 @@ body:has(dialog[open]) .hs-trigger, body.wallpaper-editing .hs-trigger, body.zen
 /* The selector and editor share the real home preview transform. */
 body.screen-selector-open { background-color: #111219; }
 body.screen-selector-open :is(#wallpaperPreviewFrame, #bgCanvas, #wallpaperBackdrop, #wallpaperGalleryLayer, .ui-layer) {
-    scale: .61; translate: -18vw 0; clip-path: inset(0 round 28px);
+    scale: var(--hs-home-scale, .76); translate: 0 -25px; clip-path: inset(0 round 28px);
 }
 @media (max-width: 850px) {
     body.screen-selector-open :is(#wallpaperPreviewFrame, #bgCanvas, #wallpaperBackdrop, #wallpaperGalleryLayer, .ui-layer) {
-        scale: .52; translate: 0 -22dvh;
+        scale: var(--hs-home-scale, .76); translate: 0 -25px;
     }
 }
 @media (max-width: 600px) {
@@ -147,3 +147,101 @@ body.screen-selector-open :is(#wallpaperPreviewFrame, #bgCanvas, #wallpaperBackd
         animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important;
     }
 }
+
+/* A single centered screen carousel. */
+.hs-dialog {
+    --hs-stage-width: min(76vw, calc((100dvh - 120px) * var(--hs-ratio, 1.7778)), 1400px);
+    --hs-stage-height: calc(var(--hs-stage-width) / var(--hs-ratio, 1.7778));
+}
+.hs-surface { background: radial-gradient(ellipse at 12% 0%, #272727, #101010 55%, #080808); }
+.hs-content { padding: 0 0 max(12px, env(safe-area-inset-bottom)); }
+.hs-header, .hs-collection-header, .hs-card-name, .hs-card-edit, .hs-selection { display: none !important; }
+.hs-viewport { position: relative; overflow: hidden; }
+.hs-collection { height: 100%; padding: 0; }
+.hs-track {
+    height: 100%; box-sizing: border-box; align-items: center; gap: 48px;
+    padding: 0 max(0px, calc((100vw - var(--hs-stage-width)) / 2));
+    scroll-padding: 0; scroll-snap-type: x mandatory;
+}
+.hs-item { flex: 0 0 var(--hs-stage-width); scroll-snap-align: center; }
+.hs-card { border-radius: 22px; }
+.hs-preview { border-radius: 22px; box-shadow: none; background: #171717; }
+.hs-card.is-selected .hs-preview { box-shadow: none; }
+.hs-stage-controls { position: absolute; inset: 0; pointer-events: none; }
+.hs-stage-controls button { position: absolute; pointer-events: auto; width: 42px; height: 42px; background: #252525e8; }
+.hs-stage-controls .hs-stage-prev { top: calc(50% - 21px); right: calc(50% + var(--hs-stage-width) / 2 + 3px); }
+.hs-stage-controls .hs-stage-next { top: calc(50% - 21px); left: calc(50% + var(--hs-stage-width) / 2 + 3px); }
+.hs-stage-controls .hs-stage-close {
+    top: calc(50% - var(--hs-stage-height) / 2 + 10px);
+    left: calc(50% + var(--hs-stage-width) / 2 - 52px);
+    border-color: transparent; background: #202020e8;
+}
+.hs-stage-controls button[hidden] { display: none !important; }
+.hs-footer { position: relative; min-height: 50px; border: 0; padding: 0; }
+.hs-edit { background: linear-gradient(#292929, #202020); padding: 10px 24px; }
+.hs-edit svg { display: none; }
+.hs-create {
+    position: absolute; right: calc((100vw - var(--hs-stage-width)) / 2);
+    width: 42px; height: 42px; padding: 0; border-radius: 999px;
+    transition: width .25s var(--hs-ease), background .2s ease;
+}
+.hs-create span { display: none; }
+.hs-create:hover, .hs-create:focus-visible { width: 148px; }
+.hs-create:hover span, .hs-create:focus-visible span { display: inline; }
+.hs-dialog.is-visible:not(.is-leaving) .hs-surface { transition-delay: .32s; }
+.hs-dialog.is-visible:not(.is-leaving) .hs-content { transition-delay: .38s; }
+.hs-dialog.is-editor .hs-content { opacity: 1; transition: none; }
+.hs-dialog.is-editor .hs-footer, .hs-dialog.is-editor .hs-stage-controls,
+.hs-dialog.is-editor .hs-card:not(.is-selected) { opacity: 0; transition: opacity .16s ease; }
+.hs-dialog.is-editor .hs-surface { transition-duration: .44s; }
+@media (max-width: 600px) {
+    .hs-dialog { --hs-stage-width: min(86vw, calc((100dvh - 110px) * var(--hs-ratio, 1))); }
+    .hs-track { gap: 34px; }
+    .hs-stage-controls button { width: 32px; height: 32px; }
+    .hs-stage-controls .hs-stage-prev, .hs-stage-controls .hs-stage-next { top: calc(50% - 16px); }
+    .hs-stage-controls .hs-stage-close { left: calc(50% + var(--hs-stage-width) / 2 - 38px); top: calc(50% - var(--hs-stage-height) / 2 + 6px); }
+    .hs-create:hover, .hs-create:focus-visible { width: 42px; }
+    .hs-create:hover span, .hs-create:focus-visible span { display: none; }
+}
+
+/* Motion and interaction */
+.hs-dialog, #wallpaperEditor {
+    --motion-ease: cubic-bezier(.16, 1, .3, 1);
+}
+.hs-dialog .hs-surface { transition: opacity .24s var(--motion-ease) !important; }
+.hs-dialog .hs-content { transition: opacity .28s var(--motion-ease) !important; }
+.hs-dialog.is-visible .hs-surface, .hs-dialog.is-visible .hs-content { transition-delay: 0s !important; }
+.hs-track { scroll-behavior: smooth; }
+.hs-track.is-dragging { scroll-snap-type: none; scroll-behavior: auto; cursor: grabbing; user-select: none; }
+.hs-track.is-dragging * { cursor: grabbing; }
+.hs-card { -webkit-user-drag: none; }
+.hs-card iframe { user-select: none; }
+.hs-stage-controls .hs-icon:not([hidden]) { animation: hs-arrow-in .25s var(--motion-ease) both; }
+@keyframes hs-arrow-in { from { opacity: 0; scale: .88; } to { opacity: 1; scale: 1; } }
+.hs-create { overflow: hidden; white-space: nowrap; gap: 0; justify-content: flex-start; }
+.hs-create svg { flex: 0 0 16px; margin: 0 12px; }
+.hs-create span { display: inline !important; opacity: 0; transform: translateX(6px); transition: opacity .18s ease, transform .25s var(--motion-ease); }
+.hs-create:hover span, .hs-create:focus-visible span { opacity: 1; transform: translateX(0); }
+.hs-create { transition: width .3s var(--motion-ease), background .2s ease; }
+.hs-card.is-holding .hs-preview::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+    border: 3px solid transparent;
+    background: conic-gradient(#fff var(--hold-angle), transparent 0) border-box;
+    mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    animation: hs-hold .45s linear forwards;
+}
+@property --hold-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes hs-hold { to { --hold-angle: 360deg; } }
+.hs-stage-controls .hs-icon:focus-visible, .hs-create:focus-visible, #wallpaperEditor :focus-visible {
+    outline: 2px solid #fff; outline-offset: 3px;
+}
+@media (hover: none) {
+    .hs-create svg { margin: 0 12px; }
+    .hs-create span { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .hs-track { scroll-behavior: auto; }
+}
+
+.hs-card { touch-action: pan-x; }

@@ -1,5 +1,5 @@
 (() => {
-    const screens = () => window.HomescreenScreens;
+    const screens = () => window.HomescreenConfigurations;
     const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('super-performance');
     const icon = name => '<i data-lucide="' + name + '" aria-hidden="true"></i>';
     const icons = () => window.lucide?.createIcons();
@@ -7,7 +7,7 @@
     let lazy, resize, gesture, ghost, suppressClick = false, closing = false, openingFocus;
     const particleLoops = new Map();
 
-    function previewDocument(data) {
+    function previewDocument(data, ownedUrls = urls) {
         const doc = document.implementation.createHTMLDocument('Vista previa');
         const base = doc.createElement('base');
         base.href = new URL('./', location.href).href;
@@ -28,14 +28,18 @@
         const fontStack = font === 'system' ? 'system-ui, sans-serif' : font === 'monospace' ? 'monospace' :
             "'" + font.replace(/'/g, '') + "', sans-serif";
         doc.documentElement.style.setProperty('--font-main', fontStack);
+        doc.documentElement.style.setProperty('--glass', 'rgba(15,15,15,' + (Number(data.appearance?.glassOpacity) || 50) / 100 + ')');
         doc.body.className = [...document.body.classList].filter(c => /^(layout-|no-blur|super-performance)/.test(c)).join(' ');
+        doc.body.classList.toggle('layout-pill', data.appearance?.layoutMode === 'pill');
+        doc.body.classList.toggle('no-blur', data.appearance?.noblur === 'true');
+        doc.body.classList.toggle('hide-folder-labels', data.appearance?.hideFolderLabels === 'true');
         doc.body.style.backgroundColor = root.getPropertyValue('--bg').trim() || '#121212';
         const backdrop = doc.createElement('div');
         backdrop.id = 'wallpaperBackdrop';
         backdrop.style.opacity = '1';
         if (data.blob) {
             const url = URL.createObjectURL(data.blob);
-            urls.push(url);
+            ownedUrls.push(url);
             backdrop.style.backgroundImage = 'url("' + url + '")';
         } else if (data.background) backdrop.style.background = data.background;
         doc.body.append(backdrop);
@@ -62,7 +66,8 @@
                 clock.classList.remove('clock-digital', 'clock-analog-wide', 'clock-analog-hands');
                 clock.classList.add('clock-' + (a.clockStyle || 'digital'));
                 clock.style.color = a.wallpaperClockColor || '';
-                clock.style.fontFamily = fontStack;
+                const clockFont = a.wallpaperClockFont || font;
+                clock.style.fontFamily = clockFont === 'system' ? 'system-ui, sans-serif' : clockFont === 'monospace' ? 'monospace' : "'" + clockFont.replace(/'/g, '') + "', sans-serif";
                 const scale = (Number(a.wallpaperClockSize) || 100) / 100;
                 clock.style.fontSize = 'clamp(2rem,' + (12 * scale) + 'vw,' + (6 * scale) + 'rem)';
                 clock.classList.toggle('clock-hide-seconds', a.showSeconds === 'false');
@@ -72,6 +77,23 @@
             if (a.wallpaperShowDate === 'false') home.querySelector('#date')?.remove();
             const battery = home.querySelector('#batteryStatus');
             if (battery) battery.style.display = a.showBattery === 'true' ? 'inline-flex' : 'none';
+            const grid = home.querySelector('#toolsGrid');
+            if (grid) {
+                grid.classList.toggle('list-mode', a.layoutMode === 'list');
+                grid.classList.toggle('grid-mode', a.layoutMode === 'grid');
+            }
+            const greeting = home.querySelector('.greeting-wrapper');
+            if (a.hideWelcomeAlways === 'true') greeting?.classList.add('collapsed');
+            else if (greeting) {
+                greeting.classList.remove('collapsed');
+                const packs = window.HomescreenGreetingPacks || {};
+                const phrase = a.greetingPack === 'quotes' ? packs.citas?.[0] : packs.generales?.[2];
+                const message = greeting.querySelector('.welcome-message');
+                if (phrase && message) {
+                    message.textContent = phrase.replace(/\{user\}/g, localStorage.getItem('username') || 'Usuario');
+                    message.style.opacity = '1';
+                }
+            }
             home.querySelectorAll('script').forEach(node => node.remove());
             doc.body.append(home);
         }
@@ -160,12 +182,55 @@
             sizePreview(preview);
         }).catch(() => { preview.textContent = 'Vista previa no disponible'; });
     }
+    // Shared by the selector and the wallpaper gallery.
+    window.HomescreenPreview = {
+        mount(preview, getData) {
+            let frame, visible = false, disposed = false, loading = false;
+            const ownedUrls = [];
+            const update = () => {
+                if (disposed || !frame?.contentDocument) return;
+                if (visible && !document.hidden && frame.particles) startParticles(frame);
+                else stopParticles(frame);
+            };
+            const observer = new IntersectionObserver(async entries => {
+                visible = entries[0].isIntersecting;
+                if (visible && !frame && !loading) {
+                    loading = true;
+                    try {
+                        const data = await getData();
+                        if (disposed) return;
+                        frame = document.createElement('iframe');
+                        frame.title = 'Vista previa del fondo';
+                        frame.tabIndex = -1;
+                        frame.setAttribute('sandbox', 'allow-same-origin');
+                        frame.particles = data.id === 'particles';
+                        frame.onload = () => { if (!disposed) { preview.classList.add('is-loaded'); update(); } };
+                        frame.srcdoc = previewDocument(data, ownedUrls);
+                        preview.append(frame);
+                        sizePreview(preview);
+                    } catch { preview.classList.add('is-unavailable'); }
+                    finally { loading = false; }
+                }
+                update();
+            }, { rootMargin: '100px', threshold: .01 });
+            const sizes = new ResizeObserver(() => sizePreview(preview));
+            observer.observe(preview); sizes.observe(preview);
+            document.addEventListener('visibilitychange', update);
+            return () => {
+                disposed = true; observer.disconnect(); sizes.disconnect();
+                document.removeEventListener('visibilitychange', update);
+                if (frame) { stopParticles(frame); frame.remove(); }
+                ownedUrls.forEach(url => URL.revokeObjectURL(url));
+            };
+        }
+    };
     function notice(message) { dialog.querySelector('.hs-status').textContent = message || ''; }
     function select(card) {
         if (!card || selected === card) return;
         selected = card;
         cards.forEach(item => item.classList.toggle('is-selected', item === card));
         dialog.querySelector('.hs-selection').textContent = card.dataset.name;
+        updateStageArrows();
     }
     function hideDelete() { dialog.querySelector('.hs-delete-zone').hidden = true; }
     function showDelete(card) {
@@ -174,15 +239,76 @@
         zone.dataset.id = card.dataset.id;
         zone.hidden = false;
     }
+    // Native touch scrolling keeps platform momentum. Mouse dragging uses the same track.
+    function enableTrackDrag(track) {
+        let drag, animation = 0, blockClick = false;
+        const stop = () => {
+            cancelAnimationFrame(animation);
+            track.classList.remove('is-dragging');
+        };
+        track.addEventListener('pointerdown', event => {
+            stop();
+            if (event.pointerType !== 'mouse' || event.button !== 0) return;
+            drag = { id: event.pointerId, x: event.clientX, left: track.scrollLeft,
+                last: event.clientX, time: performance.now(), velocity: 0 };
+        });
+        track.addEventListener('pointermove', event => {
+            if (!drag || drag.id !== event.pointerId) return;
+            const dx = event.clientX - drag.x;
+            if (!track.classList.contains('is-dragging') && Math.abs(dx) < 6) return;
+            if (!track.classList.contains('is-dragging')) {
+                track.classList.add('is-dragging');
+                track.setPointerCapture?.(event.pointerId);
+                blockClick = true;
+            }
+            const now = performance.now();
+            drag.velocity = (drag.last - event.clientX) / Math.max(8, now - drag.time);
+            drag.last = event.clientX; drag.time = now;
+            track.scrollLeft = drag.left - dx;
+        });
+        const finish = event => {
+            if (!drag || drag.id !== event.pointerId) return;
+            const velocity = performance.now() - drag.time < 80 ? drag.velocity : 0;
+            const moved = track.classList.contains('is-dragging');
+            drag = null;
+            if (!moved) return;
+            let speed = reduced() ? 0 : Math.max(-2.5, Math.min(2.5, velocity));
+            let last = performance.now();
+            const coast = now => {
+                const dt = Math.min(32, now - last); last = now;
+                const before = track.scrollLeft;
+                track.scrollLeft += speed * dt;
+                speed *= Math.pow(.92, dt / 16);
+                if (Math.abs(speed) > .04 && Math.abs(track.scrollLeft - before) > .1) animation = requestAnimationFrame(coast);
+                else {
+                    stop();
+                    const items = [...track.children];
+                    const center = track.scrollLeft + track.clientWidth / 2;
+                    const nearest = items.reduce((best, item) => !best ||
+                        Math.abs(item.offsetLeft + item.offsetWidth / 2 - center) < Math.abs(best.offsetLeft + best.offsetWidth / 2 - center) ? item : best, null);
+                    if (nearest) track.scrollTo({ left: nearest.offsetLeft + nearest.offsetWidth / 2 - track.clientWidth / 2, behavior: reduced() ? 'instant' : 'smooth' });
+                }
+            };
+            animation = requestAnimationFrame(coast);
+            setTimeout(() => { blockClick = false; }, 350);
+        };
+        track.addEventListener('pointerup', finish);
+        track.addEventListener('pointercancel', finish);
+        track.addEventListener('click', event => {
+            if (blockClick) { event.preventDefault(); event.stopImmediatePropagation(); blockClick = false; }
+        }, true);
+    }
     function bindDrag(card) {
         card.addEventListener('pointerdown', event => {
             if (event.button !== 0 || !screens().canRemove(card.dataset.id)) return;
             hideDelete();
             suppressClick = false;
             const item = { id: event.pointerId, x: event.clientX, y: event.clientY, card };
+            card.style.setProperty('--hold-progress', '0');
+            card.classList.add('is-holding');
             item.timer = setTimeout(() => {
                 if (gesture !== item) return;
-                item.held = true; suppressClick = true; showDelete(card);
+                item.held = true; card.classList.remove('is-holding'); suppressClick = true; showDelete(card);
             }, 450);
             gesture = item;
         });
@@ -197,6 +323,13 @@
         viewport.replaceChildren();
         cards = [];
         groups = screens().collections();
+        if (!groups.length) {
+            const empty = document.createElement('div');
+            empty.className = 'hs-empty';
+            empty.innerHTML = '<h2>A鷑 no tienes configuraciones</h2><p>Crea una para guardarla y volver a ella cuando quieras.</p>';
+            viewport.append(empty);
+        }
+        dialog.querySelector('.hs-edit').hidden = !groups.length;
         dialog.querySelector('.hs-restore').hidden = !screens().hasHidden();
         resize = new ResizeObserver(entries => entries.forEach(entry => {
             if (entry.target.classList.contains('hs-preview')) sizePreview(entry.target);
@@ -225,6 +358,7 @@
             arrows.className = 'hs-collection-arrows';
             const track = document.createElement('div');
             track.className = 'hs-track';
+            enableTrackDrag(track);
             const move = direction => track.scrollBy({ left: direction * track.clientWidth * .8, behavior: reduced() ? 'instant' : 'smooth' });
             for (const [direction, name] of [[-1, 'chevron-left'], [1, 'chevron-right']]) {
                 const button = document.createElement('button');
@@ -256,10 +390,10 @@
                 itemWrap.append(card, edit);
                 track.append(itemWrap); cards.push(card);
                 resize.observe(preview); lazy.observe(card); bindDrag(card);
-                card.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') select(card); });
                 card.addEventListener('focus', () => select(card));
                 card.onclick = () => {
                     if (suppressClick) { suppressClick = false; return; }
+                    if (item.id === '__current') { close(false); return; }
                     hideDelete(); applyAndClose(item.id, false);
                 };
             });
@@ -267,15 +401,34 @@
                 arrows.children[0].disabled = track.scrollLeft < 2;
                 arrows.children[1].disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 2;
             };
-            track.addEventListener('scroll', updateArrows, { passive: true });
+            track.addEventListener('scroll', () => {
+                updateArrows();
+                const center = track.getBoundingClientRect().left + track.clientWidth / 2;
+                const nearest = [...track.querySelectorAll('.hs-card')].reduce((best, card) => {
+                    const r = card.getBoundingClientRect(), distance = Math.abs(r.left + r.width / 2 - center);
+                    return !best || distance < best.distance ? { card, distance } : best;
+                }, null);
+                if (nearest) select(nearest.card);
+                updateStageArrows();
+            }, { passive: true });
             track.updateArrows = updateArrows;
             resize.observe(track);
             requestAnimationFrame(updateArrows);
             section.updateArrows = updateArrows;
         });
+        const stageControls = document.createElement('div');
+        stageControls.className = 'hs-stage-controls';
+        stageControls.innerHTML = '<button type="button" class="hs-stage-prev hs-icon" aria-label="Anterior">' + icon('chevron-left') + '</button>' +
+            '<button type="button" class="hs-stage-next hs-icon" aria-label="Siguiente">' + icon('chevron-right') + '</button>' +
+            '<button type="button" class="hs-stage-close hs-icon" aria-label="Cerrar">' + icon('x') + '</button>';
+        viewport.append(stageControls);
+        stageControls.querySelector('.hs-stage-prev').onclick = () => moveStage(-1);
+        stageControls.querySelector('.hs-stage-next').onclick = () => moveStage(1);
+        stageControls.querySelector('.hs-stage-close').onclick = () => close();
         selected = null;
         const active = cards.find(card => card.dataset.id === screens().currentId()) || cards[0];
         select(active);
+        updateStageArrows();
         if (active) {
             const track = active.closest('.hs-track');
             const cardRect = active.getBoundingClientRect(), trackRect = track.getBoundingClientRect();
@@ -284,6 +437,21 @@
             loadPreview(active, token);
         }
         icons();
+    }
+    function moveStage(direction) {
+        const index = cards.indexOf(selected);
+        const card = cards[index + direction];
+        if (!card) return;
+        const track = card.closest('.hs-track'), r = card.getBoundingClientRect(), t = track.getBoundingClientRect();
+        track.scrollBy({ left: r.left + r.width / 2 - t.left - t.width / 2, behavior: reduced() ? 'instant' : 'smooth' });
+        select(card);
+    }
+    function updateStageArrows() {
+        if (!dialog) return;
+        const index = cards.indexOf(selected);
+        const prev = dialog.querySelector('.hs-stage-prev'), next = dialog.querySelector('.hs-stage-next');
+        if (prev) prev.hidden = index <= 0;
+        if (next) next.hidden = index >= cards.length - 1;
     }
     function finishClose(editor = false) {
         dialog.close();
@@ -294,24 +462,35 @@
         if (editor) window.focusWallpaperEditor?.();
         else (openingFocus?.isConnected ? openingFocus : trigger)?.focus({ preventScroll: true });
     }
-    function close(editor = false) {
+    async function close(editor = false, id = null) {
         if (!dialog?.open || closing) return;
         closing = true;
         if (editor) {
-            window.openWallpaperEditor?.({ fromSelector: true, returnFocus: openingFocus });
+            try { await screens().edit(id === '__current' ? null : id, { fromSelector: true, returnFocus: openingFocus }); }
+            catch (error) {
+                closing = false;
+                notice(error.message || 'No se pudo abrir la configuraci贸n.');
+                return;
+            }
         }
         document.body.classList.remove('screen-selector-open');
         dialog.classList.add('is-leaving');
-        if (editor) dialog.classList.add('is-editor');
-        if (reduced()) { finishClose(editor); return; }
-        setTimeout(() => finishClose(editor), editor ? 260 : 530);
+        if (editor) {
+            // The editor animates the real home surface. Remove the modal top layer
+            // immediately so its thumbnail never competes with the live preview.
+            finishClose(true);
+            return;
+        }
+        if (reduced()) { finishClose(false); return; }
+        setTimeout(() => finishClose(false), 350);
     }
     async function applyAndClose(id, edit) {
         if (closing || dialog.classList.contains('is-busy')) return;
+        if (edit) { close(true, id); return; }
         dialog.classList.add('is-busy');
         try {
             await screens().apply(id);
-            close(edit);
+            close(false);
         } catch (error) { notice(error.message || 'No se pudo aplicar la pantalla.'); }
         finally { dialog.classList.remove('is-busy'); }
     }
@@ -324,7 +503,7 @@
         const removing = kind === 'delete';
         prompt.innerHTML = '<form><div class="hs-prompt-icon">' + icon(removing ? 'trash-2' : 'panels-top-left') + '</div>' +
             '<h2>' + (removing ? 'Eliminar pantalla' : 'Crear personalizaci贸n') + '</h2><p>' +
-            (removing ? 'Se quitar谩 de la galer铆a. Los fondos integrados se pueden restaurar.' : 'Crea una personalizaci贸n a partir del fondo seleccionado.') + '</p>' +
+            (removing ? 'Se eliminar谩 esta configuraci贸n guardada.' : 'Crea una configuraci贸n.') + '</p>' +
             (removing ? '' : '<label>Nombre<input name="name" maxlength="40" required autocomplete="off"></label>') +
             '<div class="hs-prompt-actions"><button type="button" class="hs-cancel">Cancelar</button><button type="submit" class="hs-confirm">' +
             (removing ? 'Eliminar' : 'Crear y personalizar') + '</button></div><p class="hs-prompt-status" role="status"></p></form>';
@@ -354,19 +533,19 @@
         dialog = document.createElement('dialog');
         dialog.className = 'hs-dialog';
         dialog.setAttribute('aria-label', 'Cambiar pantalla');
-        dialog.innerHTML = '<div class="hs-surface"></div><div class="hs-content"><header class="hs-header"><div><h1>Fondos</h1><p>Explora las colecciones</p></div>' +
+        dialog.innerHTML = '<div class="hs-surface"></div><div class="hs-content"><header class="hs-header"><div><h1>Configuraciones</h1><p>Tu pantalla de inicio</p></div>' +
             '<button type="button" class="hs-restore" hidden>' + icon('rotate-ccw') + ' Restaurar fondos</button>' +
             '<button type="button" class="hs-close hs-icon" aria-label="Cerrar selector">' + icon('x') + '</button></header>' +
             '<main class="hs-viewport"></main><footer class="hs-footer"><span class="hs-selection"></span>' +
             '<button type="button" class="hs-edit">' + icon('sliders-horizontal') + ' Personalizar</button>' +
-            '<button type="button" class="hs-create">' + icon('plus') + ' Crear nuevo</button><p class="hs-status" role="status"></p></footer>' +
+            '<button type="button" class="hs-create" aria-label="Crear nuevo">' + icon('plus') + '<span>Crear nuevo</span></button><p class="hs-status" role="status"></p></footer>' +
             '<div class="hs-delete-zone" hidden><button type="button" class="hs-delete">' + icon('trash-2') + ' Eliminar</button>' +
             '<button type="button" class="hs-delete-cancel hs-icon" aria-label="Cancelar eliminaci贸n">' + icon('x') + '</button></div></div>';
         document.body.append(dialog);
         viewport = dialog.querySelector('.hs-viewport');
         dialog.querySelector('.hs-close').onclick = () => close();
-        dialog.querySelector('.hs-edit').onclick = () => selected && applyAndClose(selected.dataset.id, true);
-        dialog.querySelector('.hs-create').onclick = () => selected && ask('create', selected.dataset.id);
+        dialog.querySelector('.hs-edit').onclick = () => selected ? applyAndClose(selected.dataset.id, true) : close(true, null);
+        dialog.querySelector('.hs-create').onclick = () => close(true, null);
         dialog.querySelector('.hs-restore').onclick = () => { screens().restoreBuiltins(); render(); notice('Fondos integrados restaurados.'); };
         dialog.querySelector('.hs-delete').onclick = () => ask('delete', dialog.querySelector('.hs-delete-zone').dataset.id);
         dialog.querySelector('.hs-delete-cancel').onclick = hideDelete;
@@ -375,14 +554,16 @@
             if (!dialog.querySelector('.hs-delete-zone').hidden) hideDelete(); else close();
         });
         dialog.addEventListener('keydown', event => {
-            if (event.key === 'Delete' && selected && screens().canRemove(selected.dataset.id)) {
+            if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+                event.preventDefault(); moveStage(event.key === 'ArrowLeft' ? -1 : 1);
+            } else if (event.key === 'Delete' && selected && screens().canRemove(selected.dataset.id)) {
                 event.preventDefault(); showDelete(selected); dialog.querySelector('.hs-delete').focus();
             }
         });
         document.addEventListener('pointermove', event => {
             if (!gesture || gesture.id !== event.pointerId) return;
             if (!gesture.held && Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) > 12) {
-                clearTimeout(gesture.timer); gesture = null;
+                clearTimeout(gesture.timer); gesture.card.classList.remove('is-holding'); gesture = null;
             } else if (gesture.held && event.clientY < gesture.y - 35) {
                 showDelete(gesture.card);
                 if (!ghost) {
@@ -395,7 +576,16 @@
         const end = event => {
             if (!gesture || gesture.id !== event.pointerId) return;
             clearTimeout(gesture.timer);
-            if (gesture.held) { suppressClick = true; setTimeout(() => { suppressClick = false; }, 350); }
+            gesture.card.classList.remove('is-holding');
+            if (gesture.held) {
+                suppressClick = true;
+                const zone = dialog.querySelector('.hs-delete-zone');
+                const bounds = zone.getBoundingClientRect();
+                if (ghost && !zone.hidden && event.type === 'pointerup' &&
+                    event.clientX >= bounds.left && event.clientX <= bounds.right &&
+                    event.clientY >= bounds.top && event.clientY <= bounds.bottom) ask('delete', gesture.card.dataset.id);
+                setTimeout(() => { suppressClick = false; }, 350);
+            }
             ghost?.remove(); ghost = null; gesture = null;
         };
         document.addEventListener('pointerup', end, { passive: true });
@@ -425,6 +615,18 @@
         if (!screens()) return;
         if (!dialog) build();
         if (dialog.open) return;
+        const ratio = () => {
+            dialog.style.setProperty('--hs-ratio', String(innerWidth / innerHeight));
+            const stage = dialog.querySelector('.hs-viewport');
+            const width = Math.min(innerWidth * (innerWidth <= 600 ? .86 : .76),
+                (innerHeight - (innerWidth <= 600 ? 110 : 120)) * innerWidth / innerHeight, 1400);
+            document.body.style.setProperty('--wp-mobile-scale', String(Math.min(.88, .36 * innerHeight / innerWidth)));
+        };
+        ratio();
+        if (!dialog.dataset.ratioBound) {
+            window.addEventListener('resize', ratio);
+            dialog.dataset.ratioBound = 'true';
+        }
         if (document.getElementById('setPanel')?.classList.contains('active')) window.closeHomescreenSettings?.();
         openingFocus = document.activeElement;
         closing = false;
@@ -434,7 +636,6 @@
         render();
         requestAnimationFrame(() => requestAnimationFrame(() => {
             if (!dialog.open || closing) return;
-            document.body.classList.add('screen-selector-open');
             dialog.classList.add('is-visible');
             dialog.querySelector('.hs-close').focus({ preventScroll: true });
         }));

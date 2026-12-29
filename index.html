@@ -816,12 +816,6 @@ function appIconMarkup(app) {
 
         /* --- SISTEMA DE BIENVENIDA Y SALUDOS --- */
         function updateWelcomeMessage() {
-            if (localStorage.getItem('hideWelcomeAlways') === 'true') {
-                if (window.welcomeHideTimer) clearTimeout(window.welcomeHideTimer);
-                if (window.greetingCollapseTimer) clearTimeout(window.greetingCollapseTimer);
-                document.getElementById('greetingWrapper')?.classList.add('collapsed');
-                return;
-            }
             const username = (localStorage.getItem('username') || 'Usuario').trim() || 'Usuario';
             const hour = new Date().getHours();
             
@@ -909,6 +903,13 @@ function appIconMarkup(app) {
                 ]
 };
 
+            window.HomescreenGreetingPacks = frases;
+            if (localStorage.getItem('hideWelcomeAlways') === 'true') {
+                if (window.welcomeHideTimer) clearTimeout(window.welcomeHideTimer);
+                if (window.greetingCollapseTimer) clearTimeout(window.greetingCollapseTimer);
+                document.getElementById('greetingWrapper')?.classList.add('collapsed');
+                return;
+            }
             if (localStorage.getItem('greetingPack') === 'quotes') {
                 currentPhraseTemplate = frases.citas[Math.floor(Math.random() * frases.citas.length)];
             }
@@ -946,7 +947,7 @@ function appIconMarkup(app) {
                 if (localStorage.getItem('hideWelcome') === 'true') {
                     window.welcomeHideTimer = setTimeout(() => {
                         hideGreeting(getEffectiveWelcomeAnimation());
-                    }, 4000); // Se oculta tras 4 segundos
+                    }, Math.max(1, Math.min(30, Number(localStorage.getItem('welcomeDuration')) || 4)) * 1000);
                 }
             }
         }
@@ -3179,6 +3180,8 @@ function appIconMarkup(app) {
             create(personalization, 'layout', 'Diseño y distribución', 'Modo de visualización y tamaño de las aplicaciones.', 'layout-template', false);
             create(personalization, 'layout-advanced', 'Ajustes avanzados de distribución', 'Ancho y número de columnas; algunas opciones afectan a la vista móvil.', 'sliders-horizontal', false, true);
             create(personalization, 'home-elements', 'Elementos de inicio', 'Carpetas, dock, indicadores y accesos visibles.', 'panels-top-left');
+            const elasticDemo = create(personalization, 'elastic-demo', 'Desplazamiento elástico', 'Prueba el efecto en los extremos.', 'move-vertical');
+            elasticDemo.innerHTML = '<p>Desliza o usa la rueda hasta superar un extremo.</p><div class="elastic-demo-scroll" tabindex="0" aria-label="Prueba de desplazamiento elástico"><div class="elastic-demo-content"><p>Inicio de la prueba</p><p>Desplázate hacia abajo</p><p>Continúa un poco más</p><p>Fin de la prueba</p></div></div>';
             create(personalization, 'search-bar', 'Barra de búsqueda', 'Resultados, historial y comportamiento del buscador.', 'search');
             const searchSettings = groups['search-bar'].content;
             [
@@ -4200,6 +4203,17 @@ function appIconMarkup(app) {
             renderCustomWallpaper, updateBatteryAPI, syncAnalogClockAnimation
         });
         window.openHomescreenSettingsLink = targetId => openSettingsDeepLink(targetId);
+        window.refreshHomescreenAppearance = (keys = null) => {
+            applyVisualPreferences();
+            setLayoutMode(localStorage.getItem('layoutMode') || 'pill');
+            body.classList.toggle('hide-folder-labels', localStorage.getItem('hideFolderLabels') === 'true');
+            body.classList.toggle('no-blur', localStorage.getItem('noblur') === 'true');
+            applyGlassOpacity(localStorage.getItem('glassOpacity') || 50);
+            if (!keys || keys.some(k => ['greetingPack','hideWelcome','hideWelcomeAlways','welcomeAnimation','welcomeDuration'].includes(k))) {
+                currentPhraseTemplate = null;
+                updateWelcomeMessage();
+            }
+        };
         window.closeHomescreenSettings = () => closeSettings();
         window.addEventListener('hashchange', handleSettingsDeepLinkHash);
 
@@ -6906,6 +6920,10 @@ function appIconMarkup(app) {
                 wallpaperHiddenBuiltins: '[]',
                 wallpaperAppearances: '{}',
                 wallpaperBaseAppearance: '',
+                savedScreenConfigurations: '[]',
+                activeScreenConfiguration: '',
+                wallpaperClockFont: '',
+                welcomeDuration: '4',
                 wallpaperClockSize: '100',
                 wallpaperClockColor: '#ffffff',
                 wallpaperShowDate: 'true',
@@ -8896,6 +8914,8 @@ function appIconMarkup(app) {
     <link rel="stylesheet" href="css/wallpaper-editor.css">
     <link rel="stylesheet" href="css/screen-switcher.css">
     <script src="js/wallpaper-editor.js"></script>
+    <script src="js/elastic-demo.js"></script>
+    <script src="js/screen-configurations.js"></script>
     <script src="js/homescreen-profiles.js"></script>
 </body>
 </html>
