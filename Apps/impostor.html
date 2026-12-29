@@ -126,7 +126,7 @@
             overflow-x: hidden;
             scrollbar-width: none;
             -webkit-overflow-scrolling: touch;
-            padding-bottom: 20px;
+            padding-bottom: 8px;
         }
 
         .screen::-webkit-scrollbar { display: none; }
@@ -148,6 +148,26 @@
             font-weight: 600;
             text-transform: uppercase;
             letter-spacing: 0.8px;
+        }
+
+        /* STICKY FOOTER FOR ACTION BUTTONS */
+        .sticky-footer {
+            position: sticky;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 20;
+            margin-top: auto;
+            padding-top: 18px;
+            padding-bottom: 6px;
+            background: linear-gradient(to top, var(--bg) 65%, rgba(0, 0, 0, 0) 100%);
+            display: flex;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .sticky-footer-col {
+            flex-direction: column;
         }
 
         /* BUTTONS & INPUTS */
@@ -213,6 +233,31 @@
         .icon-btn:active {
             transform: scale(0.92);
             background: var(--surface-hover);
+        }
+
+        .icon-btn-sm {
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--glass-border);
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .icon-btn-sm:active {
+            transform: scale(0.9);
+            color: var(--text-main);
+        }
+
+        .icon-btn-sm.danger:active, .icon-btn-sm.danger:hover {
+            color: var(--accent-danger);
+            border-color: rgba(255, 69, 58, 0.4);
+            background: rgba(255, 69, 58, 0.12);
         }
 
         /* MENU HOME SCREEN */
@@ -569,6 +614,12 @@
             color: var(--text-main);
         }
 
+        .category-info {
+            flex: 1;
+            min-width: 0;
+            padding-right: 4px;
+        }
+
         .category-info h3 {
             font-size: 1.05rem;
             font-weight: 600;
@@ -581,10 +632,15 @@
             line-height: 1.3;
         }
 
+        .category-meta-actions {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
         .category-badge {
-            position: absolute;
-            top: 18px;
-            right: 18px;
             font-size: 0.72rem;
             font-weight: 600;
             background: rgba(255, 255, 255, 0.1);
@@ -592,6 +648,12 @@
             border-radius: 100px;
             color: var(--text-muted);
             font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        .category-custom-btns {
+            display: flex;
+            gap: 6px;
         }
 
         /* REVEAL PEEK CARD */
@@ -603,6 +665,7 @@
             justify-content: center;
             gap: 16px;
             text-align: center;
+            padding-bottom: 12px;
         }
 
         .avatar-huge {
@@ -642,11 +705,72 @@
             background: rgba(30, 30, 35, 0.9);
         }
 
+        .peek-card.role-innocent-active {
+            border-color: rgba(52, 199, 89, 0.5);
+            box-shadow: 0 20px 40px rgba(52, 199, 89, 0.15);
+        }
+
+        .peek-card.role-impostor-active {
+            border-color: rgba(255, 69, 58, 0.55);
+            box-shadow: 0 20px 40px rgba(255, 69, 58, 0.18);
+        }
+
+        .peek-card.role-clown-active {
+            border-color: rgba(191, 90, 242, 0.55);
+            box-shadow: 0 20px 40px rgba(191, 90, 242, 0.18);
+        }
+
+        .role-pill {
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 6px 14px;
+            border-radius: 100px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .role-pill-sm {
+            font-size: 0.7rem;
+            padding: 3px 9px;
+            letter-spacing: 0.5px;
+        }
+
+        .role-pill-innocent {
+            background: rgba(52, 199, 89, 0.18);
+            color: var(--accent-success);
+            border: 1px solid rgba(52, 199, 89, 0.4);
+        }
+
+        .role-pill-impostor {
+            background: rgba(255, 69, 58, 0.18);
+            color: var(--accent-danger);
+            border: 1px solid rgba(255, 69, 58, 0.4);
+        }
+
+        .role-pill-clown {
+            background: rgba(191, 90, 242, 0.18);
+            color: var(--accent-clown);
+            border: 1px solid rgba(191, 90, 242, 0.4);
+        }
+
+        .expelled-pill {
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 100px;
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+
         .peek-content-hidden, .peek-content-shown {
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 14px;
+            gap: 12px;
             width: 100%;
         }
 
@@ -668,7 +792,7 @@
             font-size: 0.8rem;
             color: var(--text-muted);
             line-height: 1.35;
-            margin-top: 6px;
+            margin-top: 4px;
         }
 
         .hint-badge-box {
@@ -689,7 +813,7 @@
             border-radius: 24px;
             padding: 20px;
             text-align: center;
-            margin-bottom: 20px;
+            margin-bottom: 16px;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -727,6 +851,30 @@
             gap: 6px;
         }
 
+        .round-status-pills {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 4px;
+        }
+
+        .status-chip {
+            font-size: 0.76rem;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 100px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            color: var(--text-muted);
+        }
+
+        .status-chip.danger {
+            color: var(--accent-danger);
+            border-color: rgba(255, 69, 58, 0.35);
+            background: rgba(255, 69, 58, 0.1);
+        }
+
         .turn-sequence {
             display: flex;
             flex-direction: column;
@@ -751,6 +899,44 @@
             display: flex;
             align-items: center;
             justify-content: center;
+        }
+
+        /* SUMMARY PLAYER BREAKDOWN */
+        .summary-players-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .summary-player-row {
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .summary-player-row.is-expelled {
+            border-color: rgba(255, 255, 255, 0.25);
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .summary-player-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .summary-player-right {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
         }
 
         /* VOTING SCREEN */
@@ -1015,6 +1201,9 @@
                 <button class="btn" id="btn-home-play">
                     <i data-lucide="play" size="20"></i> Jugar Partida
                 </button>
+                <button class="btn btn-secondary" id="btn-home-fullscreen">
+                    <i data-lucide="maximize" size="20"></i> Pantalla Completa
+                </button>
                 <button class="btn btn-secondary" id="btn-home-howto">
                     <i data-lucide="help-circle" size="20"></i> Cómo Jugar
                 </button>
@@ -1042,7 +1231,7 @@
                 <!-- Lista de Jugadores -->
             </div>
 
-            <div style="display: flex; gap: 10px; margin-top: auto;">
+            <div class="sticky-footer">
                 <button class="btn btn-secondary" id="btn-save-preset-trigger" style="flex: 0.4;">
                     <i data-lucide="save" size="18"></i> Guardar
                 </button>
@@ -1103,9 +1292,11 @@
                 <i data-lucide="plus" size="18"></i> Crear Categoría Personalizada
             </button>
 
-            <button class="btn" id="btn-start-game-final" style="margin-top: auto;">
-                Iniciar Partida <i data-lucide="zap" size="18"></i>
-            </button>
+            <div class="sticky-footer">
+                <button class="btn" id="btn-start-game-final">
+                    Iniciar Partida <i data-lucide="zap" size="18"></i>
+                </button>
+            </div>
         </main>
 
         <!-- SCREEN 3: REVELACIÓN DE ROLES (PASS & PLAY) -->
@@ -1121,7 +1312,8 @@
                         <span style="font-weight: 600; font-size: 0.95rem; letter-spacing: 0.5px; text-align: center;">MANTÉN PULSADO<br>PARA REVELAR</span>
                     </div>
                     <div id="peek-shown" class="peek-content-shown">
-                        <span style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); letter-spacing: 1px;" id="reveal-cat-label">Categoría</span>
+                        <div id="reveal-role-badge" class="role-pill role-pill-innocent">Inocente</div>
+                        <span style="font-size: 0.78rem; text-transform: uppercase; color: var(--text-muted); letter-spacing: 1px;" id="reveal-cat-label">Categoría</span>
                         <h3 id="reveal-role-value" style="font-size: 1.8rem; font-weight: 700; line-height: 1.1; text-align: center;">Palabra</h3>
                         <div id="reveal-hint-container" class="hint-badge-box" style="display: none;">
                             <!-- Pista inyectada por JS -->
@@ -1133,9 +1325,11 @@
                 </div>
             </div>
 
-            <button class="btn" id="btn-next-reveal-player" disabled style="margin-top: auto;">
-                Siguiente Jugador <i data-lucide="arrow-right" size="18"></i>
-            </button>
+            <div class="sticky-footer">
+                <button class="btn" id="btn-next-reveal-player" disabled>
+                    Siguiente Jugador <i data-lucide="arrow-right" size="18"></i>
+                </button>
+            </div>
         </main>
 
         <!-- SCREEN 4: GAMEPLAY / EN RONDA -->
@@ -1146,16 +1340,19 @@
                 <div class="game-total-time">
                     <i data-lucide="clock" size="14"></i> Tiempo acumulado: <span id="total-timer-display">00:00</span>
                 </div>
+                <div class="round-status-pills" id="round-status-pills">
+                    <!-- Estado de vivos/impostores inyectado por JS -->
+                </div>
             </div>
 
-            <div class="section-title">Orden de Pistas en Turno</div>
+            <div class="section-title">Orden de Pistas en Turno (Jugadores Activos)</div>
             <div class="turn-sequence" id="turn-sequence-list">
                 <!-- Lista de turnos -->
             </div>
 
-            <div style="display: flex; gap: 10px; margin-top: auto;">
+            <div class="sticky-footer">
                 <button class="btn btn-secondary" id="btn-next-round" style="flex: 1;">
-                    <i data-lucide="rotate-ccw" size="18"></i> Siguiente Ronda
+                    <i data-lucide="rotate-ccw" size="18"></i> Otra Ronda de Pistas
                 </button>
                 <button class="btn" id="btn-go-to-vote" style="flex: 1; background: var(--accent-danger); color: #fff;">
                     <i data-lucide="shield-alert" size="18"></i> Votar Ahora
@@ -1165,18 +1362,20 @@
 
         <!-- SCREEN 5: VOTACIÓN -->
         <main id="screen-voting" class="screen">
-            <div class="section-title" style="text-align: center; margin-bottom: 6px;">¿Quién es el Impostor?</div>
+            <div class="section-title" style="text-align: center; margin-bottom: 6px;">¿A quién expulsar en esta ronda?</div>
             <p style="text-align: center; color: var(--text-muted); font-size: 0.85rem; margin-bottom: 16px;">
-                Debatan y seleccionen al jugador sospechoso por mayoría de votos.
+                Debatan y seleccionen a un jugador activo para expulsar.
             </p>
 
             <div class="vote-grid" id="vote-grid-container">
                 <!-- Opciones de voto -->
             </div>
 
-            <button class="btn" id="btn-confirm-vote" disabled style="margin-top: auto; background: var(--accent-danger); color: #fff;">
-                Confirmar Expulsión <i data-lucide="arrow-right" size="18"></i>
-            </button>
+            <div class="sticky-footer">
+                <button class="btn" id="btn-confirm-vote" disabled style="background: var(--accent-danger); color: #fff;">
+                    Confirmar Expulsión <i data-lucide="arrow-right" size="18"></i>
+                </button>
+            </div>
         </main>
 
         <!-- SCREEN 6: CINEMATIC REVEAL -->
@@ -1187,9 +1386,11 @@
                 <div id="cinematic-line2" class="cinematic-text-2">Y ERA EL IMPOSTOR</div>
             </div>
 
-            <button class="btn" id="btn-cinematic-continue" style="margin-top: auto; display: none;">
-                Ver Resultados <i data-lucide="award" size="18"></i>
-            </button>
+            <div class="sticky-footer">
+                <button class="btn" id="btn-cinematic-continue" style="display: none;">
+                    Continuar <i data-lucide="arrow-right" size="18"></i>
+                </button>
+            </div>
         </main>
 
         <!-- SCREEN 7: RESUMEN DE LA PARTIDA -->
@@ -1199,7 +1400,7 @@
                     <i data-lucide="award" size="24"></i>
                 </div>
                 <h2 id="summary-title" style="font-size: 1.8rem; font-weight: 700; margin-bottom: 4px;">¡Victoria de los Inocentes!</h2>
-                <p id="summary-subtitle" style="color: var(--text-muted); font-size: 0.9rem;">El impostor fue descubierto con éxito.</p>
+                <p id="summary-subtitle" style="color: var(--text-muted); font-size: 0.9rem;">No quedan impostores con vida.</p>
             </div>
 
             <div style="background: var(--surface); border: 1px solid var(--glass-border); border-radius: 20px; padding: 18px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 12px;">
@@ -1208,7 +1409,7 @@
                     <strong style="font-size: 1.1rem;" id="summary-word">Palabra</strong>
                 </div>
                 <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--glass-border); padding-bottom: 10px;">
-                    <span style="color: var(--text-muted); font-size: 0.85rem;">El Impostor era:</span>
+                    <span style="color: var(--text-muted); font-size: 0.85rem;">Impostores:</span>
                     <strong style="font-size: 1.1rem; color: var(--accent-danger);" id="summary-impostor-name">Jugador</strong>
                 </div>
                 <div id="summary-clown-row" style="display: none; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--glass-border); padding-bottom: 10px;">
@@ -1221,7 +1422,12 @@
                 </div>
             </div>
 
-            <div style="display: flex; flex-direction: column; gap: 10px; margin-top: auto;">
+            <div class="section-title">Roles y estado de todos los jugadores</div>
+            <div class="summary-players-list" id="summary-players-breakdown">
+                <!-- Inyectado por JS -->
+            </div>
+
+            <div class="sticky-footer sticky-footer-col">
                 <button class="btn" id="btn-replay-same">
                     <i data-lucide="rotate-ccw" size="18"></i> Jugar Otra Vez (Mismos Jugadores)
                 </button>
@@ -1241,9 +1447,8 @@
             </div>
             <div style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.5; display: flex; flex-direction: column; gap: 12px;">
                 <p>1. <strong>Reparto Secreto:</strong> Pasa el teléfono. Todos verán la categoría y la palabra secreta excepto el Impostor (y el Payaso si se activa).</p>
-                <p>2. <strong>Ronda de Pistas:</strong> Por turnos, cada jugador dice una palabra relacionada con la categoría. La pista debe ser sutil para no regalársela al impostor.</p>
-                <p>3. <strong>Modo Sorpresa (El Payaso):</strong> Hay un jugador extra sin palabra que no es impostor. Su objetivo único es actuar tan sospechoso que los demás voten para expulsarlo. ¡Si lo expulsan, el Payaso gana sólo!</p>
-                <p>4. <strong>Votación y Expulsión:</strong> Debatan al final de las rondas y voten a quién expulsar.</p>
+                <p>2. <strong>Rondas y Votaciones:</strong> Den pistas por turnos y voten para expulsar a un sospechoso. Si quedan impostores vivos y los inocentes superan en número a los impostores, la partida continúa en la siguiente ronda.</p>
+                <p>3. <strong>Condiciones de Victoria:</strong> Los Inocentes ganan eliminando a todos los impostores. Los Impostores ganan si igualan o superan a los inocentes vivos (ronda imposible). En <strong>Modo Sorpresa</strong>, si expulsan al Payaso, gana él.</p>
             </div>
             <button class="btn" onclick="closeActiveModal('modal-howto')" style="margin-top: 10px;">Entendido</button>
         </div>
@@ -1295,6 +1500,21 @@
                         <span class="slider-round"></span>
                     </label>
                 </div>
+                <div style="height: 1px; background: var(--glass-border);"></div>
+                <div style="display: flex; align-items: center; justify-content: space-between;">
+                    <div class="setting-label">
+                        <span>Vibración Háptica</span>
+                        <small>Pulsos suaves en móviles al revelar y votar</small>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="setting-haptics-toggle" checked>
+                        <span class="slider-round"></span>
+                    </label>
+                </div>
+                <div style="height: 1px; background: var(--glass-border);"></div>
+                <button class="btn btn-secondary" id="btn-settings-fullscreen">
+                    <i data-lucide="maximize" size="18"></i> Pantalla Completa
+                </button>
             </div>
             <button class="btn" id="btn-save-settings" style="margin-top: 10px;">Guardar Ajustes</button>
         </div>
@@ -1315,11 +1535,11 @@
         </div>
     </div>
 
-    <!-- MODAL: CREAR CATEGORÍA PERSONALIZADA -->
+    <!-- MODAL: CREAR / EDITAR CATEGORÍA PERSONALIZADA -->
     <div class="modal-overlay" id="modal-custom-pack">
         <div class="modal-card">
             <div class="modal-header">
-                <h3 class="modal-title">Nueva Categoría</h3>
+                <h3 class="modal-title" id="custom-pack-modal-title">Nueva Categoría</h3>
                 <button class="icon-btn" onclick="closeActiveModal('modal-custom-pack')"><i data-lucide="x" size="18"></i></button>
             </div>
             <div style="display: flex; flex-direction: column; gap: 12px;">
@@ -1328,7 +1548,7 @@
                 </button>
                 <input type="text" id="custom-pack-title" class="input-styled" placeholder="Nombre de la Categoría">
                 <input type="text" id="custom-pack-desc" class="input-styled" placeholder="Descripción breve">
-                <textarea id="custom-pack-words" class="input-styled" style="height: 100px; resize: none;" placeholder="Escribe las palabras separadas por comas (ej: Sol, Luna, Estrella, Planeta)"></textarea>
+                <textarea id="custom-pack-words" class="input-styled" style="height: 110px; resize: none;" placeholder="Escribe las palabras separadas por comas (ej: Sol, Luna, Estrella, Planeta)"></textarea>
             </div>
             <button class="btn" id="btn-confirm-custom-pack" style="margin-top: 10px;">Crear Categoría</button>
         </div>
@@ -1344,12 +1564,19 @@
             <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.5;">
                 <strong>El Impostor</strong> es un juego web táctico de deducción social local. Diseñado para un solo dispositivo pasando el teléfono en grupo.
             </p>
-            <span style="font-size: 0.8rem; color: var(--text-muted);">Versión 3.2 - Homescreen NEO 2026</span>
+            <span style="font-size: 0.8rem; color: var(--text-muted);">Versión 3.4 - Homescreen NEO 2026</span>
             <button class="btn btn-secondary" onclick="closeActiveModal('modal-about')">Cerrar</button>
         </div>
     </div>
 
     <script>
+        function triggerHaptic(pattern) {
+            if (!appData.settings.hapticsEnabled) return;
+            try {
+                if (navigator.vibrate) navigator.vibrate(pattern);
+            } catch(e) {}
+        }
+
         function playAudio(type) {
             if (!appData.settings.soundEnabled) return;
             try {
@@ -1411,33 +1638,29 @@
             };
         }
 
-        // Generador robusto de Blobatars con ID único por renderizado y alto contraste
         function generateBlobatar(seedStr) {
             const rand = seededRandom(seedStr);
             const getVal = () => rand() / 4294967296;
 
             const hue = Math.floor(getVal() * 360);
-            // Colores vibrantes con luminosidad garantizada para que destaquen sobre fondos oscuros
             const bodyColor = `hsl(${hue}, 85%, 60%)`;
             const bodyColor2 = `hsl(${(hue + 40) % 360}, 90%, 45%)`;
-
-            // ID completamente único en cada llamada para evitar conflictos de linearGradient en innerHTML
             const uniqueGradId = 'grad_' + Math.random().toString(36).substring(2, 9);
 
             const shapeType = Math.floor(getVal() * 5);
             let pathD = '';
 
-            if (shapeType === 0) { // Círculo Orgánico Suave
+            if (shapeType === 0) {
                 const r = 38;
                 pathD = `M 50 ${50 - r} A ${r} ${r} 0 1 0 50 ${50 + r} A ${r} ${r} 0 1 0 50 ${50 - r}`;
-            } else if (shapeType === 1) { // Superelipse / Cuadrado Redondeado
+            } else if (shapeType === 1) {
                 const rx = 16;
                 pathD = `M 18 ${18 + rx} Q 18 18 ${18 + rx} 18 L ${82 - rx} 18 Q 82 18 82 ${18 + rx} L 82 ${82 - rx} Q 82 82 ${82 - rx} 82 L ${18 + rx} 82 Q 18 82 18 ${82 - rx} Z`;
-            } else if (shapeType === 2) { // Gota
+            } else if (shapeType === 2) {
                 pathD = `M 50 15 C 80 15 88 45 82 72 C 76 90 24 90 18 72 C 12 45 20 15 50 15 Z`;
-            } else if (shapeType === 3) { // Cápsula
+            } else if (shapeType === 3) {
                 pathD = `M 25 22 L 75 22 C 86 22 86 78 75 78 L 25 78 C 14 78 14 22 25 22 Z`;
-            } else { // Blob Asimétrico
+            } else {
                 const numPoints = 6;
                 const points = [];
                 for (let i = 0; i < numPoints; i++) {
@@ -1462,7 +1685,6 @@
             const eyeY = 44 + (getVal() - 0.5) * 4;
             let eyesSvg = '';
 
-            // Ojos con cuenca oscura sólida (#18181b) y pupilas blancas brillantes
             if (eyeType === 0) {
                 eyesSvg = `<circle cx="${38 + eyeOffset}" cy="${eyeY}" r="6" fill="#18181b" stroke="#ffffff" stroke-width="1.5"/>
                            <circle cx="${62 + eyeOffset}" cy="${eyeY}" r="6" fill="#18181b" stroke="#ffffff" stroke-width="1.5"/>
@@ -1521,32 +1743,40 @@
         };
 
         let appData = {
-            settings: { soundEnabled: true },
+            settings: { soundEnabled: true, hapticsEnabled: true },
             stats: { games: 0, innocentWins: 0, impostorWins: 0, clownWins: 0, totalSeconds: 0 },
             presets: JSON.parse(localStorage.getItem('impostor_presets') || '[]'),
             customPacks: JSON.parse(localStorage.getItem('impostor_custom_packs') || '{}')
         };
 
+        let editingCustomPackKey = null;
+
         let gameState = {
             players: ["Ana", "Carlos", "Sofía", "David"],
-            gameMode: 'classic', // 'classic' o 'surprise'
+            alivePlayers: [],
+            expelledHistory: [], // array de índices expulsados
+            gameMode: 'classic',
             impostorCount: 1,
             impostorHints: false,
             selectedCategoryKey: "animals",
             secretWord: "",
             wordHint: "",
             impostorIndexes: [],
-            clownIndex: -1, // -1 si no hay payaso
+            clownIndex: -1,
             currentRevealIndex: 0,
+            currentRevealRole: 'innocent',
             currentRound: 1,
             roundSeconds: 0,
             totalSeconds: 0,
             timerInterval: null,
-            selectedVoteIndex: -1
+            selectedVoteIndex: -1,
+            pendingOutcome: null // 'clown_win' | 'innocent_win' | 'impostor_win' | 'continue'
         };
 
         const savedSettings = localStorage.getItem('impostor_settings');
-        if (savedSettings) appData.settings = JSON.parse(savedSettings);
+        if (savedSettings) {
+            appData.settings = { ...appData.settings, ...JSON.parse(savedSettings) };
+        }
 
         const savedStats = localStorage.getItem('impostor_stats');
         if (savedStats) appData.stats = JSON.parse(savedStats);
@@ -1560,6 +1790,7 @@
 
         function showScreen(screenId) {
             playAudio('click');
+            triggerHaptic(15);
             document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
             const targetScreen = document.getElementById(screenId);
             if (targetScreen) targetScreen.classList.add('active');
@@ -1593,6 +1824,45 @@
             if (modal) modal.classList.remove('active');
             document.getElementById('main-view').classList.remove('backgrounded');
         }
+
+        /* FULLSCREEN TOGGLE (HOME + SETTINGS) */
+        const btnHomeFullscreen = document.getElementById('btn-home-fullscreen');
+        const btnSettingsFullscreen = document.getElementById('btn-settings-fullscreen');
+
+        function updateFullscreenButtons() {
+            const isFs = !!document.fullscreenElement || !!document.webkitFullscreenElement;
+            const html = isFs
+                ? `<i data-lucide="minimize" size="18"></i> Salir de Pantalla Completa`
+                : `<i data-lucide="maximize" size="18"></i> Pantalla Completa`;
+            btnHomeFullscreen.innerHTML = html;
+            btnSettingsFullscreen.innerHTML = html;
+            lucide.createIcons();
+        }
+
+        function toggleFullscreen() {
+            playAudio('click');
+            triggerHaptic(15);
+            const docEl = document.documentElement;
+            if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                if (docEl.requestFullscreen) {
+                    docEl.requestFullscreen().catch(() => {});
+                } else if (docEl.webkitRequestFullscreen) {
+                    docEl.webkitRequestFullscreen();
+                }
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen().catch(() => {});
+                } else if (document.webkitExitFullscreen) {
+                    document.webkitExitFullscreen();
+                }
+            }
+        }
+
+        btnHomeFullscreen.onclick = toggleFullscreen;
+        btnSettingsFullscreen.onclick = toggleFullscreen;
+
+        document.addEventListener('fullscreenchange', updateFullscreenButtons);
+        document.addEventListener('webkitfullscreenchange', updateFullscreenButtons);
 
         function renderPresets() {
             const container = document.getElementById('preset-container');
@@ -1703,7 +1973,6 @@
 
         function validateImpostorCountLimits() {
             const numPlayers = gameState.players.length;
-            // En modo sorpresa hay 1 payaso obligatoriamente, así que debe haber máximo N-2 impostores
             const maxImpostors = gameState.gameMode === 'surprise' ? Math.max(1, numPlayers - 2) : Math.max(1, numPlayers - 1);
             
             if (gameState.impostorCount > maxImpostors) {
@@ -1738,8 +2007,13 @@
 
             const allCategories = { ...DEFAULT_CATEGORIES, ...appData.customPacks };
 
+            if (!allCategories[gameState.selectedCategoryKey]) {
+                gameState.selectedCategoryKey = 'animals';
+            }
+
             Object.keys(allCategories).forEach(key => {
                 const cat = allCategories[key];
+                const isCustom = Object.prototype.hasOwnProperty.call(appData.customPacks, key);
                 const card = document.createElement('div');
                 card.className = `category-card ${gameState.selectedCategoryKey === key ? 'selected' : ''}`;
                 
@@ -1751,7 +2025,19 @@
                         <h3>${cat.name}</h3>
                         <p>${cat.desc}</p>
                     </div>
-                    <span class="category-badge">${cat.words.length} palabras</span>
+                    <div class="category-meta-actions">
+                        <span class="category-badge">${cat.words.length} palabras</span>
+                        ${isCustom ? `
+                            <div class="category-custom-btns">
+                                <button class="icon-btn-sm" title="Editar categoría" onclick="openEditCustomPack(event, '${key}')">
+                                    <i data-lucide="pencil" size="14"></i>
+                                </button>
+                                <button class="icon-btn-sm danger" title="Borrar categoría" onclick="deleteCustomPack(event, '${key}')">
+                                    <i data-lucide="trash-2" size="14"></i>
+                                </button>
+                            </div>
+                        ` : ''}
+                    </div>
                 `;
 
                 card.onclick = () => {
@@ -1765,7 +2051,39 @@
             lucide.createIcons();
         }
 
+        function openEditCustomPack(event, key) {
+            event.stopPropagation();
+            const pack = appData.customPacks[key];
+            if (!pack) return;
+            editingCustomPackKey = key;
+            document.getElementById('custom-pack-modal-title').innerText = 'Editar Categoría';
+            document.getElementById('btn-confirm-custom-pack').innerText = 'Guardar Cambios';
+            document.getElementById('custom-pack-title').value = pack.name;
+            document.getElementById('custom-pack-desc').value = pack.desc;
+            document.getElementById('custom-pack-words').value = pack.words.join(', ');
+            openModal('modal-custom-pack');
+        }
+
+        function deleteCustomPack(event, key) {
+            event.stopPropagation();
+            const pack = appData.customPacks[key];
+            if (!pack) return;
+            if (confirm(`¿Seguro que quieres borrar la categoría "${pack.name}"?`)) {
+                delete appData.customPacks[key];
+                if (gameState.selectedCategoryKey === key) {
+                    gameState.selectedCategoryKey = 'animals';
+                }
+                saveAppData();
+                renderCategoryGrid();
+                playAudio('click');
+                triggerHaptic(20);
+            }
+        }
+
         document.getElementById('btn-add-custom-pack').onclick = () => {
+            editingCustomPackKey = null;
+            document.getElementById('custom-pack-modal-title').innerText = 'Nueva Categoría';
+            document.getElementById('btn-confirm-custom-pack').innerText = 'Crear Categoría';
             document.getElementById('custom-pack-title').value = '';
             document.getElementById('custom-pack-desc').value = '';
             document.getElementById('custom-pack-words').value = '';
@@ -1777,7 +2095,7 @@
 Genera una lista de palabras en español sobre la temática que aparece abajo separadas por comas, sin números ni viñetas, devuelve solo eso en tu mensaje y nada más, si es posible usa en codeblock para poder copiar fácilmente el pack. 
 ✦ Número de palabras: 20
 ✦ Tema:`;
-            document.execCommand('copy');
+            navigator.clipboard?.writeText(promptText).catch(() => {});
             alert("Prompt copiado al portapapeles. Pégalo en tu IA favorita para generar listas de palabras rápidamente.");
         };
 
@@ -1789,10 +2107,11 @@ Genera una lista de palabras en español sobre la temática que aparece abajo se
             const words = wordsRaw.split(/[,;\n]+/).map(w => w.trim()).filter(w => w.length > 0);
 
             if (title && words.length >= 5) {
-                const customKey = `custom_${Date.now()}`;
-                appData.customPacks[customKey] = { name: title, icon: 'sparkles', desc, words };
+                const targetKey = editingCustomPackKey || `custom_${Date.now()}`;
+                appData.customPacks[targetKey] = { name: title, icon: 'sparkles', desc, words };
                 saveAppData();
-                gameState.selectedCategoryKey = customKey;
+                gameState.selectedCategoryKey = targetKey;
+                editingCustomPackKey = null;
                 renderCategoryGrid();
                 closeActiveModal('modal-custom-pack');
             } else {
@@ -1810,28 +2129,27 @@ Genera una lista de palabras en español sobre la temática que aparece abajo se
             const allCategories = { ...DEFAULT_CATEGORIES, ...appData.customPacks };
             const activeCat = allCategories[gameState.selectedCategoryKey];
 
-            // Seleccionar palabra al azar
             const randomWordIdx = Math.floor(Math.random() * activeCat.words.length);
             gameState.secretWord = activeCat.words[randomWordIdx];
 
-            // Crear pista para impostor (primera letra + número de letras)
             const firstLetter = gameState.secretWord.charAt(0).toUpperCase();
             gameState.wordHint = `Empieza por "${firstLetter}" (${gameState.secretWord.length} letras)`;
 
-            // Guardar opción de pistas
             gameState.impostorHints = document.getElementById('toggle-impostor-hints').checked;
 
             const numPlayers = gameState.players.length;
+            gameState.alivePlayers = Array.from({ length: numPlayers }, () => true);
+            gameState.expelledHistory = [];
+            gameState.pendingOutcome = null;
+
             const indexes = Array.from({ length: numPlayers }, (_, i) => i);
 
-            // Asignar Impostor(es)
             gameState.impostorIndexes = [];
             for (let i = 0; i < gameState.impostorCount; i++) {
                 const randIdx = Math.floor(Math.random() * indexes.length);
                 gameState.impostorIndexes.push(indexes.splice(randIdx, 1)[0]);
             }
 
-            // Asignar Payaso si está en Modo Sorpresa
             gameState.clownIndex = -1;
             if (gameState.gameMode === 'surprise' && indexes.length > 0) {
                 const randClownIdx = Math.floor(Math.random() * indexes.length);
@@ -1860,14 +2178,19 @@ Genera una lista de palabras en español sobre la temática que aparece abajo se
             const isImpostor = gameState.impostorIndexes.includes(playerIdx);
             const isClown = (playerIdx === gameState.clownIndex);
 
+            const roleBadge = document.getElementById('reveal-role-badge');
             const roleElem = document.getElementById('reveal-role-value');
             const guideElem = document.getElementById('reveal-guide-text');
             const hintContainer = document.getElementById('reveal-hint-container');
 
             hintContainer.style.display = 'none';
+            roleBadge.className = 'role-pill';
 
             if (isImpostor) {
-                roleElem.innerText = "¡ERES EL IMPOSTOR!";
+                gameState.currentRevealRole = 'impostor';
+                roleBadge.classList.add('role-pill-impostor');
+                roleBadge.innerText = "Impostor";
+                roleElem.innerText = "¡Sin Palabra!";
                 roleElem.style.color = "var(--accent-danger)";
                 guideElem.innerText = "No conoces la palabra secreta. Escucha atentamente las pistas de los demás y disimula.";
                 
@@ -1877,12 +2200,18 @@ Genera una lista de palabras en español sobre la temática que aparece abajo se
                     lucide.createIcons();
                 }
             } else if (isClown) {
-                roleElem.innerText = "¡ERES EL PAYASO! 🤡";
+                gameState.currentRevealRole = 'clown';
+                roleBadge.classList.add('role-pill-clown');
+                roleBadge.innerText = "Payaso 🤡";
+                roleElem.innerText = "¡Sin Palabra!";
                 roleElem.style.color = "var(--accent-clown)";
                 guideElem.innerText = "Tampoco conoces la palabra. Tu objetivo es actuar sospechoso para que TE EXPULSEN en la votación. ¡Si te expulsan, ganas tú!";
             } else {
+                gameState.currentRevealRole = 'innocent';
+                roleBadge.classList.add('role-pill-innocent');
+                roleBadge.innerText = "Inocente";
                 roleElem.innerText = gameState.secretWord;
-                roleElem.style.color = "var(--text-main)";
+                roleElem.style.color = "var(--accent-success)";
                 guideElem.innerText = "Conoces la palabra secreta. Di una pista relacionada pero sutil para no regalarla al impostor.";
             }
 
@@ -1890,7 +2219,7 @@ Genera una lista de palabras en español sobre la temática que aparece abajo se
             nextBtn.disabled = true;
 
             const card = document.getElementById('card-trigger');
-            card.classList.remove('pressing');
+            card.classList.remove('pressing', 'role-innocent-active', 'role-impostor-active', 'role-clown-active');
             document.getElementById('peek-hidden').style.display = 'flex';
             document.getElementById('peek-shown').style.display = 'none';
         }
@@ -1898,15 +2227,16 @@ Genera una lista de palabras en español sobre la temática que aparece abajo se
         const cardTrigger = document.getElementById('card-trigger');
 
         function startPress() {
-            cardTrigger.classList.add('pressing');
+            cardTrigger.classList.add('pressing', `role-${gameState.currentRevealRole}-active`);
             document.getElementById('peek-hidden').style.display = 'none';
             document.getElementById('peek-shown').style.display = 'flex';
             document.getElementById('btn-next-reveal-player').disabled = false;
             playAudio('reveal');
+            triggerHaptic(30);
         }
 
         function endPress() {
-            cardTrigger.classList.remove('pressing');
+            cardTrigger.classList.remove('pressing', 'role-innocent-active', 'role-impostor-active', 'role-clown-active');
             document.getElementById('peek-hidden').style.display = 'flex';
             document.getElementById('peek-shown').style.display = 'none';
         }
@@ -1927,6 +2257,20 @@ Genera una lista de palabras en español sobre la temática que aparece abajo se
             }
         };
 
+        function getAliveIndexes() {
+            return gameState.players
+                .map((_, idx) => idx)
+                .filter(idx => gameState.alivePlayers[idx]);
+        }
+
+        function getAliveImpostorCount() {
+            return gameState.impostorIndexes.filter(idx => gameState.alivePlayers[idx]).length;
+        }
+
+        function getAliveInnocentsAndClownCount() {
+            return getAliveIndexes().filter(idx => !gameState.impostorIndexes.includes(idx)).length;
+        }
+
         function startGameplayRound() {
             showScreen('screen-gameplay');
             renderTurnSequence();
@@ -1935,22 +2279,33 @@ Genera una lista de palabras en español sobre la temática que aparece abajo se
 
         function renderTurnSequence() {
             document.getElementById('round-label-display').innerText = `Ronda ${gameState.currentRound}`;
+            const aliveIndexes = getAliveIndexes();
+            const aliveImpostors = getAliveImpostorCount();
+            const aliveOthers = getAliveInnocentsAndClownCount();
+
+            const pillsContainer = document.getElementById('round-status-pills');
+            pillsContainer.innerHTML = `
+                <span class="status-chip">${aliveIndexes.length} vivos</span>
+                <span class="status-chip danger">${aliveImpostors} ${aliveImpostors === 1 ? 'impostor vivo' : 'impostores vivos'}</span>
+                ${aliveOthers <= aliveImpostors + 1 ? `<span class="status-chip danger">¡Ronda crítica!</span>` : ''}
+            `;
+
             const list = document.getElementById('turn-sequence-list');
             list.innerHTML = '';
 
-            const shiftedPlayers = [...gameState.players];
-            const shiftCount = (gameState.currentRound - 1) % shiftedPlayers.length;
+            const shiftedPlayers = aliveIndexes.map(idx => ({ idx, name: gameState.players[idx] }));
+            const shiftCount = shiftedPlayers.length > 0 ? (gameState.currentRound - 1) % shiftedPlayers.length : 0;
             for (let i = 0; i < shiftCount; i++) {
                 shiftedPlayers.push(shiftedPlayers.shift());
             }
 
-            shiftedPlayers.forEach((name, idx) => {
+            shiftedPlayers.forEach((p, idx) => {
                 const item = document.createElement('div');
                 item.className = 'turn-card';
                 item.innerHTML = `
                     <span style="font-weight: 700; color: var(--text-muted); font-size: 0.9rem; width: 20px;">#${idx + 1}</span>
-                    <div class="turn-avatar-container">${generateBlobatar(name)}</div>
-                    <span style="font-weight: 600; font-size: 0.95rem;">${name}</span>
+                    <div class="turn-avatar-container">${generateBlobatar(p.name)}</div>
+                    <span style="font-weight: 600; font-size: 0.95rem;">${p.name}</span>
                 `;
                 list.appendChild(item);
             });
@@ -1978,6 +2333,7 @@ Genera una lista de palabras en español sobre la temática que aparece abajo se
             gameState.roundSeconds = 0;
             renderTurnSequence();
             playAudio('click');
+            triggerHaptic(15);
         };
 
         document.getElementById('btn-go-to-vote').onclick = () => {
@@ -1994,7 +2350,10 @@ Genera una lista de palabras en español sobre la temática que aparece abajo se
             const confirmBtn = document.getElementById('btn-confirm-vote');
             confirmBtn.disabled = true;
 
-            gameState.players.forEach((name, idx) => {
+            const aliveIndexes = getAliveIndexes();
+
+            aliveIndexes.forEach((idx) => {
+                const name = gameState.players[idx];
                 const card = document.createElement('div');
                 card.className = 'vote-card';
                 card.innerHTML = `
@@ -2009,6 +2368,7 @@ Genera una lista de palabras en español sobre la temática que aparece abajo se
                     gameState.selectedVoteIndex = idx;
                     confirmBtn.disabled = false;
                     playAudio('click');
+                    triggerHaptic(15);
                 };
 
                 grid.appendChild(card);
@@ -2018,24 +2378,60 @@ Genera una lista de palabras en español sobre la temática que aparece abajo se
 
         document.getElementById('btn-confirm-vote').onclick = () => {
             if (gameState.selectedVoteIndex >= 0) {
+                triggerHaptic([40, 60, 80]);
                 runCinematicReveal(gameState.selectedVoteIndex);
             }
         };
+
+        function evaluateGameAfterExpulsion(expelledIndex) {
+            const isImpostor = gameState.impostorIndexes.includes(expelledIndex);
+            const isClown = (expelledIndex === gameState.clownIndex);
+
+            if (isClown) {
+                return 'clown_win';
+            }
+
+            const remainingImpostors = getAliveImpostorCount();
+            const remainingNonImpostors = getAliveInnocentsAndClownCount();
+
+            // Si no quedan impostores vivos, ganan los inocentes
+            if (remainingImpostors === 0) {
+                return 'innocent_win';
+            }
+
+            // Si los impostores igualan o superan a los demás jugadores vivos (o queda solo 1 inocente), ronda imposible -> ganan los impostores
+            if (remainingImpostors >= remainingNonImpostors || remainingNonImpostors <= 1) {
+                return 'impostor_win';
+            }
+
+            return 'continue';
+        }
 
         function runCinematicReveal(expelledIndex) {
             showScreen('screen-cinematic');
             playAudio('dramatic');
 
+            gameState.alivePlayers[expelledIndex] = false;
+            gameState.expelledHistory.push(expelledIndex);
+
             const expelledName = gameState.players[expelledIndex];
             const isImpostor = gameState.impostorIndexes.includes(expelledIndex);
             const isClown = (expelledIndex === gameState.clownIndex);
+
+            const outcome = evaluateGameAfterExpulsion(expelledIndex);
+            gameState.pendingOutcome = outcome;
 
             document.getElementById('cinematic-avatar').innerHTML = generateBlobatar(expelledName);
             document.getElementById('cinematic-line1').innerText = `${expelledName} fue expulsado...`;
 
             const line2 = document.getElementById('cinematic-line2');
             line2.classList.remove('show', 'text-is-impostor', 'text-not-impostor', 'text-is-clown');
-            document.getElementById('btn-cinematic-continue').style.display = 'none';
+
+            const contBtn = document.getElementById('btn-cinematic-continue');
+            contBtn.style.display = 'none';
+            contBtn.innerHTML = outcome === 'continue'
+                ? `Siguiente Ronda <i data-lucide="arrow-right" size="18"></i>`
+                : `Ver Resultados <i data-lucide="award" size="18"></i>`;
 
             setTimeout(() => {
                 if (isClown) {
@@ -2049,49 +2445,58 @@ Genera una lista de palabras en español sobre la temática que aparece abajo se
                     line2.classList.add('text-not-impostor');
                 }
                 line2.classList.add('show');
-                document.getElementById('btn-cinematic-continue').style.display = 'flex';
+                triggerHaptic(50);
+                contBtn.style.display = 'flex';
+                lucide.createIcons();
             }, 1800);
 
-            // Actualizar estadísticas de juego
-            appData.stats.games++;
-            appData.stats.totalSeconds += gameState.totalSeconds;
-            if (isClown) {
-                appData.stats.clownWins++;
-            } else if (isImpostor) {
-                appData.stats.innocentWins++;
-            } else {
-                appData.stats.impostorWins++;
+            if (outcome !== 'continue') {
+                appData.stats.games++;
+                appData.stats.totalSeconds += gameState.totalSeconds;
+                if (outcome === 'clown_win') {
+                    appData.stats.clownWins++;
+                } else if (outcome === 'innocent_win') {
+                    appData.stats.innocentWins++;
+                } else if (outcome === 'impostor_win') {
+                    appData.stats.impostorWins++;
+                }
+                saveAppData();
             }
-            saveAppData();
         }
 
         document.getElementById('btn-cinematic-continue').onclick = () => {
-            setupSummaryScreen();
-            showScreen('screen-summary');
+            if (gameState.pendingOutcome === 'continue') {
+                gameState.currentRound++;
+                gameState.roundSeconds = 0;
+                document.getElementById('round-timer-display').innerText = '00:00';
+                startGameplayRound();
+            } else {
+                setupSummaryScreen();
+                showScreen('screen-summary');
+            }
         };
 
         function setupSummaryScreen() {
             const expelledIndex = gameState.selectedVoteIndex;
-            const isImpostor = gameState.impostorIndexes.includes(expelledIndex);
-            const isClown = (expelledIndex === gameState.clownIndex);
+            const outcome = gameState.pendingOutcome;
 
             const titleElem = document.getElementById('summary-title');
             const subElem = document.getElementById('summary-subtitle');
             const badgeIcon = document.getElementById('summary-badge-icon');
 
-            if (isClown) {
+            if (outcome === 'clown_win') {
                 titleElem.innerText = "¡Victoria del Payaso! 🤡";
                 subElem.innerText = `${gameState.players[expelledIndex]} logró que lo expulsaran engañando a todos.`;
                 badgeIcon.style.color = "var(--accent-clown)";
                 playAudio('victory');
-            } else if (isImpostor) {
+            } else if (outcome === 'innocent_win') {
                 titleElem.innerText = "¡Victoria de los Inocentes!";
-                subElem.innerText = "El impostor fue descubierto y expulsado.";
+                subElem.innerText = "Todos los impostores fueron descubiertos y expulsados.";
                 badgeIcon.style.color = "var(--accent-success)";
                 playAudio('victory');
             } else {
                 titleElem.innerText = "¡Victoria del Impostor!";
-                subElem.innerText = "Expulsaron a un inocente y el impostor triunfó.";
+                subElem.innerText = "Los impostores alcanzaron mayoría o ronda imposible.";
                 badgeIcon.style.color = "var(--accent-danger)";
             }
 
@@ -2110,6 +2515,39 @@ Genera una lista de palabras en español sobre la temática que aparece abajo se
 
             const totalMin = Math.ceil(gameState.totalSeconds / 60);
             document.getElementById('summary-stats-text').innerText = `${gameState.currentRound} Rondas • ${totalMin} min`;
+
+            const breakdownContainer = document.getElementById('summary-players-breakdown');
+            breakdownContainer.innerHTML = '';
+
+            gameState.players.forEach((name, idx) => {
+                const playerIsImpostor = gameState.impostorIndexes.includes(idx);
+                const playerIsClown = (idx === gameState.clownIndex);
+                const playerExpelled = gameState.expelledHistory.includes(idx);
+
+                let roleLabel = 'Inocente';
+                let roleClass = 'role-pill-innocent';
+                if (playerIsImpostor) {
+                    roleLabel = 'Impostor';
+                    roleClass = 'role-pill-impostor';
+                } else if (playerIsClown) {
+                    roleLabel = 'Payaso 🤡';
+                    roleClass = 'role-pill-clown';
+                }
+
+                const row = document.createElement('div');
+                row.className = `summary-player-row ${playerExpelled ? 'is-expelled' : ''}`;
+                row.innerHTML = `
+                    <div class="summary-player-left">
+                        <div class="turn-avatar-container" style="width: 34px; height: 34px;">${generateBlobatar(name)}</div>
+                        <span style="font-weight: 600; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${name}</span>
+                    </div>
+                    <div class="summary-player-right">
+                        ${playerExpelled ? `<span class="expelled-pill">Expulsado</span>` : ''}
+                        <span class="role-pill role-pill-sm ${roleClass}">${roleLabel}</span>
+                    </div>
+                `;
+                breakdownContainer.appendChild(row);
+            });
         }
 
         document.getElementById('btn-replay-same').onclick = () => {
@@ -2125,7 +2563,6 @@ Genera una lista de palabras en español sobre la temática que aparece abajo se
             document.getElementById('st-innocent-wins').innerText = appData.stats.innocentWins;
             document.getElementById('st-impostor-wins').innerText = appData.stats.impostorWins;
             document.getElementById('st-clown-wins').innerText = appData.stats.clownWins || 0;
-            document.getElementById('st-time').innerText = `${Math.round(appData.stats.totalSeconds / 60)}m`;
             openModal('modal-stats');
         };
 
@@ -2136,16 +2573,18 @@ Genera una lista de palabras en español sobre la temática que aparece abajo se
             document.getElementById('st-innocent-wins').innerText = 0;
             document.getElementById('st-impostor-wins').innerText = 0;
             document.getElementById('st-clown-wins').innerText = 0;
-            document.getElementById('st-time').innerText = '0m';
         };
 
         document.getElementById('btn-open-settings').onclick = () => {
             document.getElementById('setting-sound-toggle').checked = appData.settings.soundEnabled;
+            document.getElementById('setting-haptics-toggle').checked = appData.settings.hapticsEnabled;
+            updateFullscreenButtons();
             openModal('modal-settings');
         };
 
         document.getElementById('btn-save-settings').onclick = () => {
             appData.settings.soundEnabled = document.getElementById('setting-sound-toggle').checked;
+            appData.settings.hapticsEnabled = document.getElementById('setting-haptics-toggle').checked;
             saveAppData();
             closeActiveModal('modal-settings');
         };
