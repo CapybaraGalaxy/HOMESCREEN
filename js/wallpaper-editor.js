@@ -13,7 +13,7 @@
         { id: 'eclipse', type: 'builtin', name: 'Eclipse' },
         { id: 'none', type: 'builtin', name: 'Sin fondo' }
     ];
-    let layer, objectUrl, editor, draft, original, profiles, selected, appearances, previousFocus, tab = 'background', filter = 'all';
+    let layer, objectUrl, editor, draft, original, profiles, selected, previousFocus, tab = 'background', filter = 'all';
     let renderVersion = 0, legacyAvailable = false;
     let thumbnailUrls = [];
     let tabAnimation, tabChange = 0;
@@ -125,12 +125,16 @@
     function paintAppearance(values) {
         const clock = document.getElementById('clock');
         if (!clock) return;
+        const font = values.fontFamily || 'Outfit';
+        const fontStack = font === 'system' ? 'system-ui, sans-serif' : font === 'monospace' ? 'monospace' :
+            "'" + font.replace(/'/g, '') + "', sans-serif";
+        document.documentElement.style.setProperty('--font-main', fontStack);
         clock.classList.remove('clock-digital', 'clock-analog-wide', 'clock-analog-hands');
         clock.classList.add('clock-' + (values.clockStyle || 'digital'));
         const scale = (Number(values.wallpaperClockSize) || 100) / 100;
         clock.style.fontSize = 'clamp(2rem, ' + (12 * scale) + 'vw, ' + (6 * scale) + 'rem)';
         clock.style.color = values.wallpaperClockColor || '';
-        clock.style.fontFamily = values.fontFamily === 'system' ? 'system-ui' : (values.fontFamily || 'Outfit');
+        clock.style.fontFamily = fontStack;
         document.getElementById('date').style.display = values.wallpaperShowDate === 'false' ? 'none' : '';
         clock.classList.toggle('clock-hide-seconds', values.showSeconds === 'false');
         const now = new Date();
@@ -146,6 +150,8 @@
         if (typeof syncAnalogClockAnimation === 'function') syncAnalogClockAnimation();
     }
     async function paint(profile) {
+        const values = profile.appearance || appearance();
+        profile = sourceOf(profile);
         clearLayer();
         const version = renderVersion;
         if (profile.type === 'builtin' || profile.type === 'legacy') {
@@ -171,11 +177,57 @@
             }
             document.body.append(layer);
         }
-        paintAppearance(profile.appearance || appearance());
+        if (version === renderVersion) paintAppearance(values);
     }
     function allProfiles() {
         const legacy = legacyAvailable || localStorage.getItem('backgroundType') === 'custom';
-        return [...builtins, ...(legacy ? [{ id: 'legacy', type: 'legacy', name: 'Foto anterior' }] : []), ...profiles];
+        const hidden = hiddenBuiltins();
+        const activeBuiltin = localStorage.getItem(activeKey) ? null : localStorage.getItem('backgroundType');
+        return [...builtins.filter(item => !hidden.includes(item.id) || item.id === activeBuiltin),
+            ...(legacy ? [{ id: 'legacy', type: 'legacy', name: 'Foto anterior' }] : []), ...(profiles || [])];
+    }
+    function hiddenBuiltins() {
+        try {
+            const value = JSON.parse(localStorage.getItem('wallpaperHiddenBuiltins') || '[]');
+            return Array.isArray(value) ? value.filter(id => builtins.some(item => item.id === id)) : [];
+        } catch { return []; }
+    }
+    function sourceOf(profile) {
+        if (profile?.type !== 'preset') return profile;
+        if (profile.sourceId === 'legacy') return { id: 'legacy', type: 'legacy', name: 'Foto anterior' };
+        return builtins.find(item => item.id === profile.sourceId) ||
+            allProfiles().find(item => item.id === profile.sourceId && item.type !== 'preset') || builtins[0];
+    }
+    function readAppearances() {
+        try { return JSON.parse(localStorage.getItem('wallpaperAppearances') || '{}') || {}; }
+        catch { return {}; }
+    }
+    function baseAppearance() {
+        try {
+            const value = JSON.parse(localStorage.getItem('wallpaperBaseAppearance') || 'null');
+            return value && typeof value === 'object' ? value : appearance();
+        } catch { return appearance(); }
+    }
+    function persistProfile(profile) {
+        if (profile.type === 'preset') {
+            const saved = readAppearances();
+            saved[profile.id] = { ...profile.appearance };
+            localStorage.setItem('wallpaperAppearances', JSON.stringify(saved));
+        } else {
+            localStorage.setItem('wallpaperBaseAppearance', JSON.stringify(profile.appearance));
+        }
+        appearanceKeys.forEach(key => {
+            const value = profile.appearance[key];
+            if (value == null) localStorage.removeItem(key);
+            else localStorage.setItem(key, value);
+        });
+        if (profile.type === 'builtin' || profile.type === 'legacy') {
+            applyWallpaperType(profile.type === 'legacy' ? 'custom' : profile.id);
+        } else {
+            localStorage.setItem(activeKey, profile.id);
+            localStorage.setItem('backgroundType', 'none');
+            localStorage.setItem('bg', 'false');
+        }
     }
     function current() {
         const active = localStorage.getItem(activeKey);
@@ -186,6 +238,92 @@
         return { ...base, appearance: appearance() };
     }
     function selectedProfile() { return allProfiles().find(p => p.id === selected) || builtins[0]; }
+    window.HomescreenScreens = {
+        list() {
+            profiles = read();
+            const saved = readAppearances();
+            const active = current();
+            return allProfiles().map(profile => ({
+                ...profile,
+                appearance: { ...(profile.id === active.id ? active.appearance :
+                    profile.type === 'preset' ? saved[profile.id] || baseAppearance() : baseAppearance()) }
+            }));
+        },
+        collections() {
+            const items = this.list();
+            const groups = [
+                { id: 'neo', name: 'NEO y movimiento', ids: ['particles', 'orbit'] },
+                { id: 'light', name: 'Luz y atmósfera', ids: ['aurora', 'mist', 'eclipse'] },
+                { id: 'land', name: 'Formas y paisajes', ids: ['graphite', 'dunes', 'prism', 'none'] }
+            ];
+            return [
+                ...groups.map(group => ({ id: group.id, name: group.name, items: group.ids.flatMap(id => items.filter(item => item.id === id)) })),
+                { id: 'uploads', name: 'Tus fondos', items: items.filter(item => ['image', 'html', 'legacy'].includes(item.type)) },
+                { id: 'personal', name: 'Personalizaciones', items: items.filter(item => item.type === 'preset') }
+            ].filter(group => group.items.length);
+        },
+        currentId() { profiles = read(); return current().id; },
+        async preview(id) {
+            profiles = read();
+            const profile = allProfiles().find(item => item.id === id);
+            if (!profile) throw new Error('No se encontró la pantalla.');
+            const source = sourceOf(profile);
+            const asset = source.type === 'legacy' ? await getBackgroundAsset('original')
+                : ['image', 'html'].includes(source.type) ? await getBackgroundAsset('gallery:' + source.id) : null;
+            return {
+                background: window.HomescreenWallpaper?.types.find(item => item.type === source.id)?.background || '',
+                type: source.type, id: source.id, blob: asset?.blob, html: asset?.html,
+                appearance: this.list().find(item => item.id === id)?.appearance || appearance()
+            };
+        },
+        async apply(id) {
+            profiles = read();
+            const previous = current();
+            const target = this.list().find(item => item.id === id);
+            if (!target) throw new Error('No se encontró la pantalla.');
+            persistProfile(previous);
+            persistProfile(target);
+            await paint(target);
+        },
+        create(name, baseId) {
+            profiles = read();
+            const base = this.list().find(item => item.id === baseId);
+            if (!base) throw new Error('Selecciona una pantalla válida.');
+            const source = sourceOf(base);
+            const id = 'wp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+            profiles.push({ id, type: 'preset', sourceId: source.id, name });
+            write();
+            const saved = readAppearances();
+            saved[id] = { ...base.appearance };
+            localStorage.setItem('wallpaperAppearances', JSON.stringify(saved));
+            return id;
+        },
+        async remove(id) {
+            profiles = read();
+            if (id === current().id) throw new Error('Cambia de pantalla antes de eliminarla.');
+            if (builtins.some(item => item.id === id)) {
+                localStorage.setItem('wallpaperHiddenBuiltins', JSON.stringify([...new Set([...hiddenBuiltins(), id])]));
+                return;
+            }
+            const target = profiles.find(item => item.id === id);
+            if (!target || id === current().id) throw new Error('Cambia de pantalla antes de eliminarla.');
+            if (profiles.some(item => item.type === 'preset' && item.sourceId === id)) {
+                throw new Error('Esta pantalla se usa en otra personalización. Elimina primero esa personalización.');
+            }
+            if (target.type !== 'preset') await window.HomescreenWallpaper.deleteGalleryAsset(id);
+            profiles = profiles.filter(item => item.id !== id);
+            write();
+            const saved = readAppearances();
+            delete saved[id];
+            localStorage.setItem('wallpaperAppearances', JSON.stringify(saved));
+        },
+        canRemove(id) {
+            return id !== this.currentId() && (read().some(item => item.id === id) ||
+                builtins.some(item => item.id === id && !hiddenBuiltins().includes(id)));
+        },
+        hasHidden() { return hiddenBuiltins().length > 0; },
+        restoreBuiltins() { localStorage.removeItem('wallpaperHiddenBuiltins'); }
+    };
     function updateDraft() {
         draft = { ...selectedProfile(), appearance: { ...draft.appearance } };
         return paint(draft);
@@ -212,10 +350,11 @@
         thumbnailUrls = [];
         const gallery = editor.querySelector('.wp-gallery');
         gallery.replaceChildren();
-        const visibleProfiles = allProfiles().filter(profile => filter === 'all' ||
-            (filter === 'photo' ? ['image', 'legacy'].includes(profile.type) : profile.type === filter));
+        const visibleProfiles = allProfiles().filter(profile => profile.type !== 'preset' && (filter === 'all' ||
+            (filter === 'photo' ? ['image', 'legacy'].includes(profile.type) : profile.type === filter)));
         editor.querySelectorAll('[data-filter]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.filter === filter)));
         visibleProfiles.forEach(profile => {
+            const source = sourceOf(profile);
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'wp-tile';
@@ -229,9 +368,9 @@
             button.append(name, selectedMark);
             button.setAttribute('aria-pressed', String(profile.id === selected));
             const colors = { particles: '#24344b', aurora: 'linear-gradient(135deg,#345579,#543b68,#23483f)', orbit: 'radial-gradient(ellipse at 70% 30%,#46516a,#151722)', none: '#222' };
-            button.style.background = window.HomescreenWallpaper?.types.find(t => t.type === profile.id)?.background || colors[profile.id] || '#343642';
-            if (profile.type === 'image') {
-                getBackgroundAsset('gallery:' + profile.id).then(asset => {
+            button.style.background = window.HomescreenWallpaper?.types.find(t => t.type === source.id)?.background || colors[source.id] || '#343642';
+            if (source.type === 'image') {
+                getBackgroundAsset('gallery:' + source.id).then(asset => {
                     if (!asset?.blob || !button.isConnected) return;
                     const url = URL.createObjectURL(asset.blob);
                     thumbnailUrls.push(url);
@@ -239,10 +378,13 @@
                 }).catch(report);
             }
             button.onclick = () => {
-                appearances[draft.id] = { ...draft.appearance };
                 transitionPreview(async () => {
                     selected = profile.id;
-                    draft = { ...profile, appearance: { ...(appearances[selected] || draft.appearance) } };
+                    if (original.type === 'preset') {
+                        draft = { ...original, sourceId: source.id, appearance: { ...draft.appearance } };
+                    } else {
+                        draft = { ...profile, appearance: { ...draft.appearance } };
+                    }
                     render();
                     await paint(draft);
                 });
@@ -271,30 +413,26 @@
         await saveBackgroundAsset({ key: 'gallery:' + id, ...(type === 'image' ? { blob: value } : { html: value }) });
         profiles.push({ id, type, name });
         write();
-        appearances[draft.id] = { ...draft.appearance };
         selected = id;
         filter = 'all';
-        await updateDraft();
+        if (original.type === 'preset') {
+            draft = { ...draft, sourceId: id };
+            await paint(draft);
+        } else await updateDraft();
         render();
     }
     function close(save) {
         if (!editor) return;
         const final = save ? draft : original;
         if (save) {
-            appearances[final.id] = { ...final.appearance };
-            localStorage.setItem('wallpaperAppearances', JSON.stringify(appearances));
-            appearanceKeys.forEach(key => {
-                const value = final.appearance[key];
-                if (value == null) localStorage.removeItem(key);
-                else localStorage.setItem(key, value);
-            });
-            if (final.type === 'builtin' || final.type === 'legacy') {
-                applyWallpaperType(final.type === 'legacy' ? 'custom' : final.id);
-            } else {
-                localStorage.setItem(activeKey, final.id);
-                localStorage.setItem('backgroundType', 'none');
-                localStorage.setItem('bg', 'false');
+            if (final.type === 'preset') {
+                const index = profiles.findIndex(item => item.id === final.id);
+                if (index >= 0) {
+                    profiles[index] = { ...profiles[index], sourceId: final.sourceId };
+                    write();
+                }
             }
+            persistProfile(final);
         }
         paint(final).catch(console.error);
         editor.hidden = true;
@@ -335,7 +473,7 @@
             '<div class="wp-appearance" hidden><h3>Reloj e indicadores</h3><div class="wp-editor-fields">' +
             '<label>Estilo<select data-pref="clockStyle" data-default="digital"><option value="digital">Digital</option><option value="analog-wide">Analógico</option><option value="analog-hands">Solo agujas</option></select></label>' +
             '<label>Formato<select data-pref="timeFormat" data-default="24"><option value="24">24 horas</option><option value="12">12 horas</option></select></label>' +
-            '<label>Fuente<select data-pref="fontFamily" data-default="Outfit"><option>Outfit</option><option>system</option><option>Georgia</option><option>Arial</option><option>monospace</option></select></label>' +
+            '<label>Fuente<select data-pref="fontFamily" data-default="Outfit"><option>Outfit</option><option>Inter</option><option>Roboto</option><option>JetBrains Mono</option><option value="system">Sistema</option><option>Georgia</option><option>Arial</option><option>monospace</option></select></label>' +
             '<div class="wp-size-row"><label>Tamaño<span class="settings-range-control"><input type="range" min="50" max="150" data-pref="wallpaperClockSize" data-default="100"><output class="wp-size-value">100%</output></span></label>' +
             '<button type="button" class="settings-action-btn wp-reset-size"><i data-lucide="rotate-ccw"></i> Restablecer</button></div>' +
             '<label class="wp-color-row">Color<span class="wp-color-control"><input type="color" data-pref="wallpaperClockColor" data-default="#ffffff"><span class="wp-color-value">#FFFFFF</span></span></label>' +
@@ -409,23 +547,22 @@
             } catch (error) { report(error); }
         };
     }
-    window.openWallpaperEditor = () => {
-        previousFocus = document.activeElement;
+    window.openWallpaperEditor = (options = {}) => {
+        previousFocus = options.returnFocus || document.activeElement;
         if (!editor) build();
         profiles = read();
-        try { appearances = JSON.parse(localStorage.getItem('wallpaperAppearances') || '{}') || {}; }
-        catch { appearances = {}; }
         original = current();
         draft = { ...original, appearance: { ...original.appearance } };
-        selected = draft.id;
+        selected = sourceOf(draft).id;
         tab = 'background';
         filter = 'all';
         editor.hidden = false;
         document.body.classList.add('wallpaper-editing');
         document.addEventListener('keydown', onKey, true);
         render();
-        editor.querySelector('.wp-cancel').focus();
+        if (!options.fromSelector) editor.querySelector('.wp-cancel').focus();
     };
+    window.focusWallpaperEditor = () => editor?.querySelector('.wp-cancel')?.focus({ preventScroll: true });
     window.addEventListener('load', () => {
         profiles = read();
         getBackgroundAsset('original').then(asset => {

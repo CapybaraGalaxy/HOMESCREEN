@@ -1,370 +1,477 @@
 (() => {
-    const STORE = 'homescreenProfilesV1';
-    const ACTIVE = 'homescreenActiveProfile';
-    const shared = new Set(['wallpaperGallery', 'wallpaperAppearances', 'customApps', 'appUsageStats']);
-    let dialog, state, selected, status, scrollTimer;
-    const previewObservers = new Set();
-    function renderPreview(preview, config, background, html) {
-        if (!preview.isConnected) return;
-        const frame = document.createElement('iframe');
-        frame.title = 'Vista previa de pantalla';
-        frame.tabIndex = -1;
-        frame.setAttribute('sandbox', 'allow-same-origin');
+    const screens = () => window.HomescreenScreens;
+    const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('super-performance');
+    const icon = name => '<i data-lucide="' + name + '" aria-hidden="true"></i>';
+    const icons = () => window.lucide?.createIcons();
+    let dialog, viewport, trigger, prompt, selected, groups = [], cards = [], urls = [], generation = 0;
+    let lazy, resize, gesture, ghost, suppressClick = false, closing = false, openingFocus;
+    const particleLoops = new Map();
+
+    function previewDocument(data) {
         const doc = document.implementation.createHTMLDocument('Vista previa');
         const base = doc.createElement('base');
         base.href = new URL('./', location.href).href;
         doc.head.append(base);
-        const sheet = doc.createElement('link');
-        sheet.rel = 'stylesheet';
-        sheet.href = new URL('styles.css', base.href).href;
-        doc.head.append(sheet);
-        doc.body.dataset.backgroundType = config.backgroundType || 'none';
-        doc.body.className = 'layout-' + (config.layoutMode || 'grid');
-        doc.body.style.cssText = 'margin:0;overflow:hidden;';
+        // Use the same stylesheets and font faces as the home page.
+        document.querySelectorAll('head link[rel="stylesheet"]').forEach(link => {
+            if (/wallpaper-editor|screen-switcher/.test(link.href)) return;
+            const copy = doc.createElement('link');
+            copy.rel = 'stylesheet';
+            copy.href = link.href;
+            doc.head.append(copy);
+        });
+        const root = getComputedStyle(document.documentElement);
+        for (const key of ['--font-main', '--text-main', '--text-muted', '--glass', '--glass-border', '--bg', '--bezier']) {
+            doc.documentElement.style.setProperty(key, root.getPropertyValue(key));
+        }
+        const font = data.appearance?.fontFamily || 'Outfit';
+        const fontStack = font === 'system' ? 'system-ui, sans-serif' : font === 'monospace' ? 'monospace' :
+            "'" + font.replace(/'/g, '') + "', sans-serif";
+        doc.documentElement.style.setProperty('--font-main', fontStack);
+        doc.body.className = [...document.body.classList].filter(c => /^(layout-|no-blur|super-performance)/.test(c)).join(' ');
+        doc.body.style.backgroundColor = root.getPropertyValue('--bg').trim() || '#121212';
         const backdrop = doc.createElement('div');
         backdrop.id = 'wallpaperBackdrop';
         backdrop.style.opacity = '1';
-        backdrop.style.background = background || window.HomescreenWallpaper?.types.find(t => t.type === config.backgroundType)?.background || '#121212';
+        if (data.blob) {
+            const url = URL.createObjectURL(data.blob);
+            urls.push(url);
+            backdrop.style.backgroundImage = 'url("' + url + '")';
+        } else if (data.background) backdrop.style.background = data.background;
         doc.body.append(backdrop);
-        if (html) {
-            const nested = doc.createElement('iframe');
-            nested.setAttribute('sandbox', 'allow-scripts');
-            nested.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;';
-            nested.srcdoc = html;
-            doc.body.append(nested);
+        if (data.id === 'particles') {
+            doc.body.classList.add('bg-active');
+            const canvas = doc.createElement('canvas');
+            canvas.id = 'bgCanvas';
+            canvas.width = innerWidth;
+            canvas.height = innerHeight;
+            doc.body.append(canvas);
+        }
+        if (data.type === 'html' && data.html) {
+            const frame = doc.createElement('iframe');
+            frame.setAttribute('sandbox', 'allow-scripts');
+            frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;pointer-events:none;';
+            frame.srcdoc = data.html;
+            doc.body.append(frame);
         }
         const home = document.querySelector('.ui-layer')?.cloneNode(true);
         if (home) {
-            let hidden = [];
-            try { hidden = JSON.parse(config.hiddenAppUrls || '[]'); } catch {}
-            home.querySelectorAll('[data-url]').forEach(card => {
-                if (hidden.includes(card.dataset.url)) card.remove();
-            });
+            const a = data.appearance || {};
             const clock = home.querySelector('#clock');
             if (clock) {
                 clock.classList.remove('clock-digital', 'clock-analog-wide', 'clock-analog-hands');
-                clock.classList.add('clock-' + (config.clockStyle || 'digital'));
-                clock.style.color = config.wallpaperClockColor || '#fff';
-                clock.style.fontFamily = config.fontFamily || 'Outfit';
-                clock.style.fontSize = (Number(config.wallpaperClockSize) || 100) / 100 * 6 + 'rem';
-                clock.classList.toggle('clock-hide-seconds', config.showSeconds === 'false');
+                clock.classList.add('clock-' + (a.clockStyle || 'digital'));
+                clock.style.color = a.wallpaperClockColor || '';
+                clock.style.fontFamily = fontStack;
+                const scale = (Number(a.wallpaperClockSize) || 100) / 100;
+                clock.style.fontSize = 'clamp(2rem,' + (12 * scale) + 'vw,' + (6 * scale) + 'rem)';
+                clock.classList.toggle('clock-hide-seconds', a.showSeconds === 'false');
             }
             const digital = home.querySelector('#digitalClock');
-            if (digital) digital.textContent = new Date().toLocaleTimeString('es-ES', {
-                hour: '2-digit', minute: '2-digit', second: config.showSeconds === 'false' ? undefined : '2-digit',
-                hour12: config.timeFormat === '12'
-            });
-            const date = home.querySelector('#date');
-            if (date && config.wallpaperShowDate === 'false') date.remove();
+            if (digital) digital.textContent = clockText(a);
+            if (a.wallpaperShowDate === 'false') home.querySelector('#date')?.remove();
             const battery = home.querySelector('#batteryStatus');
-            if (battery) battery.style.display = config.showBattery === 'true' ? 'inline-flex' : 'none';
-            const greeting = home.querySelector('.greeting-wrapper');
-            if (greeting && config.hideWelcome === 'true') greeting.style.display = 'none';
+            if (battery) battery.style.display = a.showBattery === 'true' ? 'inline-flex' : 'none';
+            home.querySelectorAll('script').forEach(node => node.remove());
             doc.body.append(home);
         }
-        frame.srcdoc = '<!doctype html>' + doc.documentElement.outerHTML;
-        preview.replaceChildren(frame);
-        const resize = () => {
-            const scale = preview.clientWidth / window.innerWidth;
-            preview.style.aspectRatio = window.innerWidth + ' / ' + window.innerHeight;
-            frame.style.width = window.innerWidth + 'px';
-            frame.style.height = window.innerHeight + 'px';
-            frame.style.transform = 'scale(' + scale + ')';
+        return '<!doctype html>' + doc.documentElement.outerHTML;
+    }
+    function clockText(a) {
+        return new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit',
+            second: a.showSeconds === 'false' ? undefined : '2-digit', hour12: a.timeFormat === '12' });
+    }
+    // Match the home canvas particle count, motion, opacity and connecting lines.
+    function startParticles(frame) {
+        if (particleLoops.has(frame) || document.hidden) return;
+        const canvas = frame.contentDocument?.getElementById('bgCanvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const count = innerWidth < 600 ? 18 : (navigator.hardwareConcurrency || 4) <= 4 ? 28 : 36;
+        const points = Array.from({ length: count }, () => ({
+            x: Math.random() * canvas.width, y: Math.random() * canvas.height, size: Math.random() * 2,
+            dx: Math.random() * .4 - .2, dy: Math.random() * .4 - .2
+        }));
+        const draw = () => {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = 'rgba(255,255,255,.4)';
+            points.forEach(p => {
+                p.x += p.dx; p.y += p.dy;
+                if (p.x > canvas.width) p.x = 0;
+                if (p.y > canvas.height) p.y = 0;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+            });
+            for (let i = 0; i < points.length; i++) for (let j = i + 1; j < points.length; j++) {
+                const a = points[i], b = points[j], distance = Math.hypot(a.x - b.x, a.y - b.y);
+                if (distance < 150) {
+                    ctx.strokeStyle = 'rgba(255,255,255,' + (1 - distance / 150) * .1 + ')';
+                    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+                }
+            }
+            if (!reduced()) particleLoops.set(frame, requestAnimationFrame(draw));
         };
-        const observer = new ResizeObserver(resize);
-        observer.observe(preview);
-        previewObservers.add(observer);
-        resize();
+        draw();
+        if (reduced()) particleLoops.set(frame, 0);
     }
-    const api = () => window.HomescreenPreferences;
-    const settings = () => Object.fromEntries(Object.entries(api().capture()).filter(([key]) => !shared.has(key)));
-    const id = () => 'profile-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
-    function save() {
-        localStorage.setItem(STORE, JSON.stringify(state));
-        localStorage.setItem(ACTIVE, state.active);
+    function stopParticles(frame) {
+        if (particleLoops.has(frame)) cancelAnimationFrame(particleLoops.get(frame));
+        particleLoops.delete(frame);
     }
-    function load() {
-        try {
-            const data = JSON.parse(localStorage.getItem(STORE) || 'null');
-            if (data?.version === 1 && Array.isArray(data.profiles) && data.profiles.some(p => p.id === data.active && p.config)) return data;
-        } catch { /* Start with the current configuration. */ }
-        const first = { id: id(), name: 'Personal', icon: 'house', config: settings() };
-        const data = { version: 1, active: first.id, profiles: [first] };
-        localStorage.setItem(STORE, JSON.stringify(data));
-        localStorage.setItem(ACTIVE, first.id);
-        return data;
+    function sizePreview(preview) {
+        const frame = preview.querySelector('iframe');
+        if (!frame) return;
+        preview.style.aspectRatio = innerWidth + ' / ' + innerHeight;
+        frame.style.width = innerWidth + 'px';
+        frame.style.height = innerHeight + 'px';
+        frame.style.transform = 'scale(' + preview.clientWidth / innerWidth + ')';
+        const canvas = frame.particles && frame.contentDocument?.getElementById('bgCanvas');
+        if (canvas && (canvas.width !== innerWidth || canvas.height !== innerHeight)) {
+            canvas.width = innerWidth;
+            canvas.height = innerHeight;
+        }
     }
-    function captureActive() {
-        const active = state.profiles.find(p => p.id === state.active);
-        if (active) active.config = settings();
+    function release() {
+        generation++;
+        lazy?.disconnect();
+        resize?.disconnect();
+        particleLoops.forEach((_, frame) => stopParticles(frame));
+        urls.forEach(url => URL.revokeObjectURL(url));
+        urls = [];
+    }
+    function loadPreview(card, token) {
+        if (card.dataset.loaded) return;
+        card.dataset.loaded = 'true';
+        const preview = card.querySelector('.hs-preview');
+        screens().preview(card.dataset.id).then(data => {
+            if (token !== generation || !card.isConnected) return;
+            const frame = document.createElement('iframe');
+            frame.title = 'Vista previa de ' + card.dataset.name;
+            frame.tabIndex = -1;
+            frame.setAttribute('sandbox', 'allow-same-origin');
+            frame.appearance = data.appearance;
+            frame.particles = data.id === 'particles';
+            frame.onload = () => {
+                if (token !== generation) return;
+                preview.classList.add('is-loaded');
+                if (frame.particles && card.isVisible) startParticles(frame);
+            };
+            frame.srcdoc = previewDocument(data);
+            preview.append(frame);
+            sizePreview(preview);
+        }).catch(() => { preview.textContent = 'Vista previa no disponible'; });
+    }
+    function notice(message) { dialog.querySelector('.hs-status').textContent = message || ''; }
+    function select(card) {
+        if (!card || selected === card) return;
+        selected = card;
+        cards.forEach(item => item.classList.toggle('is-selected', item === card));
+        dialog.querySelector('.hs-selection').textContent = card.dataset.name;
+    }
+    function hideDelete() { dialog.querySelector('.hs-delete-zone').hidden = true; }
+    function showDelete(card) {
+        if (!screens().canRemove(card.dataset.id)) return;
+        const zone = dialog.querySelector('.hs-delete-zone');
+        zone.dataset.id = card.dataset.id;
+        zone.hidden = false;
+    }
+    function bindDrag(card) {
+        card.addEventListener('pointerdown', event => {
+            if (event.button !== 0 || !screens().canRemove(card.dataset.id)) return;
+            hideDelete();
+            suppressClick = false;
+            const item = { id: event.pointerId, x: event.clientX, y: event.clientY, card };
+            item.timer = setTimeout(() => {
+                if (gesture !== item) return;
+                item.held = true; suppressClick = true; showDelete(card);
+            }, 450);
+            gesture = item;
+        });
+        card.addEventListener('contextmenu', event => {
+            if (!screens().canRemove(card.dataset.id)) return;
+            event.preventDefault(); showDelete(card);
+        });
     }
     function render() {
-        const list = dialog.querySelector('.hp-list');
-        list.replaceChildren();
-        state.profiles.forEach(profile => {
-            const card = document.createElement('button');
-            card.type = 'button';
-            card.className = 'hp-card';
-            card.setAttribute('aria-pressed', String(profile.id === selected));
-            const preview = document.createElement('span');
-            preview.className = 'hp-preview';
-            const type = profile.config.backgroundType;
-            preview.dataset.background = profile.config.wallpaperGalleryActive ? 'gallery' : type;
-            const name = document.createElement('strong');
-            name.textContent = profile.name;
-            const badge = document.createElement('small');
-            badge.textContent = profile.id === state.active ? 'Activo' : 'Perfil';
-            card.append(preview, name, badge);
-            card.dataset.profileId = profile.id;
-            card.onclick = () => {
-                selected = profile.id;
-                if (selected === state.active) { dialog.close(); return; }
-                activateSelected(false);
-            };
-            list.append(card);
-            if (profile.config.wallpaperGalleryActive && typeof getBackgroundAsset === 'function') {
-                getBackgroundAsset('gallery:' + profile.config.wallpaperGalleryActive).then(asset => {
-                    if (!preview.isConnected) return;
-                    if (asset?.blob) {
-                        const url = URL.createObjectURL(asset.blob);
-                        preview.dataset.objectUrl = url;
-                        renderPreview(preview, profile.config, 'center / cover no-repeat url("' + url + '")');
-                    } else renderPreview(preview, profile.config, null, asset?.html);
-                }).catch(() => {});
-            } else if (profile.config.backgroundType === 'custom' && typeof getBackgroundAsset === 'function') {
-                getBackgroundAsset('original').then(asset => {
-                    if (!preview.isConnected) return;
-                    if (asset?.blob) {
-                        const url = URL.createObjectURL(asset.blob);
-                        preview.dataset.objectUrl = url;
-                        renderPreview(preview, profile.config, 'center / cover no-repeat url("' + url + '")');
-                    } else renderPreview(preview, profile.config);
-                }).catch(() => {});
-            } else renderPreview(preview, profile.config);
-        });
-        const dots = dialog.querySelector('.hp-dots');
-        dots.replaceChildren();
-        state.profiles.forEach((profile, index) => {
-            const dot = document.createElement('button');
-            dot.type = 'button';
-            dot.setAttribute('aria-label', 'Ir a ' + profile.name);
-            dot.onclick = () => selectCard(index);
-            dots.append(dot);
-        });
-        markSelected(selected);
-        if (window.lucide) lucide.createIcons();
-    }
-    function releasePreviews() {
-        previewObservers.forEach(observer => observer.disconnect());
-        previewObservers.clear();
-        dialog.querySelectorAll('[data-object-url]').forEach(el => URL.revokeObjectURL(el.dataset.objectUrl));
-    }
-    function refresh() {
-        releasePreviews();
-        render();
-        requestAnimationFrame(() => selectCard(state.profiles.findIndex(p => p.id === selected), false));
-    }
-    function selectCard(index, smooth = true) {
-        const cards = [...dialog.querySelectorAll('.hp-card')];
-        const card = cards[Math.max(0, Math.min(index, cards.length - 1))];
-        if (!card) return;
-        const list = dialog.querySelector('.hp-list');
-        const cardRect = card.getBoundingClientRect();
-        const listRect = list.getBoundingClientRect();
-        list.scrollTo({ left: list.scrollLeft + cardRect.left + cardRect.width / 2 - listRect.left - list.clientWidth / 2,
-            behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant' });
-        markSelected(card.dataset.profileId);
-    }
-    function markSelected(profileId) {
-        selected = profileId;
-        const cards = [...dialog.querySelectorAll('.hp-card')];
-        cards.forEach(card => card.setAttribute('aria-pressed', String(card.dataset.profileId === selected)));
-        const index = cards.findIndex(card => card.dataset.profileId === selected);
-        dialog.querySelector('.hp-prev').disabled = index <= 0;
-        dialog.querySelector('.hp-next').disabled = index >= cards.length - 1;
-        dialog.querySelector('.hp-delete').disabled = selected === state.active || cards.length < 2;
-        dialog.querySelector('.hp-count').textContent = (index + 1) + ' / ' + cards.length;
-        dialog.querySelectorAll('.hp-dots button').forEach((dot, i) => dot.setAttribute('aria-current', String(i === index)));
-    }
-    function moveCard(direction) {
-        const index = state.profiles.findIndex(p => p.id === selected);
-        selectCard(index + direction);
-    }
-    function activateSelected(edit) {
-        action(() => {
-            captureActive();
-            const target = state.profiles.find(p => p.id === selected);
-            if (!target) return;
-            if (target.id === state.active) {
-                dialog.close();
-                if (edit) window.openWallpaperEditor?.();
-                return;
+        release();
+        const token = generation;
+        viewport.replaceChildren();
+        cards = [];
+        groups = screens().collections();
+        dialog.querySelector('.hs-restore').hidden = !screens().hasHidden();
+        resize = new ResizeObserver(entries => entries.forEach(entry => {
+            if (entry.target.classList.contains('hs-preview')) sizePreview(entry.target);
+            else entry.target.updateArrows?.();
+        }));
+        lazy = new IntersectionObserver(entries => entries.forEach(entry => {
+            const card = entry.target;
+            card.isVisible = entry.isIntersecting;
+            if (entry.isIntersecting) {
+                loadPreview(card, token);
+                const frame = card.querySelector('iframe');
+                if (frame?.particles) startParticles(frame);
+            } else {
+                const frame = card.querySelector('iframe');
+                if (frame) stopParticles(frame);
             }
-            save();
-            api().apply(target.config);
-            state.active = target.id;
-            save();
-            if (edit) sessionStorage.setItem('homescreenEditProfile', 'true');
-            location.reload();
+        }), { root: viewport, rootMargin: '120px 0px', threshold: .01 });
+        groups.forEach(group => {
+            const section = document.createElement('section');
+            section.className = 'hs-collection';
+            const header = document.createElement('div');
+            header.className = 'hs-collection-header';
+            const title = document.createElement('h2');
+            title.textContent = group.name;
+            const arrows = document.createElement('div');
+            arrows.className = 'hs-collection-arrows';
+            const track = document.createElement('div');
+            track.className = 'hs-track';
+            const move = direction => track.scrollBy({ left: direction * track.clientWidth * .8, behavior: reduced() ? 'instant' : 'smooth' });
+            for (const [direction, name] of [[-1, 'chevron-left'], [1, 'chevron-right']]) {
+                const button = document.createElement('button');
+                button.type = 'button'; button.className = 'hs-icon';
+                button.setAttribute('aria-label', direction < 0 ? 'Anterior en ' + group.name : 'Siguiente en ' + group.name);
+                button.innerHTML = icon(name);
+                button.onclick = () => move(direction);
+                arrows.append(button);
+            }
+            header.append(title, arrows);
+            section.append(header, track);
+            viewport.append(section);
+            group.items.forEach(item => {
+                const itemWrap = document.createElement('div');
+                itemWrap.className = 'hs-item';
+                const card = document.createElement('button');
+                card.type = 'button'; card.className = 'hs-card'; card.dataset.id = item.id; card.dataset.name = item.name;
+                card.setAttribute('aria-label', 'Aplicar ' + item.name);
+                const preview = document.createElement('span');
+                preview.className = 'hs-preview'; preview.style.aspectRatio = innerWidth + ' / ' + innerHeight;
+                const name = document.createElement('span');
+                name.className = 'hs-card-name'; name.textContent = item.name;
+                card.append(preview, name);
+                const edit = document.createElement('button');
+                edit.type = 'button'; edit.className = 'hs-card-edit hs-icon';
+                edit.setAttribute('aria-label', 'Personalizar ' + item.name);
+                edit.innerHTML = icon('sliders-horizontal');
+                edit.onclick = () => applyAndClose(item.id, true);
+                itemWrap.append(card, edit);
+                track.append(itemWrap); cards.push(card);
+                resize.observe(preview); lazy.observe(card); bindDrag(card);
+                card.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') select(card); });
+                card.addEventListener('focus', () => select(card));
+                card.onclick = () => {
+                    if (suppressClick) { suppressClick = false; return; }
+                    hideDelete(); applyAndClose(item.id, false);
+                };
+            });
+            const updateArrows = () => {
+                arrows.children[0].disabled = track.scrollLeft < 2;
+                arrows.children[1].disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 2;
+            };
+            track.addEventListener('scroll', updateArrows, { passive: true });
+            track.updateArrows = updateArrows;
+            resize.observe(track);
+            requestAnimationFrame(updateArrows);
+            section.updateArrows = updateArrows;
         });
+        selected = null;
+        const active = cards.find(card => card.dataset.id === screens().currentId()) || cards[0];
+        select(active);
+        if (active) {
+            const track = active.closest('.hs-track');
+            const cardRect = active.getBoundingClientRect(), trackRect = track.getBoundingClientRect();
+            track.scrollLeft += cardRect.left - trackRect.left - (track.clientWidth - cardRect.width) / 2;
+            active.closest('.hs-collection').scrollIntoView({ block: 'nearest' });
+            loadPreview(active, token);
+        }
+        icons();
     }
-    function action(fn) {
-        try { fn(); } catch (error) { status.textContent = error.message || 'No se pudo guardar el perfil.'; }
+    function finishClose(editor = false) {
+        dialog.close();
+        dialog.classList.remove('is-visible', 'is-leaving', 'is-editor');
+        document.body.classList.remove('screen-selector-open');
+        release();
+        closing = false;
+        if (editor) window.focusWallpaperEditor?.();
+        else (openingFocus?.isConnected ? openingFocus : trigger)?.focus({ preventScroll: true });
+    }
+    function close(editor = false) {
+        if (!dialog?.open || closing) return;
+        closing = true;
+        if (editor) {
+            window.openWallpaperEditor?.({ fromSelector: true, returnFocus: openingFocus });
+        }
+        document.body.classList.remove('screen-selector-open');
+        dialog.classList.add('is-leaving');
+        if (editor) dialog.classList.add('is-editor');
+        if (reduced()) { finishClose(editor); return; }
+        setTimeout(() => finishClose(editor), editor ? 260 : 530);
+    }
+    async function applyAndClose(id, edit) {
+        if (closing || dialog.classList.contains('is-busy')) return;
+        dialog.classList.add('is-busy');
+        try {
+            await screens().apply(id);
+            close(edit);
+        } catch (error) { notice(error.message || 'No se pudo aplicar la pantalla.'); }
+        finally { dialog.classList.remove('is-busy'); }
+    }
+    function ask(kind, id) {
+        if (!prompt) {
+            prompt = document.createElement('dialog');
+            prompt.className = 'hs-prompt';
+            document.body.append(prompt);
+        }
+        const removing = kind === 'delete';
+        prompt.innerHTML = '<form><div class="hs-prompt-icon">' + icon(removing ? 'trash-2' : 'panels-top-left') + '</div>' +
+            '<h2>' + (removing ? 'Eliminar pantalla' : 'Crear personalización') + '</h2><p>' +
+            (removing ? 'Se quitará de la galería. Los fondos integrados se pueden restaurar.' : 'Crea una personalización a partir del fondo seleccionado.') + '</p>' +
+            (removing ? '' : '<label>Nombre<input name="name" maxlength="40" required autocomplete="off"></label>') +
+            '<div class="hs-prompt-actions"><button type="button" class="hs-cancel">Cancelar</button><button type="submit" class="hs-confirm">' +
+            (removing ? 'Eliminar' : 'Crear y personalizar') + '</button></div><p class="hs-prompt-status" role="status"></p></form>';
+        const form = prompt.querySelector('form'), input = form.querySelector('input');
+        if (input) input.value = 'Personalización ' + (screens().list().filter(p => p.type === 'preset').length + 1);
+        form.querySelector('.hs-cancel').onclick = () => prompt.close();
+        form.onsubmit = async event => {
+            event.preventDefault();
+            const button = form.querySelector('.hs-confirm'); button.disabled = true;
+            try {
+                if (removing) {
+                    await screens().remove(id); prompt.close(); hideDelete(); render(); notice('Pantalla eliminada.');
+                } else {
+                    const name = input.value.trim();
+                    if (!name) return;
+                    const created = screens().create(name, id);
+                    prompt.close(); await applyAndClose(created, true);
+                }
+            } catch (error) { form.querySelector('.hs-prompt-status').textContent = error.message || 'No se pudo guardar.'; }
+            finally { button.disabled = false; }
+        };
+        icons(); prompt.showModal();
+        if (input) { input.focus(); input.select(); }
+        else form.querySelector('.hs-cancel').focus();
     }
     function build() {
         dialog = document.createElement('dialog');
-        dialog.id = 'homescreenProfiles';
-        dialog.className = 'hp-dialog';
-        dialog.setAttribute('aria-label', 'Perfiles de Homescreen');
-        dialog.innerHTML = '<header class="hp-header"><h2>Colecciones</h2><button type="button" class="modal-btn secondary hp-close" aria-label="Cerrar"><i data-lucide="x"></i></button></header>' +
-            '<div class="hp-carousel"><button type="button" class="hp-arrow hp-prev" aria-label="Perfil anterior"><i data-lucide="chevron-left"></i></button><div class="hp-list" aria-label="Galería de perfiles"></div><button type="button" class="hp-arrow hp-next" aria-label="Perfil siguiente"><i data-lucide="chevron-right"></i></button></div><div class="hp-count" aria-live="polite"></div><div class="hp-dots" aria-label="Elegir perfil"></div>' +
-            '<details class="hp-actions"><summary aria-label="Opciones del perfil"><i data-lucide="ellipsis"></i></summary>' +
-            '<div><button type="button" class="settings-action-btn hp-copy">Duplicar</button>' +
-            '<button type="button" class="settings-action-btn hp-rename">Renombrar</button><button type="button" class="settings-action-btn hp-delete">Eliminar</button></div></details>' +
-            '<form class="hp-name-form" hidden><label>Nombre del perfil<input maxlength="40" required></label><button class="modal-btn secondary" type="submit">Guardar nombre</button><button class="modal-btn secondary hp-form-cancel" type="button">Cancelar</button></form>' +
-            '<p class="hp-status" role="status"></p><footer class="hp-footer"><button type="button" class="modal-btn secondary hp-edit">Personalizar</button><button type="button" class="hp-new" aria-label="Crear perfil"><i data-lucide="plus"></i></button></footer>';
+        dialog.className = 'hs-dialog';
+        dialog.setAttribute('aria-label', 'Cambiar pantalla');
+        dialog.innerHTML = '<div class="hs-surface"></div><div class="hs-content"><header class="hs-header"><div><h1>Fondos</h1><p>Explora las colecciones</p></div>' +
+            '<button type="button" class="hs-restore" hidden>' + icon('rotate-ccw') + ' Restaurar fondos</button>' +
+            '<button type="button" class="hs-close hs-icon" aria-label="Cerrar selector">' + icon('x') + '</button></header>' +
+            '<main class="hs-viewport"></main><footer class="hs-footer"><span class="hs-selection"></span>' +
+            '<button type="button" class="hs-edit">' + icon('sliders-horizontal') + ' Personalizar</button>' +
+            '<button type="button" class="hs-create">' + icon('plus') + ' Crear nuevo</button><p class="hs-status" role="status"></p></footer>' +
+            '<div class="hs-delete-zone" hidden><button type="button" class="hs-delete">' + icon('trash-2') + ' Eliminar</button>' +
+            '<button type="button" class="hs-delete-cancel hs-icon" aria-label="Cancelar eliminación">' + icon('x') + '</button></div></div>';
         document.body.append(dialog);
-        status = dialog.querySelector('.hp-status');
-        const form = dialog.querySelector('.hp-name-form');
-        const input = form.querySelector('input');
-        let naming;
-        const ask = mode => {
-            naming = mode;
-            input.value = mode === 'rename' ? state.profiles.find(p => p.id === selected).name : mode === 'copy' ? state.profiles.find(p => p.id === selected).name + ' copia' : '';
-            form.hidden = false;
-            input.focus();
-            input.select();
-        };
-        form.onsubmit = event => {
+        viewport = dialog.querySelector('.hs-viewport');
+        dialog.querySelector('.hs-close').onclick = () => close();
+        dialog.querySelector('.hs-edit').onclick = () => selected && applyAndClose(selected.dataset.id, true);
+        dialog.querySelector('.hs-create').onclick = () => selected && ask('create', selected.dataset.id);
+        dialog.querySelector('.hs-restore').onclick = () => { screens().restoreBuiltins(); render(); notice('Fondos integrados restaurados.'); };
+        dialog.querySelector('.hs-delete').onclick = () => ask('delete', dialog.querySelector('.hs-delete-zone').dataset.id);
+        dialog.querySelector('.hs-delete-cancel').onclick = hideDelete;
+        dialog.addEventListener('cancel', event => {
             event.preventDefault();
-            const name = input.value.trim();
-            if (!name) return;
-            action(() => {
-                captureActive();
-                if (naming === 'rename') state.profiles.find(p => p.id === selected).name = name;
-                else {
-                    const source = state.profiles.find(p => p.id === selected);
-                    const config = naming === 'copy' ? { ...source.config } : Object.fromEntries(Object.entries(api().defaults()).filter(([key]) => !shared.has(key)));
-                    const profile = { id: id(), name, icon: 'house', config };
-                    state.profiles.push(profile);
-                    selected = profile.id;
-                }
-                save();
-                form.hidden = true;
-                refresh();
-            });
-        };
-        dialog.querySelector('.hp-form-cancel').onclick = () => { form.hidden = true; };
-        dialog.querySelector('.hp-close').onclick = () => dialog.close();
-        dialog.querySelector('.hp-new').onclick = () => ask('new');
-        dialog.querySelector('.hp-copy').onclick = () => ask('copy');
-        dialog.querySelector('.hp-rename').onclick = () => ask('rename');
-        dialog.querySelector('.hp-delete').onclick = () => {
-            if (selected === state.active || !confirm('¿Eliminar este perfil?')) return;
-            action(() => {
-                captureActive();
-                state.profiles = state.profiles.filter(p => p.id !== selected);
-                selected = state.active;
-                save(); refresh();
-            });
-        };
-        dialog.querySelector('.hp-edit').onclick = () => activateSelected(true);
-        dialog.querySelector('.hp-prev').onclick = () => moveCard(-1);
-        dialog.querySelector('.hp-next').onclick = () => moveCard(1);
-        const list = dialog.querySelector('.hp-list');
-        list.addEventListener('scroll', () => {
-            clearTimeout(scrollTimer);
-            scrollTimer = setTimeout(() => {
-                const center = list.getBoundingClientRect().left + list.clientWidth / 2;
-                const cards = [...list.querySelectorAll('.hp-card')];
-                const nearest = cards.reduce((best, card) => {
-                    const rect = card.getBoundingClientRect();
-                    const distance = Math.abs(rect.left + rect.width / 2 - center);
-                    return !best || distance < best.distance ? { card, distance } : best;
-                }, null);
-                if (nearest) markSelected(nearest.card.dataset.profileId);
-            }, 100);
-        }, { passive: true });
+            if (!dialog.querySelector('.hs-delete-zone').hidden) hideDelete(); else close();
+        });
         dialog.addEventListener('keydown', event => {
-            if (event.target.closest('input, textarea')) return;
-            if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-                event.preventDefault();
-                moveCard(event.key === 'ArrowLeft' ? -1 : 1);
+            if (event.key === 'Delete' && selected && screens().canRemove(selected.dataset.id)) {
+                event.preventDefault(); showDelete(selected); dialog.querySelector('.hs-delete').focus();
             }
         });
-        dialog.addEventListener('close', releasePreviews);
+        document.addEventListener('pointermove', event => {
+            if (!gesture || gesture.id !== event.pointerId) return;
+            if (!gesture.held && Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) > 12) {
+                clearTimeout(gesture.timer); gesture = null;
+            } else if (gesture.held && event.clientY < gesture.y - 35) {
+                showDelete(gesture.card);
+                if (!ghost) {
+                    ghost = document.createElement('div'); ghost.className = 'hs-drag-ghost';
+                    ghost.textContent = gesture.card.dataset.name; dialog.append(ghost);
+                }
+                ghost.style.left = event.clientX + 'px'; ghost.style.top = event.clientY + 'px';
+            }
+        }, { passive: true });
+        const end = event => {
+            if (!gesture || gesture.id !== event.pointerId) return;
+            clearTimeout(gesture.timer);
+            if (gesture.held) { suppressClick = true; setTimeout(() => { suppressClick = false; }, 350); }
+            ghost?.remove(); ghost = null; gesture = null;
+        };
+        document.addEventListener('pointerup', end, { passive: true });
+        document.addEventListener('pointercancel', end, { passive: true });
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) particleLoops.forEach((_, frame) => stopParticles(frame));
+            else if (dialog.open) cards.filter(c => c.isVisible).forEach(c => {
+                const frame = c.querySelector('iframe'); if (frame?.particles) startParticles(frame);
+            });
+        });
+        window.addEventListener('resize', () => {
+            if (dialog.open) viewport.querySelectorAll('.hs-preview').forEach(sizePreview);
+        });
+        setInterval(() => {
+            if (!dialog.open) return;
+            cards.filter(card => card.isVisible).forEach(card => {
+                const frame = card.querySelector('iframe'), doc = frame?.contentDocument;
+                const clock = doc?.getElementById('digitalClock');
+                if (clock) clock.textContent = clockText(frame.appearance || {});
+                const date = doc?.getElementById('date');
+                if (date) date.textContent = document.getElementById('date')?.textContent || '';
+            });
+        }, 1000);
+        icons();
     }
-    function openGallery() {
-        if (!api()) return;
-        if (!dialog) build();
-        state = load();
-        selected = state.active;
-        dialog.querySelector('.hp-name-form').hidden = true;
-        status.textContent = '';
-        refresh();
-        if (!dialog.open) dialog.showModal();
-        requestAnimationFrame(() => selectCard(state.profiles.findIndex(p => p.id === selected), false));
-    }
-    let betaDialog;
     window.openHomescreenProfiles = () => {
-        if (!api()) return;
-        if (!betaDialog) {
-            betaDialog = document.createElement('dialog');
-            betaDialog.className = 'hp-beta';
-            betaDialog.setAttribute('aria-labelledby', 'hpBetaTitle');
-            betaDialog.innerHTML = '<div class="hp-beta-icon"><i data-lucide="alert-triangle"></i></div>' +
-                '<h2 id="hpBetaTitle">Perfiles en beta</h2><p>El selector está en desarrollo. Algunos cambios podrían perderse. Guarda una copia de tus ajustes antes de continuar.</p>' +
-                '<label><input type="checkbox"> Entiendo el posible riesgo de pérdida de datos</label>' +
-                '<div class="hp-beta-actions"><button type="button" class="modal-btn secondary hp-beta-back">Volver</button>' +
-                '<button type="button" class="modal-btn hp-beta-confirm" disabled>Continuar</button></div>';
-            document.body.append(betaDialog);
-            const check = betaDialog.querySelector('input');
-            const confirm = betaDialog.querySelector('.hp-beta-confirm');
-            check.onchange = () => { confirm.disabled = !check.checked; };
-            betaDialog.querySelector('.hp-beta-back').onclick = () => betaDialog.close();
-            confirm.onclick = () => {
-                if (!check.checked) return;
-                betaDialog.close();
-                openGallery();
-            };
-        }
-        betaDialog.querySelector('input').checked = false;
-        betaDialog.querySelector('.hp-beta-confirm').disabled = true;
-        betaDialog.showModal();
-        if (window.lucide) lucide.createIcons();
+        if (!screens()) return;
+        if (!dialog) build();
+        if (dialog.open) return;
+        if (document.getElementById('setPanel')?.classList.contains('active')) window.closeHomescreenSettings?.();
+        openingFocus = document.activeElement;
+        closing = false;
+        hideDelete(); notice('');
+        dialog.classList.remove('is-visible', 'is-leaving', 'is-editor');
+        dialog.showModal();
+        render();
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            if (!dialog.open || closing) return;
+            document.body.classList.add('screen-selector-open');
+            dialog.classList.add('is-visible');
+            dialog.querySelector('.hs-close').focus({ preventScroll: true });
+        }));
     };
     window.HomescreenProfileBackup = {
         export() {
-            const data = load();
-            const active = data.profiles.find(p => p.id === data.active);
-            active.config = settings();
-            return data;
+            try { return JSON.parse(localStorage.getItem('homescreenProfilesV1') || 'null'); }
+            catch { return null; }
         },
         import(data) {
             if (data?.version !== 1 || !Array.isArray(data.profiles) || !data.profiles.length ||
-                !data.profiles.every(p => p && typeof p.id === 'string' && typeof p.name === 'string' &&
-                    p.config && typeof p.config === 'object' && !Array.isArray(p.config)) ||
-                !data.profiles.some(p => p.id === data.active)) throw new Error('Perfiles de Homescreen inválidos.');
-            localStorage.setItem(STORE, JSON.stringify(data));
-            localStorage.setItem(ACTIVE, data.active);
+                !data.profiles.every(p => p && typeof p.id === 'string' && typeof p.name === 'string' && p.config && typeof p.config === 'object') ||
+                !data.profiles.some(p => p.id === data.active)) throw new Error('Perfiles anteriores inválidos.');
+            localStorage.setItem('homescreenProfilesV1', JSON.stringify(data));
+            localStorage.setItem('homescreenActiveProfile', data.active);
         }
     };
     window.addEventListener('load', () => {
-        if (!api()) return;
-        load();
-        if (sessionStorage.getItem('homescreenEditProfile') === 'true') {
-            sessionStorage.removeItem('homescreenEditProfile');
-            window.openWallpaperEditor?.();
-        }
-        const group = document.getElementById('settingsGroup-wallpaper');
-        const content = group?.querySelector('.settings-accordion-content');
+        trigger = document.createElement('button');
+        trigger.type = 'button'; trigger.className = 'hs-trigger';
+        trigger.setAttribute('aria-label', 'Cambiar pantalla');
+        trigger.innerHTML = icon('panels-top-left') + '<span>Cambiar pantalla</span>';
+        trigger.onclick = () => window.openHomescreenProfiles();
+        document.body.append(trigger);
+        document.addEventListener('pointermove', event => {
+            if (event.pointerType === 'mouse') trigger.classList.toggle('is-near',
+                event.clientX > innerWidth - 64 && Math.abs(event.clientY - innerHeight / 2) < 70);
+        }, { passive: true });
+        document.documentElement.addEventListener('pointerleave', () => trigger.classList.remove('is-near'));
+        const content = document.querySelector('#settingsGroup-wallpaper .settings-accordion-content');
         if (content) {
             const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'settings-action-btn';
-            button.textContent = 'Abrir perfiles de Homescreen';
+            button.type = 'button'; button.className = 'settings-action-btn';
+            button.innerHTML = icon('panels-top-left') + ' Cambiar pantalla';
             button.onclick = () => window.openHomescreenProfiles();
             content.prepend(button);
         }
+        icons();
     });
 })();

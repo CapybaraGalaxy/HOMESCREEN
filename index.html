@@ -3463,6 +3463,17 @@ function appIconMarkup(app) {
             });
         }
 
+        async function deleteGalleryAsset(id) {
+            const database = await openBackgroundDatabase();
+            return new Promise((resolve, reject) => {
+                const transaction = database.transaction('assets', 'readwrite');
+                transaction.objectStore('assets').delete('gallery:' + id);
+                transaction.oncomplete = () => resolve();
+                transaction.onerror = () => reject(transaction.error);
+                transaction.onabort = () => reject(transaction.error);
+            });
+        }
+
         async function removeBackgroundAssets(imageId, removeOriginal = true) {
             const database = await openBackgroundDatabase();
             return new Promise((resolve, reject) => {
@@ -4181,7 +4192,7 @@ function appIconMarkup(app) {
         }
 
         window.HomescreenWallpaper = {
-            types: wallpaperTypes, getBackgroundAsset, saveBackgroundAsset, applyWallpaperType,
+            types: wallpaperTypes, getBackgroundAsset, saveBackgroundAsset, deleteGalleryAsset, applyWallpaperType,
             renderCustomWallpaper, updateBatteryAPI, syncAnalogClockAnimation
         };
         Object.assign(window, {
@@ -4189,6 +4200,7 @@ function appIconMarkup(app) {
             renderCustomWallpaper, updateBatteryAPI, syncAnalogClockAnimation
         });
         window.openHomescreenSettingsLink = targetId => openSettingsDeepLink(targetId);
+        window.closeHomescreenSettings = () => closeSettings();
         window.addEventListener('hashchange', handleSettingsDeepLinkHash);
 
         function resizeSettingsPanel() {
@@ -6891,7 +6903,9 @@ function appIconMarkup(app) {
                 wallpaperBlur: '0',
                 wallpaperGalleryActive: '',
                 wallpaperGallery: '[]',
+                wallpaperHiddenBuiltins: '[]',
                 wallpaperAppearances: '{}',
+                wallpaperBaseAppearance: '',
                 wallpaperClockSize: '100',
                 wallpaperClockColor: '#ffffff',
                 wallpaperShowDate: 'true',
@@ -8880,6 +8894,7 @@ function appIconMarkup(app) {
     })();
     </script>
     <link rel="stylesheet" href="css/wallpaper-editor.css">
+    <link rel="stylesheet" href="css/screen-switcher.css">
     <script src="js/wallpaper-editor.js"></script>
     <script src="js/homescreen-profiles.js"></script>
 </body>

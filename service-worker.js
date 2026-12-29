@@ -1,4 +1,4 @@
-const CACHE_NAME = "homescreen-cache-v10.9";
+const CACHE_NAME = "homescreen-cache-v10.9-screen-collections";
 const CORE = [
     "./",
     "./index.html",
@@ -10,10 +10,12 @@ const CORE = [
     "./manifest.json",
     "./favicon.png",
     "./styles.css",
+    "./css/Fonts%20(pendiente%20de%20hacer)/Outfit-VariableFont_wght.ttf",
     "./css/neo-profile.css",
     "./css/onboarding.css",
     "./css/tools.css",
     "./css/wallpaper-editor.css",
+    "./css/screen-switcher.css",
     "./vendor/blobatar.js",
     "./js/neo-profile.js",
     "./js/access.js",
