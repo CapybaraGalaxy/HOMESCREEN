@@ -326,7 +326,7 @@
         if (!groups.length) {
             const empty = document.createElement('div');
             empty.className = 'hs-empty';
-            empty.innerHTML = '<h2>Aún no tienes configuraciones</h2><p>Crea una para guardarla y volver a ella cuando quieras.</p>';
+            empty.innerHTML = '<h2>AÃºn no tienes configuraciones</h2><p>Crea una para guardarla y volver a ella cuando quieras.</p>';
             viewport.append(empty);
         }
         dialog.querySelector('.hs-edit').hidden = !groups.length;
