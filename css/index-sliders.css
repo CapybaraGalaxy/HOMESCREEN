@@ -1,0 +1,75 @@
+/* Range controls used by the Homescreen index and its dynamic settings. */
+:root body input[type="range"] {
+    --slider-track: rgba(128, 128, 128, .32);
+    --slider-ring: var(--text-main, #f1f1f1);
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+    height: 34px;
+    min-width: 0;
+    cursor: pointer;
+}
+:root body input[type="range"]::-webkit-slider-runnable-track {
+    height: 10px;
+    border-radius: 999px;
+    background: var(--slider-track);
+}
+:root body input[type="range"]::-moz-range-track {
+    height: 10px;
+    border-radius: 999px;
+    background: var(--slider-track);
+}
+:root body input[type="range"]::-moz-range-progress {
+    height: 10px;
+    background: var(--slider-track);
+}
+:root body input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    -webkit-appearance: none;
+    box-sizing: border-box;
+    width: 24px;
+    height: 24px;
+    margin-top: -7px;
+    border: 3px solid var(--slider-ring);
+    border-radius: 50%;
+    background: transparent;
+    box-shadow: 0 3px 12px #0005;
+    transition: transform .18s ease, box-shadow .18s ease;
+}
+:root body input[type="range"]::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 24px;
+    height: 24px;
+    border: 3px solid var(--slider-ring);
+    border-radius: 50%;
+    background: transparent;
+    box-shadow: 0 3px 12px #0005;
+    transition: transform .18s ease, box-shadow .18s ease;
+}
+:root body input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.1); }
+:root body input[type="range"]:active::-moz-range-thumb { transform: scale(1.1); }
+:root body input[type="range"]:focus-visible { outline: 2px solid var(--accent, #007aff); outline-offset: 3px; border-radius: 999px; }
+.settings-range-control > output { order: -1; color: var(--text-main); }
+:root body #activityRange { opacity: 0; height: 32px; }
+.activity-rail { height: 10px; background: rgba(128,128,128,.32); }
+.activity-rail-fill { background: transparent; }
+.activity-thumb {
+    width: 24px;
+    height: 24px;
+    border: 3px solid var(--text-main, #f1f1f1);
+    background: transparent;
+    box-shadow: 0 3px 12px #0005;
+}
+.activity-stop { background: var(--text-muted, #aaa); }
+@media (prefers-reduced-motion: reduce) {
+    :root body input[type="range"]::-webkit-slider-thumb { transition: none; }
+    :root body input[type="range"]::-moz-range-thumb { transition: none; }
+}
+
+.activity-slider.is-dragging .activity-thumb, .activity-slider.is-dragging .activity-rail-fill { transition: none; }
+
+.activity-thumb, .activity-rail-fill {
+    transition-duration: .42s;
+    transition-timing-function: cubic-bezier(.22, 1, .36, 1);
+}
+@media (prefers-reduced-motion: reduce) { .activity-thumb, .activity-rail-fill { transition: none; } }

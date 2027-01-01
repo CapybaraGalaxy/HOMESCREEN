@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Inspector del Sistema</title>
+    <meta name="og:type" content="website">
+    <meta name="og:title" content="Inspector del Sistema - Homescreen NEO">
+    <meta name="og:description" content="Obtén información detallada sobre tu sistema, incluyendo el navegador, la plataforma, la memoria y más.">
+    <meta name="og:image" content="https://github.com/CapybaraGalaxy/HOMESCREEN/blob/main/Media/og.png?raw=true">
+    <meta name="og:url" content="https://capybaragalaxy.github.io/HOMESCREEN/Apps/system-info.html">
+    <meta name="og:locale" content="es_ES">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cstyle%3E.icon-shape%7Bstroke%3A%23000000%20!important%3B%7D%40media%20(prefers-color-scheme%3A%20dark)%20%7B%20.icon-shape%20%7B%20stroke%3A%20%23ffffff%20!important%3B%20%7D%20%7D%3C%2Fstyle%3E%3Cg%20class%3D%22icon-shape%22%3E%3Cpath%20d%3D%22M12%2020v2%22%3E%3C%2Fpath%3E%3Cpath%20d%3D%22M12%202v2%22%3E%3C%2Fpath%3E%3Cpath%20d%3D%22M17%2020v2%22%3E%3C%2Fpath%3E%3Cpath%20d%3D%22M17%202v2%22%3E%3C%2Fpath%3E%3Cpath%20d%3D%22M2%2012h2%22%3E%3C%2Fpath%3E%3Cpath%20d%3D%22M2%2017h2%22%3E%3C%2Fpath%3E%3Cpath%20d%3D%22M2%207h2%22%3E%3C%2Fpath%3E%3Cpath%20d%3D%22M20%2012h2%22%3E%3C%2Fpath%3E%3Cpath%20d%3D%22M20%2017h2%22%3E%3C%2Fpath%3E%3Cpath%20d%3D%22M20%207h2%22%3E%3C%2Fpath%3E%3Cpath%20d%3D%22M7%2020v2%22%3E%3C%2Fpath%3E%3Cpath%20d%3D%22M7%202v2%22%3E%3C%2Fpath%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2216%22%20height%3D%2216%22%20rx%3D%222%22%3E%3C%2Frect%3E%3Crect%20x%3D%228%22%20y%3D%228%22%20width%3D%228%22%20height%3D%228%22%20rx%3D%221%22%3E%3C%2Frect%3E%3C%2Fg%3E%3C%2Fsvg%3E">
+<link rel="icon" type="image/png" media="(prefers-color-scheme: light)" href="data:image/png;base64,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">
+<link rel="icon" type="image/png" media="(prefers-color-scheme: dark)" href="data:image/png;base64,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">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --bg: #000000;
+            --surface: #121212;
+            --surface-hover: #1c1c1e;
+            --glass: rgba(15, 15, 15, 0.4);
+            --glass-border: rgba(255, 255, 255, 0.08);
+
+            --text-main: #FFFFFF;
+            --text-muted: #8E8E93;
+            --accent-danger: #FF453A;
+            --accent-success: #34C759;
+            --bezier: cubic-bezier(0.16, 1, 0.3, 1);
+            --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            font-family: 'Outfit', sans-serif;
+            height: 100dvh;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .app-container {
+            max-width: 900px;
+            margin: 0 auto;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            padding: env(safe-area-inset-top) 24px calc(env(safe-area-inset-bottom) + 16px) 24px;
+            transition: transform 0.4s var(--bezier), opacity 0.4s var(--bezier), filter 0.4s var(--bezier);
+        }
+
+        .app-container.backgrounded {
+            transform: scale(0.96);
+            opacity: 0.4;
+            pointer-events: none;
+        }
+
+        header {
+            padding-top: 16px;
+            padding-bottom: 12px;
+            flex-shrink: 0;
+        }
+
+        .header-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+        }
+
+        .header-title-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .app-icon-badge {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            background: radial-gradient(circle at top left, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.02));
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+            flex-shrink: 0;
+        }
+
+        h1 {
+            font-size: 20px;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            color: var(--text-main);
+        }
+
+        .metric-counter {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            padding: 3px 9px;
+            border-radius: 100px;
+            transition: transform 0.25s var(--spring);
+        }
+
+        .metric-counter.pulse {
+            transform: scale(1.12);
+            color: var(--text-main);
+        }
+
+        .refresh-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.2s var(--bezier), transform 0.2s var(--spring);
+        }
+
+        .refresh-btn:hover {
+            background: var(--surface-hover);
+        }
+
+        .refresh-btn:active {
+            transform: scale(0.9);
+        }
+
+        .refresh-btn.spinning svg {
+            animation: spin 0.6s var(--bezier);
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .folders-scroll-area {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding: 4px 0 8px 0;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .folders-scroll-area::-webkit-scrollbar {
+            display: none;
+        }
+
+        .category-pill {
+            flex-shrink: 0;
+            padding: 7px 14px;
+            border-radius: 100px;
+            font-family: 'Outfit', sans-serif;
+            font-size: 13px;
+            font-weight: 500;
+            background: var(--surface);
+            color: var(--text-muted);
+            border: 1px solid var(--glass-border);
+            cursor: pointer;
+            transition: all 0.25s var(--bezier);
+            white-space: nowrap;
+        }
+
+        .category-pill:hover {
+            background: var(--surface-hover);
+            color: var(--text-main);
+        }
+
+        .category-pill.active {
+            background: var(--text-main);
+            color: var(--bg);
+            border-color: var(--text-main);
+            font-weight: 600;
+        }
+
+        .main-content {
+            flex: 1;
+            overflow-y: auto;
+            padding-top: 6px;
+            padding-bottom: 84px;
+            scrollbar-width: none;
+        }
+
+        .main-content::-webkit-scrollbar {
+            display: none;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        @media (min-width: 680px) {
+            .metrics-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 12px;
+            }
+        }
+
+        .metric-card {
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            cursor: pointer;
+            transition: background 0.2s var(--bezier), transform 0.2s var(--spring), border-color 0.2s var(--bezier);
+            text-align: left;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .metric-card:hover {
+            background: var(--surface-hover);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .metric-card:active {
+            transform: scale(0.985);
+        }
+
+        .metric-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            color: var(--text-main);
+        }
+
+        .metric-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .metric-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 3px;
+        }
+
+        .metric-title {
+            font-size: 13px;
+            font-weight: 500;
+            font-family: 'Outfit', sans-serif;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .metric-badge {
+            font-size: 10px;
+            font-weight: 500;
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.05);
+            padding: 2px 7px;
+            border-radius: 6px;
+            flex-shrink: 0;
+        }
+
+        .metric-value {
+            font-size: 15px;
+            font-weight: 500;
+            font-family: 'Outfit', sans-serif;
+            color: var(--text-main);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .status-dot {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            margin-right: 6px;
+            vertical-align: middle;
+        }
+
+        .status-ok { background-color: var(--accent-success); box-shadow: 0 0 8px rgba(52, 199, 89, 0.4); }
+        .status-warn { background-color: var(--accent-danger); box-shadow: 0 0 8px rgba(255, 69, 58, 0.4); }
+
+        .chevron-hint {
+            color: var(--text-muted);
+            opacity: 0.45;
+            flex-shrink: 0;
+            transition: transform 0.2s var(--bezier), opacity 0.2s var(--bezier);
+        }
+
+        .metric-card:hover .chevron-hint {
+            opacity: 0.9;
+            transform: translateX(2px);
+        }
+
+        /* FAB Search */
+        .fab-search-wrapper {
+            position: fixed;
+            bottom: calc(env(safe-area-inset-bottom) + 20px);
+            right: 24px;
+            z-index: 40;
+            display: flex;
+            justify-content: flex-end;
+            pointer-events: none;
+        }
+
+        @media (min-width: 948px) {
+            .fab-search-wrapper {
+                right: calc((100vw - 900px) / 2 + 24px);
+            }
+        }
+
+        .fab-search {
+            pointer-events: auto;
+            height: 48px;
+            width: 48px;
+            border-radius: 100px;
+            background: rgba(22, 22, 24, 0.78);
+
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+            transition: width 0.35s var(--bezier), background 0.25s var(--bezier);
+        }
+
+        .fab-search.expanded {
+            width: min(340px, calc(100vw - 48px));
+            background: rgba(28, 28, 30, 0.92);
+        }
+
+        .fab-search-btn {
+            width: 46px;
+            height: 46px;
+            border: none;
+            background: transparent;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .fab-search-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            font-family: 'Outfit', sans-serif;
+            font-size: 14px;
+            outline: none;
+            width: 0;
+            opacity: 0;
+            transition: opacity 0.2s var(--bezier);
+        }
+
+        .fab-search.expanded .fab-search-input {
+            width: 100%;
+            opacity: 1;
+            padding-right: 8px;
+        }
+
+        .fab-clear-btn {
+            width: 34px;
+            height: 34px;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            margin-right: 6px;
+        }
+
+        .fab-search.expanded .fab-clear-btn {
+            display: flex;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.72);
+            z-index: 100;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s var(--bezier);
+            padding: 16px;
+        }
+
+        @media (min-width: 680px) {
+            .modal-overlay {
+                align-items: center;
+            }
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-sheet {
+            width: 100%;
+            max-width: 520px;
+            background: #141416;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 24px;
+            padding: 22px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+            transform: translateY(24px) scale(0.97);
+            transition: transform 0.35s var(--bezier);
+            max-height: 85dvh;
+            overflow-y: auto;
+            scrollbar-width: none;
+        }
+
+        .modal-sheet::-webkit-scrollbar {
+            display: none;
+        }
+
+        .modal-overlay.active .modal-sheet {
+            transform: translateY(0) scale(1);
+        }
+
+        .modal-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+
+        .modal-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .modal-icon-box {
+            width: 44px;
+            height: 44px;
+            border-radius: 13px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .modal-category {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 2px;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .modal-close-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--glass-border);
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background 0.2s var(--bezier), color 0.2s var(--bezier);
+        }
+
+        .modal-close-btn:hover {
+            background: rgba(255, 255, 255, 0.12);
+            color: var(--text-main);
+        }
+
+        .modal-value-box {
+            background: #0a0a0c;
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            padding: 14px 16px;
+            margin-bottom: 16px;
+            position: relative;
+        }
+
+        .modal-value-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .modal-value-text {
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text-main);
+            font-variant-numeric: tabular-nums;
+            word-break: break-word;
+            line-height: 1.45;
+        }
+
+        .modal-api-tag {
+            font-family: monospace;
+            font-size: 11px;
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.05);
+            padding: 2px 6px;
+            border-radius: 5px;
+        }
+
+        .modal-explanation {
+            font-size: 14px;
+            line-height: 1.6;
+            color: #d1d1d6;
+            margin-bottom: 18px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 11px 16px;
+            border-radius: 12px;
+            font-family: 'Outfit', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            border: 1px solid var(--glass-border);
+            background: var(--surface-hover);
+            color: var(--text-main);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: background 0.2s var(--bezier), transform 0.2s var(--spring);
+        }
+
+        .action-btn:hover {
+            background: #262629;
+        }
+
+        .action-btn:active {
+            transform: scale(0.97);
+        }
+
+        .action-btn.primary {
+            background: var(--text-main);
+            color: var(--bg);
+            border-color: var(--text-main);
+            font-weight: 600;
+        }
+
+        .action-btn.primary:hover {
+            background: #e5e5ea;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 48px 20px;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container" id="main-view">
+        <header>
+            <div class="header-top">
+                <div class="header-title-group">
+                    <div class="app-icon-badge">
+                        <i data-lucide="cpu" size="20" style="color: var(--text-main);"></i>
+                    </div>
+                    <h1>Inspector del Sistema</h1>
+                    <span class="metric-counter" id="metric-counter">0</span>
+                </div>
+                <button class="refresh-btn" id="refresh-btn" title="Actualizar lecturas" aria-label="Actualizar lecturas">
+                    <i data-lucide="refresh-cw" size="16"></i>
+                </button>
+            </div>
+
+            <nav class="folders-scroll-area" id="category-bar" aria-label="Categorías del sistema">
+            </nav>
+        </header>
+
+        <main class="main-content" id="main-scroll">
+            <div class="metrics-grid" id="metrics-grid"></div>
+        </main>
+    </div>
+
+    <div class="fab-search-wrapper">
+        <div class="fab-search" id="fab-search">
+            <button class="fab-search-btn" id="fab-search-toggle" aria-label="Buscar parámetro">
+                <i data-lucide="search" size="18"></i>
+            </button>
+            <input type="text" class="fab-search-input" id="fab-search-input" placeholder="Filtrar parámetros o API...">
+            <button class="fab-clear-btn" id="fab-clear-btn" aria-label="Cerrar búsqueda">
+                <i data-lucide="x" size="16"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="detail-modal">
+        <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+            <div class="modal-top">
+                <div class="modal-title-wrap">
+                    <div class="modal-icon-box" id="modal-icon"></div>
+                    <div>
+                        <div class="modal-category" id="modal-category">Categoría</div>
+                        <h2 class="modal-title" id="modal-title">Título</h2>
+                    </div>
+                </div>
+                <button class="modal-close-btn" id="modal-close" aria-label="Cerrar detalle">
+                    <i data-lucide="x" size="18"></i>
+                </button>
+            </div>
+
+            <div class="modal-value-box">
+                <div class="modal-value-label">
+                    <span>Valor detectado</span>
+                    <span class="modal-api-tag" id="modal-api">API</span>
+                </div>
+                <div class="modal-value-text" id="modal-value">Valor</div>
+            </div>
+
+            <p class="modal-explanation" id="modal-explanation">Explicación detallada.</p>
+
+            <div class="modal-actions" id="modal-actions">
+                <button class="action-btn primary" id="modal-copy-btn">
+                    <i data-lucide="copy" size="16"></i>
+                    <span>Copiar valor</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'neo_system_inspector_v1';
+
+        let appData = {
+            selectedCategory: 'all',
+            searchQuery: '',
+            selectedMetricId: null,
+            mediaPermissionGranted: false,
+            metrics: []
+        };
+
+        const CATEGORIES = [
+            { id: 'all', label: 'Todos' },
+            { id: 'screen', label: 'Pantalla y Ventana' },
+            { id: 'browser', label: 'Navegador y SO' },
+            { id: 'hardware', label: 'Hardware' },
+            { id: 'storage', label: 'Almacenamiento' },
+            { id: 'network', label: 'Red y Multimedia' },
+            { id: 'graphics', label: 'Gráficos' },
+            { id: 'locale', label: 'Región y Tiempo' }
+        ];
+
+        let activeModalsStack = [];
+
+        function openModal(modalId) {
+            document.getElementById('main-view').classList.add('backgrounded');
+            document.getElementById(modalId).classList.add('active');
+            activeModalsStack.push(modalId);
+            window.history.pushState({ modalId: modalId }, "");
+        }
+
+        function closeActiveModal(modalId) {
+            if (activeModalsStack.includes(modalId)) {
+                window.history.back();
+            }
+        }
+
+        window.addEventListener('popstate', () => {
+            if (activeModalsStack.length > 0) {
+                const topModalId = activeModalsStack.pop();
+                document.getElementById(topModalId).classList.remove('active');
+                if (activeModalsStack.length === 0) {
+                    document.getElementById('main-view').classList.remove('backgrounded');
+                }
+            }
+        });
+
+        function saveData() {
+            try {
+                const stateToSave = {
+                    selectedCategory: appData.selectedCategory,
+                    searchQuery: appData.searchQuery,
+                    mediaPermissionGranted: appData.mediaPermissionGranted
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(stateToSave));
+            } catch (e) {}
+        }
+
+        function computeCanvasFingerprint() {
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = 240;
+                canvas.height = 60;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return 'No soportado';
+
+                ctx.textBaseline = 'top';
+                ctx.font = '14px "Outfit", Arial, sans-serif';
+                ctx.fillStyle = '#1c1c1e';
+                ctx.fillRect(10, 5, 110, 30);
+                ctx.fillStyle = '#34C759';
+                ctx.fillText('Inspector_FP_2026', 14, 10);
+                ctx.strokeStyle = 'rgba(255, 69, 58, 0.8)';
+                ctx.beginPath();
+                ctx.arc(175, 25, 16, 0, Math.PI * 2);
+                ctx.stroke();
+
+                const dataUrl = canvas.toDataURL();
+                let hash = 2166136261;
+                for (let i = 0; i < dataUrl.length; i++) {
+                    hash ^= dataUrl.charCodeAt(i);
+                    hash = Math.imul(hash, 16777619);
+                }
+                return '0x' + (hash >>> 0).toString(16).toUpperCase().padStart(8, '0');
+            } catch (e) {
+                return 'Bloqueado por privacidad';
+            }
+        }
+
+        function getWebGLInfo() {
+            try {
+                const canvas = document.createElement('canvas');
+                const gl2 = canvas.getContext('webgl2');
+                const gl = gl2 || canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+
+                if (!gl) {
+                    return {
+                        version: 'No disponible',
+                        gpu: 'Sin aceleración WebGL',
+                        status: 'warn'
+                    };
+                }
+
+                const version = gl2 ? 'WebGL 2.0 (OpenGL ES 3.0)' : 'WebGL 1.0 (OpenGL ES 2.0)';
+                const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+                let renderer = gl.getParameter(gl.RENDERER);
+                let vendor = gl.getParameter(gl.VENDOR);
+
+                if (debugInfo) {
+                    const unmaskedRenderer = gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL);
+                    const unmaskedVendor = gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL);
+                    if (unmaskedRenderer) renderer = unmaskedRenderer;
+                    if (unmaskedVendor) vendor = unmaskedVendor;
+                }
+
+                return {
+                    version,
+                    gpu: `${renderer} (${vendor})`,
+                    status: 'ok'
+                };
+            } catch (e) {
+                return {
+                    version: 'Error de lectura',
+                    gpu: 'Acceso restringido',
+                    status: 'warn'
+                };
+            }
+        }
+
+        async function collectAllMetrics() {
+            const nav = window.navigator;
+            const scr = window.screen;
+            const metrics = [];
+
+            // 1. Pantalla y Ventana
+            metrics.push({
+                id: 'screen-res',
+                category: 'screen',
+                categoryLabel: 'Pantalla y Ventana',
+                icon: 'monitor',
+                title: 'Resolución de pantalla',
+                api: 'screen.width × height',
+                value: `${scr.width} × ${scr.height} px`,
+                explanation: 'Representa el ancho y alto total en píxeles CSS del monitor o pantalla física principal donde se encuentra la ventana del navegador.'
+            });
+
+            metrics.push({
+                id: 'screen-avail',
+                category: 'screen',
+                categoryLabel: 'Pantalla y Ventana',
+                icon: 'maximize-2',
+                title: 'Resolución disponible',
+                api: 'screen.availWidth × availHeight',
+                value: `${scr.availWidth} × ${scr.availHeight} px`,
+                explanation: 'Indica el área útil real de la pantalla que queda libre para aplicaciones, descontando elementos fijos del sistema operativo como la barra de tareas, el dock o la barra de estado.'
+            });
+
+            metrics.push({
+                id: 'color-depth',
+                category: 'screen',
+                categoryLabel: 'Pantalla y Ventana',
+                icon: 'palette',
+                title: 'Profundidad de color',
+                api: 'screen.colorDepth',
+                value: `${scr.colorDepth} bits/píxel`,
+                explanation: 'Define cuántos bits se utilizan para representar el color de cada píxel en pantalla. Un valor de 24 o 30 bits permite millones de colores reales (True Color o HDR).'
+            });
+
+            const orientationType = scr.orientation ? scr.orientation.type : (window.innerWidth >= window.innerHeight ? 'landscape-primary' : 'portrait-primary');
+            const orientationLabel = orientationType.includes('portrait') ? `Vertical (${orientationType})` : `Horizontal (${orientationType})`;
+            metrics.push({
+                id: 'screen-orientation',
+                category: 'screen',
+                categoryLabel: 'Pantalla y Ventana',
+                icon: 'smartphone',
+                title: 'Orientación de pantalla',
+                api: 'screen.orientation.type',
+                value: orientationLabel,
+                explanation: 'Detecta la orientación física o lógica actual del panel de visualización (vertical u horizontal) y su ángulo de rotación principal o secundario.'
+            });
+
+            metrics.push({
+                id: 'viewport-size',
+                category: 'screen',
+                categoryLabel: 'Pantalla y Ventana',
+                icon: 'layout',
+                title: 'Tamaño del Viewport',
+                api: 'window.innerWidth × innerHeight',
+                value: `${window.innerWidth} × ${window.innerHeight} px`,
+                explanation: 'Mide el espacio interior exacto de la pestaña del navegador donde se renderiza esta página web, excluyendo barras de direcciones, pestañas y bordes de ventana.'
+            });
+
+            metrics.push({
+                id: 'pixel-ratio',
+                category: 'screen',
+                categoryLabel: 'Pantalla y Ventana',
+                icon: 'grid',
+                title: 'Densidad de píxeles',
+                api: 'window.devicePixelRatio',
+                value: `${window.devicePixelRatio}x (${Math.round(window.devicePixelRatio * 96)} DPI est.)`,
+                explanation: 'Relación entre píxeles físicos del panel y píxeles lógicos CSS. Valores de 2x o 3x identifican pantallas de alta densidad (Retina / HiDPI) que ofrecen textos más nítidos.'
+            });
+
+            metrics.push({
+                id: 'window-pos',
+                category: 'screen',
+                categoryLabel: 'Pantalla y Ventana',
+                icon: 'move',
+                title: 'Posición de la ventana',
+                api: 'window.screenX, window.screenY',
+                value: `X: ${window.screenX} px, Y: ${window.screenY} px`,
+                explanation: 'Coordenadas cartesianas en píxeles desde la esquina superior izquierda del escritorio principal hasta el borde superior izquierdo de la ventana del navegador.'
+            });
+
+            // 2. Navegador y Sistema Operativo
+            metrics.push({
+                id: 'user-agent',
+                category: 'browser',
+                categoryLabel: 'Navegador y SO',
+                icon: 'terminal',
+                title: 'User Agent',
+                api: 'navigator.userAgent',
+                value: nav.userAgent || 'No disponible',
+                explanation: 'Cadena de identificación textual que el navegador envía a cada servidor web indicando el motor de renderizado, versión del cliente y familia del sistema operativo.'
+            });
+
+            metrics.push({
+                id: 'browser-vendor',
+                category: 'browser',
+                categoryLabel: 'Navegador y SO',
+                icon: 'globe',
+                title: 'Proveedor del navegador',
+                api: 'navigator.vendor',
+                value: nav.vendor || 'No especificado (Firefox/Otro)',
+                explanation: 'Muestra la entidad comercial o desarrolladora del motor del navegador (por ejemplo, "Google Inc." en navegadores basados en Chromium o "Apple Computer, Inc." en Safari).'
+            });
+
+            metrics.push({
+                id: 'os-platform',
+                category: 'browser',
+                categoryLabel: 'Navegador y SO',
+                icon: 'laptop',
+                title: 'Plataforma del SO',
+                api: 'navigator.platform',
+                value: nav.platform || 'Desconocida',
+                explanation: 'Identifica la arquitectura y sistema operativo base sobre el cual se ejecuta el navegador (por ejemplo, Win32, MacIntel, Linux x86_64, iPhone o Linux armv8l).'
+            });
+
+            metrics.push({
+                id: 'primary-lang',
+                category: 'browser',
+                categoryLabel: 'Navegador y SO',
+                icon: 'languages',
+                title: 'Idioma principal',
+                api: 'navigator.language',
+                value: nav.language || 'No definido',
+                explanation: 'Código BCP 47 del idioma principal configurado en la interfaz del navegador, utilizado por los sitios web para seleccionar automáticamente el idioma del contenido.'
+            });
+
+            metrics.push({
+                id: 'languages-list',
+                category: 'browser',
+                categoryLabel: 'Navegador y SO',
+                icon: 'list',
+                title: 'Lista de idiomas',
+                api: 'navigator.languages',
+                value: Array.isArray(nav.languages) && nav.languages.length ? nav.languages.join(', ') : (nav.language || 'No disponible'),
+                explanation: 'Lista ordenada de preferencias lingüísticas configuradas por el usuario en el navegador, desde el idioma prioritario hasta los idiomas alternativos.'
+            });
+
+            const pdfSupported = typeof nav.pdfViewerEnabled === 'boolean' ? nav.pdfViewerEnabled : false;
+            metrics.push({
+                id: 'pdf-viewer',
+                category: 'browser',
+                categoryLabel: 'Navegador y SO',
+                icon: 'file-text',
+                title: 'Visor de PDF integrado',
+                api: 'navigator.pdfViewerEnabled',
+                value: pdfSupported ? 'Soportado nativamente' : 'No soportado / Externo',
+                status: pdfSupported ? 'ok' : 'warn',
+                explanation: 'Indica si el navegador dispone de un motor interno capaz de abrir y renderizar documentos PDF directamente en la pestaña sin descargar complementos externos.'
+            });
+
+            const dntRaw = nav.doNotTrack || window.doNotTrack || nav.msDoNotTrack;
+            let dntLabel = 'No especificado (null)';
+            if (dntRaw === '1' || dntRaw === 'yes') dntLabel = 'Activado (1 - No rastrear)';
+            else if (dntRaw === '0' || dntRaw === 'no') dntLabel = 'Desactivado (0)';
+
+            metrics.push({
+                id: 'do-not-track',
+                category: 'browser',
+                categoryLabel: 'Navegador y SO',
+                icon: 'shield',
+                title: 'Modo Do Not Track',
+                api: 'navigator.doNotTrack',
+                value: dntLabel,
+                explanation: 'Señal de privacidad enviada en las cabeceras HTTP que indica si el usuario ha solicitado explícitamente a los sitios web y redes publicitarias no rastrear su actividad.'
+            });
+
+            // 3. Hardware y Rendimiento
+            metrics.push({
+                id: 'cpu-cores',
+                category: 'hardware',
+                categoryLabel: 'Hardware',
+                icon: 'cpu',
+                title: 'Núcleos lógicos de CPU',
+                api: 'navigator.hardwareConcurrency',
+                value: nav.hardwareConcurrency ? `${nav.hardwareConcurrency} hilos disponibles` : 'No reportado',
+                explanation: 'Número de procesadores lógicos o hilos de ejecución simultáneos disponibles para ejecutar Web Workers y tareas paralelas en este dispositivo.'
+            });
+
+            metrics.push({
+                id: 'device-ram',
+                category: 'hardware',
+                categoryLabel: 'Hardware',
+                icon: 'memory-stick',
+                title: 'Memoria RAM estimada',
+                api: 'navigator.deviceMemory',
+                value: nav.deviceMemory ? `~${nav.deviceMemory} GB` : 'Restringido por navegador',
+                explanation: 'Cantidad aproximada de memoria RAM del dispositivo en gigabytes (redondeada a potencias de 2 por privacidad para evitar identificación única).'
+            });
+
+            const touchPoints = typeof nav.maxTouchPoints === 'number' ? nav.maxTouchPoints : 0;
+            metrics.push({
+                id: 'touch-points',
+                category: 'hardware',
+                categoryLabel: 'Hardware',
+                icon: 'fingerprint',
+                title: 'Soporte táctil',
+                api: 'navigator.maxTouchPoints',
+                value: touchPoints > 0 ? `Multitáctil (${touchPoints} puntos)` : 'Sin pantalla táctil (0 puntos)',
+                explanation: 'Cantidad máxima de contactos simultáneos que el digitalizador táctil del dispositivo puede reconocer al mismo tiempo.'
+            });
+
+            let batteryVal = 'API no soportada en este navegador';
+            let batteryStatus = 'warn';
+            if (typeof nav.getBattery === 'function') {
+                try {
+                    const battery = await nav.getBattery();
+                    const pct = Math.round(battery.level * 100);
+                    const state = battery.charging ? 'Cargando' : 'En descarga';
+                    let timeStr = '';
+                    if (battery.charging && battery.chargingTime !== Infinity && battery.chargingTime > 0) {
+                        timeStr = ` · ${Math.round(battery.chargingTime / 60)} min para carga completa`;
+                    } else if (!battery.charging && battery.dischargingTime !== Infinity && battery.dischargingTime > 0) {
+                        timeStr = ` · ~${Math.round(battery.dischargingTime / 60)} min restantes`;
+                    }
+                    batteryVal = `${pct}% (${state}${timeStr})`;
+                    batteryStatus = 'ok';
+                } catch (e) {
+                    batteryVal = 'Bloqueado por políticas de seguridad';
+                }
+            }
+
+            metrics.push({
+                id: 'battery-info',
+                category: 'hardware',
+                categoryLabel: 'Hardware',
+                icon: 'battery-charging',
+                title: 'Estado de batería',
+                api: 'navigator.getBattery()',
+                value: batteryVal,
+                status: batteryStatus,
+                explanation: 'Consulta el porcentaje de carga actual, si el equipo está conectado a la corriente eléctrica y el tiempo estimado de carga o autonomía restante (disponible principalmente en navegadores Chromium).'
+            });
+
+            // 4. Almacenamiento y Soporte de Datos
+            metrics.push({
+                id: 'cookies-enabled',
+                category: 'storage',
+                categoryLabel: 'Almacenamiento',
+                icon: 'cookie',
+                title: 'Soporte de Cookies',
+                api: 'navigator.cookieEnabled',
+                value: nav.cookieEnabled ? 'Habilitadas' : 'Deshabilitadas',
+                status: nav.cookieEnabled ? 'ok' : 'warn',
+                explanation: 'Verifica si el navegador permite guardar y leer cookies HTTP o mediante JavaScript para mantener sesiones iniciadas y preferencias de usuario.'
+            });
+
+            let webStorageVal = 'No disponible';
+            let storageQuotaText = '';
+            try {
+                const testKey = '__test_ls__';
+                localStorage.setItem(testKey, '1');
+                localStorage.removeItem(testKey);
+                sessionStorage.setItem(testKey, '1');
+                sessionStorage.removeItem(testKey);
+                webStorageVal = 'LocalStorage y SessionStorage activos';
+
+                if (nav.storage && typeof nav.storage.estimate === 'function') {
+                    const est = await nav.storage.estimate();
+                    const usedMB = ((est.usage || 0) / (1024 * 1024)).toFixed(2);
+                    const quotaMB = ((est.quota || 0) / (1024 * 1024)).toFixed(0);
+                    storageQuotaText = ` (${usedMB} MB usados de ${quotaMB} MB)`;
+                }
+            } catch (e) {
+                webStorageVal = 'Bloqueado (Modo privado o restricción)';
+            }
+
+            metrics.push({
+                id: 'web-storage',
+                category: 'storage',
+                categoryLabel: 'Almacenamiento',
+                icon: 'hard-drive',
+                title: 'Web Storage y Cuota',
+                api: 'localStorage / storage.estimate()',
+                value: webStorageVal + storageQuotaText,
+                status: webStorageVal.includes('activos') ? 'ok' : 'warn',
+                explanation: 'Evalúa la disponibilidad de almacenamiento clave-valor persistente (LocalStorage) y por sesión (SessionStorage), junto con la cuota total de almacenamiento asignada al origen actual.'
+            });
+
+            const hasIDB = 'indexedDB' in window && window.indexedDB !== null;
+            metrics.push({
+                id: 'indexed-db',
+                category: 'storage',
+                categoryLabel: 'Almacenamiento',
+                icon: 'database',
+                title: 'IndexedDB',
+                api: 'window.indexedDB',
+                value: hasIDB ? 'Disponible (Base de datos NoSQL)' : 'No soportado',
+                status: hasIDB ? 'ok' : 'warn',
+                explanation: 'Motor de base de datos transaccional integrado en el navegador capaz de almacenar grandes volúmenes de objetos estructurados, archivos y blobs de forma asíncrona.'
+            });
+
+            const hasCacheAPI = 'caches' in window;
+            const hasSW = 'serviceWorker' in nav;
+            metrics.push({
+                id: 'offline-apis',
+                category: 'storage',
+                categoryLabel: 'Almacenamiento',
+                icon: 'cloud-off',
+                title: 'Cache API y Service Workers',
+                api: 'caches / navigator.serviceWorker',
+                value: `Cache API: ${hasCacheAPI ? 'Sí' : 'No'} · Service Workers: ${hasSW ? 'Sí' : 'No'}`,
+                status: (hasCacheAPI && hasSW) ? 'ok' : 'warn',
+                explanation: 'Tecnologías fundamentales para Progressive Web Apps (PWA) que permiten interceptar peticiones de red y almacenar recursos localmente para funcionar sin conexión a internet.'
+            });
+
+            // 5. Red, Conectividad y Multimedia
+            metrics.push({
+                id: 'online-status',
+                category: 'network',
+                categoryLabel: 'Red y Multimedia',
+                icon: 'wifi',
+                title: 'Estado de conexión',
+                api: 'navigator.onLine',
+                value: nav.onLine ? 'En línea (Conectado)' : 'Sin conexión (Offline)',
+                status: nav.onLine ? 'ok' : 'warn',
+                explanation: 'Indica en tiempo real si el dispositivo dispone de acceso activo a una interfaz de red capaz de comunicarse con internet o la red local.'
+            });
+
+            const conn = nav.connection || nav.mozConnection || nav.webkitConnection;
+            let connVal = 'API Network Information no expuesta';
+            if (conn) {
+                const effType = conn.effectiveType ? conn.effectiveType.toUpperCase() : 'Desconocido';
+                const downlink = typeof conn.downlink === 'number' ? `${conn.downlink} Mbps` : '';
+                const rtt = typeof conn.rtt === 'number' ? `RTT ${conn.rtt} ms` : '';
+                const extra = [downlink, rtt].filter(Boolean).join(', ');
+                connVal = `${effType}${extra ? ' (' + extra + ')' : ''}`;
+            }
+
+            metrics.push({
+                id: 'network-type',
+                category: 'network',
+                categoryLabel: 'Red y Multimedia',
+                icon: 'activity',
+                title: 'Tipo y calidad de red',
+                api: 'navigator.connection',
+                value: connVal,
+                explanation: 'Estima la categoría efectiva de velocidad de red (4G, 3G, 2G), el ancho de banda de bajada aproximado en Mbps y la latencia de ida y vuelta (RTT).'
+            });
+
+            let mediaSummary = 'No soportado';
+            let mediaStatus = 'warn';
+            if (nav.mediaDevices && typeof nav.mediaDevices.enumerateDevices === 'function') {
+                try {
+                    const devices = await nav.mediaDevices.enumerateDevices();
+                    const cams = devices.filter(d => d.kind === 'videoinput').length;
+                    const mics = devices.filter(d => d.kind === 'audioinput').length;
+                    const speakers = devices.filter(d => d.kind === 'audiooutput').length;
+                    const named = devices.filter(d => d.label).map(d => d.label);
+                    mediaSummary = `${cams} cámara(s), ${mics} micrófono(s), ${speakers} salida(s)`;
+                    if (named.length > 0) {
+                        mediaSummary += ` · ${named.slice(0, 2).join(', ')}`;
+                    }
+                    mediaStatus = 'ok';
+                } catch (e) {
+                    mediaSummary = 'Acceso denegado o contexto no seguro';
+                }
+            }
+
+            metrics.push({
+                id: 'media-devices',
+                category: 'network',
+                categoryLabel: 'Red y Multimedia',
+                icon: 'video',
+                title: 'Dispositivos multimedia',
+                api: 'navigator.mediaDevices.enumerateDevices()',
+                value: mediaSummary,
+                status: mediaStatus,
+                canRequestPermission: !!(nav.mediaDevices && nav.mediaDevices.getUserMedia),
+                explanation: 'Enumera las cámaras, micrófonos y salidas de audio detectadas por el navegador. Por privacidad, los nombres exactos de los dispositivos solo se revelan tras conceder permiso.'
+            });
+
+            const canShare = typeof nav.share === 'function';
+            metrics.push({
+                id: 'web-share',
+                category: 'network',
+                categoryLabel: 'Red y Multimedia',
+                icon: 'share-2',
+                title: 'Soporte Web Share API',
+                api: 'navigator.share',
+                value: canShare ? 'Disponible (Compartir nativo)' : 'No disponible en este navegador',
+                status: canShare ? 'ok' : 'warn',
+                explanation: 'Permite invocar el menú nativo para compartir enlaces, texto o archivos directamente con otras aplicaciones instaladas en el sistema operativo.'
+            });
+
+            // 6. Gráficos y Renderizado
+            const webgl = getWebGLInfo();
+            metrics.push({
+                id: 'gpu-renderer',
+                category: 'graphics',
+                categoryLabel: 'Gráficos',
+                icon: 'cpu',
+                title: 'Tarjeta Gráfica (GPU)',
+                api: 'WebGL getParameter(RENDERER)',
+                value: webgl.gpu,
+                status: webgl.status,
+                explanation: 'Identifica el procesador gráfico (GPU) y controlador encargado de la aceleración por hardware para gráficos 3D, vídeos y composiciones CSS.'
+            });
+
+            metrics.push({
+                id: 'webgl-version',
+                category: 'graphics',
+                categoryLabel: 'Gráficos',
+                icon: 'box',
+                title: 'Versión de WebGL',
+                api: 'canvas.getContext("webgl2" / "webgl")',
+                value: webgl.version,
+                status: webgl.status,
+                explanation: 'Indica la versión máxima de la API gráfica WebGL soportada por el navegador para renderizar escenas 3D interactivas aceleradas por GPU sin complementos.'
+            });
+
+            const canvasHash = computeCanvasFingerprint();
+            metrics.push({
+                id: 'canvas-fp',
+                category: 'graphics',
+                categoryLabel: 'Gráficos',
+                icon: 'scan',
+                title: 'Canvas Fingerprinting',
+                api: 'Canvas 2D toDataURL() Hash',
+                value: canvasHash,
+                explanation: 'Firma hexadecimal generada al rasterizar texto y formas geométricas en un lienzo oculto. Las sutiles diferencias de subpíxeles entre GPUs, fuentes y controladores producen un identificador único.'
+            });
+
+            // 7. Configuración Regional y Temporal
+            const resolvedOpts = Intl.DateTimeFormat().resolvedOptions();
+            const tz = resolvedOpts.timeZone || 'Desconocida';
+            const offsetMin = -new Date().getTimezoneOffset();
+            const sign = offsetMin >= 0 ? '+' : '-';
+            const absH = String(Math.floor(Math.abs(offsetMin) / 60)).padStart(2, '0');
+            const absM = String(Math.abs(offsetMin) % 60).padStart(2, '0');
+
+            metrics.push({
+                id: 'timezone',
+                category: 'locale',
+                categoryLabel: 'Región y Tiempo',
+                icon: 'clock',
+                title: 'Zona horaria del sistema',
+                api: 'Intl.DateTimeFormat().resolvedOptions().timeZone',
+                value: `${tz} (UTC${sign}${absH}:${absM})`,
+                explanation: 'Zona horaria IANA configurada en el sistema operativo junto con su desplazamiento horario actual respecto al Tiempo Universal Coordinado (UTC).'
+            });
+
+            const now = new Date();
+            const sampleDate = new Intl.DateTimeFormat(resolvedOpts.locale, {
+                dateStyle: 'full',
+                timeStyle: 'medium'
+            }).format(now);
+
+            metrics.push({
+                id: 'date-format',
+                category: 'locale',
+                categoryLabel: 'Región y Tiempo',
+                icon: 'calendar',
+                title: 'Formato regional y calendario',
+                api: 'Intl.DateTimeFormat (locale / calendar)',
+                value: `${resolvedOpts.locale} (${resolvedOpts.calendar}) · ${sampleDate}`,
+                explanation: 'Configuración regional activa para el formateo de fechas, horas, sistema de numeración y calendario utilizado por las APIs de internacionalización del navegador.'
+            });
+
+            appData.metrics = metrics;
+        }
+
+        function renderApp() {
+            const categoryBar = document.getElementById('category-bar');
+            categoryBar.innerHTML = CATEGORIES.map(cat => `
+                <button class="category-pill ${appData.selectedCategory === cat.id ? 'active' : ''}" data-cat="${cat.id}">
+                    ${cat.label}
+                </button>
+            `).join('');
+
+            categoryBar.querySelectorAll('.category-pill').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    appData.selectedCategory = btn.dataset.cat;
+                    saveData();
+                    renderApp();
+                });
+            });
+
+            const query = appData.searchQuery.trim().toLowerCase();
+            const filtered = appData.metrics.filter(m => {
+                const matchesCat = appData.selectedCategory === 'all' || m.category === appData.selectedCategory;
+                const matchesQuery = !query ||
+                    m.title.toLowerCase().includes(query) ||
+                    m.value.toLowerCase().includes(query) ||
+                    m.api.toLowerCase().includes(query) ||
+                    m.categoryLabel.toLowerCase().includes(query);
+                return matchesCat && matchesQuery;
+            });
+
+            const counterEl = document.getElementById('metric-counter');
+            if (counterEl.textContent !== String(filtered.length)) {
+                counterEl.textContent = filtered.length;
+                counterEl.classList.remove('pulse');
+                void counterEl.offsetWidth;
+                counterEl.classList.add('pulse');
+            }
+
+            const grid = document.getElementById('metrics-grid');
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="empty-state">No se encontraron parámetros que coincidan con "${escapeHtml(appData.searchQuery)}".</div>`;
+            } else {
+                grid.innerHTML = filtered.map(item => {
+                    const statusHtml = item.status
+                        ? `<span class="status-dot ${item.status === 'ok' ? 'status-ok' : 'status-warn'}"></span>`
+                        : '';
+                    return `
+                        <button class="metric-card" data-id="${item.id}" type="button">
+                            <div class="metric-icon">
+                                <i data-lucide="${item.icon}" size="18"></i>
+                            </div>
+                            <div class="metric-info">
+                                <div class="metric-header">
+                                    <span class="metric-title">${escapeHtml(item.title)}</span>
+                                    <span class="metric-badge">${escapeHtml(item.categoryLabel)}</span>
+                                </div>
+                                <div class="metric-value">${statusHtml}${escapeHtml(item.value)}</div>
+                            </div>
+                            <i data-lucide="chevron-right" size="16" class="chevron-hint"></i>
+                        </button>
+                    `;
+                }).join('');
+
+                grid.querySelectorAll('.metric-card').forEach(card => {
+                    card.addEventListener('click', () => {
+                        const metric = appData.metrics.find(m => m.id === card.dataset.id);
+                        if (metric) openMetricDetail(metric);
+                    });
+                });
+            }
+
+            lucide.createIcons();
+        }
+
+        function openMetricDetail(metric) {
+            appData.selectedMetricId = metric.id;
+            document.getElementById('modal-icon').innerHTML = `<i data-lucide="${metric.icon}" size="20"></i>`;
+            document.getElementById('modal-category').textContent = metric.categoryLabel;
+            document.getElementById('modal-title').textContent = metric.title;
+            document.getElementById('modal-api').textContent = metric.api;
+            document.getElementById('modal-value').textContent = metric.value;
+            document.getElementById('modal-explanation').textContent = metric.explanation;
+
+            const actionsContainer = document.getElementById('modal-actions');
+            let extraBtn = '';
+            if (metric.canRequestPermission) {
+                extraBtn = `
+                    <button class="action-btn" id="modal-perm-btn" type="button">
+                        <i data-lucide="unlock" size="16"></i>
+                        <span>Revelar nombres</span>
+                    </button>
+                `;
+            }
+
+            actionsContainer.innerHTML = `
+                ${extraBtn}
+                <button class="action-btn primary" id="modal-copy-btn" type="button">
+                    <i data-lucide="copy" size="16"></i>
+                    <span>Copiar valor</span>
+                </button>
+            `;
+
+            document.getElementById('modal-copy-btn').addEventListener('click', async () => {
+                const btn = document.getElementById('modal-copy-btn');
+                try {
+                    await navigator.clipboard.writeText(`${metric.title}: ${metric.value}`);
+                    btn.innerHTML = `<i data-lucide="check" size="16"></i><span>Copiado</span>`;
+                    lucide.createIcons();
+                    setTimeout(() => {
+                        btn.innerHTML = `<i data-lucide="copy" size="16"></i><span>Copiar valor</span>`;
+                        lucide.createIcons();
+                    }, 1500);
+                } catch (e) {}
+            });
+
+            if (metric.canRequestPermission) {
+                document.getElementById('modal-perm-btn').addEventListener('click', async () => {
+                    try {
+                        const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true }).catch(() =>
+                            navigator.mediaDevices.getUserMedia({ audio: true }).catch(() =>
+                                navigator.mediaDevices.getUserMedia({ video: true })
+                            )
+                        );
+                        if (stream) {
+                            stream.getTracks().forEach(t => t.stop());
+                            appData.mediaPermissionGranted = true;
+                            await collectAllMetrics();
+                            saveData();
+                            renderApp();
+                            const updated = appData.metrics.find(m => m.id === metric.id);
+                            if (updated) {
+                                document.getElementById('modal-value').textContent = updated.value;
+                            }
+                        }
+                    } catch (e) {}
+                });
+            }
+
+            lucide.createIcons();
+            openModal('detail-modal');
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        async function refreshAll() {
+            const btn = document.getElementById('refresh-btn');
+            btn.classList.add('spinning');
+            await collectAllMetrics();
+            saveData();
+            renderApp();
+            setTimeout(() => btn.classList.remove('spinning'), 600);
+        }
+
+        window.onload = async () => {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed.selectedCategory) appData.selectedCategory = parsed.selectedCategory;
+                    if (typeof parsed.searchQuery === 'string') appData.searchQuery = parsed.searchQuery;
+                } else {
+                    saveData();
+                }
+            } catch (e) {}
+
+            const fabSearch = document.getElementById('fab-search');
+            const fabToggle = document.getElementById('fab-search-toggle');
+            const fabInput = document.getElementById('fab-search-input');
+            const fabClear = document.getElementById('fab-clear-btn');
+
+            if (appData.searchQuery) {
+                fabSearch.classList.add('expanded');
+                fabInput.value = appData.searchQuery;
+            }
+
+            fabToggle.addEventListener('click', () => {
+                fabSearch.classList.toggle('expanded');
+                if (fabSearch.classList.contains('expanded')) {
+                    fabInput.focus();
+                }
+            });
+
+            fabInput.addEventListener('input', (e) => {
+                appData.searchQuery = e.target.value;
+                saveData();
+                renderApp();
+            });
+
+            fabClear.addEventListener('click', () => {
+                appData.searchQuery = '';
+                fabInput.value = '';
+                fabSearch.classList.remove('expanded');
+                saveData();
+                renderApp();
+            });
+
+            document.getElementById('refresh-btn').addEventListener('click', refreshAll);
+
+            document.getElementById('modal-close').addEventListener('click', () => {
+                closeActiveModal('detail-modal');
+            });
+
+            document.getElementById('detail-modal').addEventListener('click', (e) => {
+                if (e.target.id === 'detail-modal') {
+                    closeActiveModal('detail-modal');
+                }
+            });
+
+            window.addEventListener('resize', async () => {
+                await collectAllMetrics();
+                renderApp();
+            });
+
+            window.addEventListener('online', refreshAll);
+            window.addEventListener('offline', refreshAll);
+
+            await collectAllMetrics();
+            renderApp();
+        };
+    </script>
+</body>
+</html>

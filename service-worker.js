@@ -1,4 +1,4 @@
-const CACHE_NAME = "homescreen-cache-v10.11-elastic-demo";
+const CACHE_NAME = "homescreen-cache-v10.12-motion-preview";
 const CORE = [
     "./",
     "./index.html",
@@ -10,6 +10,10 @@ const CORE = [
     "./manifest.json",
     "./favicon.png",
     "./styles.css",
+    "./css/activity.css",
+    "./css/index-sliders.css",
+    "./js/index-sliders.js",
+    "./js/activity.js",
     "./css/Fonts%20(pendiente%20de%20hacer)/Outfit-VariableFont_wght.ttf",
     "./css/neo-profile.css",
     "./css/onboarding.css",
@@ -25,7 +29,6 @@ const CORE = [
     "./js/custom-tools.js",
     "./js/wallpaper-editor.js",
     "./js/screen-configurations.js",
-    "./js/elastic-demo.js",
     "./js/homescreen-profiles.js",
     "./lucide.min.js",
     "./changelog.js",

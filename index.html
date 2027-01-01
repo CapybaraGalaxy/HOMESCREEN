@@ -22,6 +22,7 @@
     <script src="./lucide.min.js"></script>
     <script src="./changelog.js"></script>
     <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="css/activity.css">
     <link rel="stylesheet" href="css/neo-profile.css">
     <link rel="stylesheet" href="notifications.css">
     <link rel="stylesheet" href="css/tools.css">
@@ -320,7 +321,21 @@
     <div id="homescreenToast">Toast Notification</div>
 
     <script>
+
 const tools = [
+    {
+        name: 'Productividad',
+        icon: 'Focus',
+        folder: true,
+        apps: [
+            { name: 'Calendario [BETA]', icon: 'Calendar', url: 'Apps/calendario.html' },
+            { name: 'Kanban', icon: 'Kanban-Square', url: 'Apps/kanban.html' },
+            { name: 'Notas', icon: 'Sticky-Notes', url: 'Apps/notas.html' },
+            { name: 'Cuenta atras', icon: 'clock-4', url: 'Apps/countdown.html' },
+            { name: 'Contador', icon: 'List-Ordered', url: 'Apps/counter.html' },
+            { name: 'Teleprompter', icon: 'scroll-text', url: 'Apps/teleprompter.html' }
+        ]
+    },
     {
         name: 'Utilidades',
         icon: 'Toolbox',
@@ -329,33 +344,16 @@ const tools = [
             { name: 'Calculadora de dinero', icon: 'Coins', url: 'Apps/dinero.html' },
             { name: 'Calculadora tiempo de descarga', icon: 'Download', url: 'Apps/calculadora-descarga.html' },
             { name: 'Medidas', icon: 'Ruler', url: 'Apps/medidas.html' },
-            { name: 'Visualizador de progreso', icon: 'Loader2', url: 'Apps/progreso.html' },
-            { name: 'Cuenta atras', icon: 'clock-4', url: 'Apps/countdown.html' },
-            { name: 'Duolingo Tools', icon: 'Brick-Wall-Fire', url: 'Apps/duolingo.html' },
-            { name: 'Contador', icon: 'List-Ordered', url: 'Apps/counter.html' },
-            { name: 'Generador de código QR', icon: 'Qr-Code', url: 'Apps/qr.html' },
-            { name: 'Bocetos', icon: 'Pencil-Line', url: 'Apps/bocetos.html' },
-            { name: 'Selector de color', icon: 'pipette', url: 'Apps/color.html' },
-            { name: 'Editor de fotos', icon: 'image', url: 'Apps/editor-fotos.html' },
             { name: 'Conversor zonas horarias', icon: 'globe', url: 'Apps/horarios.html' },
-            { name: 'Gradients', icon: 'palette', url: 'Apps/gradients.html' },
-            { name: 'Metadata', icon: 'layers', url: 'Apps/exif.html' },
-            { name: 'Pastebin - BETA', icon: 'clipboard', url: 'Apps/pastebin.html' },
-            { name: 'LED', icon: 'grid', url: 'Apps/led.html' }
+            { name: 'Visualizador de progreso', icon: 'Loader2', url: 'Apps/progreso.html' },
+            { name: 'Generador de código QR', icon: 'Qr-Code', url: 'Apps/qr.html' },
+            { name: 'Duolingo Tools', icon: 'Brick-Wall-Fire', url: 'Apps/duolingo.html' },
+            { name: 'LED', icon: 'grid', url: 'Apps/led.html' },
+            { name: 'Pastebin - BETA', icon: 'clipboard', url: 'Apps/pastebin.html' }
         ]
     },
     {
-        name: 'Productividad',
-        icon: 'Focus',
-        folder: true,
-        apps: [
-            { name: 'Calendario [BETA]', icon: 'Calendar', url: 'Apps/calendario.html' },
-            { name: 'Kanban', icon: 'Kanban-Square', url: 'Apps/kanban.html' },
-            { name: 'Notas', icon: 'Sticky-Notes', url: 'Apps/notas.html' }
-        ]
-    },
-    {
-        name: 'Texto y símbolos',
+        name: 'Texto y escritura',
         icon: 'Text_Select',
         folder: true,
         apps: [
@@ -367,30 +365,55 @@ const tools = [
             { name: 'Mayúsculas - minúsculas', icon: 'case-sensitive', url: 'Apps/mayus-minus.html' },
             { name: 'Generador Lorem Ipsum', icon: 'Newspaper', url: 'Apps/lorem-ipsum.html' },
             { name: 'Fancy Text', icon: 'Letter-Text', url: 'Apps/text.html' },
-            { name: 'Combos', icon: 'Pencil-Sparkles', url: 'Apps/combos.html' },
-            { name: 'Teleprompter', icon: 'scroll-text', url: 'Apps/teleprompter.html' }
+            { name: 'Combos', icon: 'Pencil-Sparkles', url: 'Apps/combos.html' }
         ]
     },
     {
-        name: 'Entretenimiento y Randomizers',
+        name: 'Conversores',
+        icon: 'Arrow-Left-Right',
+        folder: true,
+        apps: [
+            { name: 'Conversor de unidades', icon: 'Arrow-Left-Right', url: 'Apps/conversor.html' },
+            { name: 'Conversor a Base64', icon: 'upload-cloud', url: 'Apps/base64.html' },
+            { name: 'Conversor Binario', icon: 'binary', url: 'Apps/binario.html' },
+            { name: 'Conversor Morse', icon: 'radio', url: 'Apps/morse.html' },
+            { name: 'Conversor de Números Romanos', icon: 'hash', url: 'Apps/num-romanos.html' },
+            { name: 'Conversor de Números a Letras', icon: 'type', url: 'Apps/num-let.html' },
+            { name: 'Traductor Wingdings', icon: 'sparkles', url: 'Apps/wingdings.html' }
+        ]
+    },
+    {
+        name: 'Diseño y multimedia',
+        icon: 'palette',
+        folder: true,
+        apps: [
+            { name: 'Bocetos', icon: 'Pencil-Line', url: 'Apps/bocetos.html' },
+            { name: 'Selector de color', icon: 'pipette', url: 'Apps/color.html' },
+            { name: 'Editor de fotos', icon: 'image', url: 'Apps/editor-fotos.html' },
+            { name: 'Gradients', icon: 'palette', url: 'Apps/gradients.html' },
+            { name: 'Metadata', icon: 'layers', url: 'Apps/exif.html' },
+            { name: 'Estudio de Ritmos', icon: 'music', url: 'Apps/estudio-ritmos.html' },
+            { name: 'Lector de Texto a Voz', icon: 'speech', url: 'Apps/tts.html' },
+            { name: 'Creador de memes', icon: 'Laugh', url: 'Apps/meme.html' },
+            { name: 'Creador de Posts de Noticias', icon: 'newspaper', url: 'Apps/noticias.html' }
+        ]
+    },
+    {
+        name: 'Entretenimiento',
         icon: 'dices',
         folder: true,
         apps: [
             { name: 'Ruleta aleatoria', icon: 'Ferris-Wheel', url: 'Apps/aleatorio.html' },
             { name: 'Número aleatorio', icon: 'dices', url: 'Apps/n-aleatorio.html' },
             { name: 'CPS test', icon: 'gauge', url: 'Apps/cps-test.html' },
-            { name: 'Creador de memes', icon: 'Laugh', url: 'Apps/meme.html' },
             { name: 'Creador de Tierlist', icon: 'list-ordered', url: 'Apps/tierlist.html' },
-            { name: 'Estudio de Ritmos', icon: 'music', url: 'Apps/estudio-ritmos.html' },
             { name: 'Quiz Studio', icon: 'brain-circuit', url: 'Apps/quiz-studio.html' },
             { name: 'Rosco', icon: 'help-circle', url: 'Apps/rosco.html' },
-            { name: 'Memory (temporalmente)', icon: 'brain', url: 'Games/memory.html' },
-            { name: 'Creador de Posts de Noticias', icon: 'newspaper', url: 'Apps/noticias.html' },
-            { name: 'Lector de Texto a Voz', icon: 'speech', url: 'Apps/tts.html' }
+            { name: 'Memory (temporalmente)', icon: 'brain', url: 'Games/memory.html' }
         ]
     },
     {
-        name: 'MC',
+        name: 'Minecraft',
         icon: 'Cuboid',
         folder: true,
         apps: [
@@ -399,33 +422,22 @@ const tools = [
         ]
     },
     {
-        name: 'Conversores y Traductores',
-        icon: 'Arrow-Left-Right',
-        folder: true,
-        apps: [
-            { name: 'Conversor de unidades', icon: 'Arrow-Left-Right', url: 'Apps/conversor.html' },
-            { name: 'Conversor a Base64', icon: 'upload-cloud', url: 'Apps/base64.html' },
-            { name: 'Traductor Wingdings', icon: 'sparkles', url: 'Apps/wingdings.html' },
-            { name: 'Conversor Binario', icon: 'binary', url: 'Apps/binario.html' },
-            { name: 'Conversor Morse', icon: 'radio', url: 'Apps/morse.html' },
-            { name: 'Conversor de Números Romanos', icon: 'hash', url: 'Apps/num-romanos.html' },
-            { name: 'Conversor de Números a Letras', icon: 'type', url: 'Apps/num-let.html' }
-        ]
-    },
-    {
-        name: 'Sistema',
+        name: 'Sistema y desarrollo',
         icon: 'Settings2',
         folder: true,
         apps: [
             { name: 'Material You', icon: 'palette', url: 'Apps/material-you-new.html' },
             { name: 'Galería de iconos', icon: 'Layout-List', url: 'Apps/icons.html' },
-            { name: 'App maker', icon: 'Columns-Settings', url: 'Apps/appmaker.html' },
-            { name: 'Consejos', icon: 'lightbulb', url: 'Apps/consejos.html' },
+            { name: 'App Maker', icon: 'Columns-Settings', url: 'Apps/appmaker.html' },
             { name: 'Visor HTML', icon: 'square-terminal', url: 'Apps/html-preview.html' },
-            { name: 'Labs', icon: 'flask-conical', url: 'labs.html' }
+            { name: 'Cursor CSS', icon: 'mouse-pointer-2', url: 'Apps/cursor-css.html' },
+            { name: 'System Info', icon: 'monitor-cog', url: 'Apps/system-info.html' },
+            { name: 'Labs', icon: 'flask-conical', url: 'labs.html' },
+            { name: 'Consejos', icon: 'lightbulb', url: 'Apps/consejos.html' }
         ]
     }
 ];
+
 
 const hiddenApp = { name: 'Neo GameCenter', icon: 'Gamepad2', url: 'games.html' };
 const hiddenApps = [hiddenApp];
@@ -700,6 +712,23 @@ const appKeywords = {
         'juegos', 'gamecenter', 'neo', 'videojuegos', 'entretenimiento', 'arcade', 'consola', 'gamepad', 'gamer', 'diversion',
         'ocio', 'play', 'gaming', 'retro', 'casual', 'oculto', 'hidden', 'hub', 'plataforma', 'catalogo',
         'coleccion', 'online', 'browser games', 'minijuegos', 'partidas', 'puntuacion', 'records', 'habilidad', 'estrategia', 'accion'
+    ],
+    'Apps/cursor-css.html': [
+    'cursor', 'css', 'raton', 'mouse', 'puntero', 'pointer', 'personalizar',
+    'personalizacion', 'estilo', 'estilos', 'diseño', 'design', 'web',
+    'desarrollo', 'frontend', 'animacion', 'hover', 'efecto', 'efectos',
+    'cursor css', 'custom cursor', 'cursor personalizado', 'interfaz',
+    'interaccion', 'ui', 'ux'
+    ],
+
+    'Apps/system-info.html': [
+    'sistema', 'system', 'info', 'informacion', 'informacion del sistema',
+    'system info', 'hardware', 'software', 'ordenador', 'pc', 'computer',
+    'dispositivo', 'device', 'procesador', 'cpu', 'gpu', 'ram', 'memoria',
+    'almacenamiento', 'storage', 'disco', 'pantalla', 'resolucion',
+    'navegador', 'browser', 'sistema operativo', 'operating system',
+    'os', 'rendimiento', 'performance', 'especificaciones', 'specs',
+    'diagnostico', 'diagnostico del sistema', 'detalles del dispositivo'
     ]
 };
 
@@ -991,6 +1020,7 @@ function appIconMarkup(app) {
 
         /* --- NUEVO: TRACKING DE APPS Y DOCK --- */
         function trackAppUsage(url) {
+            if (window.HomescreenActivity && !window.HomescreenActivity.recordOpen(url)) return;
             let stats = JSON.parse(localStorage.getItem('appUsageStats') || '{}');
             stats[url] = (stats[url] || 0) + 1;
             localStorage.setItem('appUsageStats', JSON.stringify(stats));
@@ -2625,6 +2655,32 @@ function appIconMarkup(app) {
 
         <!-- 7. SISTEMA -->
         <div class="settings-tab-panel" data-panel="sistema">
+    <section id="activityControls" class="activity-controls">
+        <h3>Registro de actividad</h3>
+        <p>Elige qué datos se guardan en este navegador.</p>
+        <div class="activity-levels" id="activityLevels">
+            <button type="button" data-level="0">Desactivado<small>Sin registro</small></button>
+            <button type="button" data-level="1">Bajo<small>Total</small></button>
+            <button type="button" data-level="2">Medio<small>Por app</small></button>
+            <button type="button" data-level="3">Alto<small>Por fecha</small></button>
+        </div>
+        <div class="activity-slider" id="activitySlider">
+            <div class="activity-rail" aria-hidden="true">
+                <span class="activity-rail-fill"></span>
+                <span class="activity-stop" style="--stop:0%"></span>
+                <span class="activity-stop" style="--stop:33.333%"></span>
+                <span class="activity-stop" style="--stop:66.666%"></span>
+                <span class="activity-stop" style="--stop:100%"></span>
+                <span class="activity-thumb"></span>
+                <input id="activityRange" type="range" min="0" max="3" step="1" value="2" aria-label="Nivel de registro de actividad">
+            </div>
+        </div>
+        <p id="activityDescription" aria-live="polite"></p>
+        <button type="button" class="settings-action-btn" id="activityLearn">Saber más</button>
+        <button type="button" class="settings-action-btn" id="activityClear">Borrar historial de actividad</button>
+        <p id="activityStatus" role="status"></p>
+    </section>
+
             <div class="settings-section">
                 <span class="settings-section-title">Actualizaciones y Cambios</span>
                 <div class="settings-info" id="settingsVersionInfo">
@@ -3180,8 +3236,6 @@ function appIconMarkup(app) {
             create(personalization, 'layout', 'Diseño y distribución', 'Modo de visualización y tamaño de las aplicaciones.', 'layout-template', false);
             create(personalization, 'layout-advanced', 'Ajustes avanzados de distribución', 'Ancho y número de columnas; algunas opciones afectan a la vista móvil.', 'sliders-horizontal', false, true);
             create(personalization, 'home-elements', 'Elementos de inicio', 'Carpetas, dock, indicadores y accesos visibles.', 'panels-top-left');
-            const elasticDemo = create(personalization, 'elastic-demo', 'Desplazamiento elástico', 'Prueba el efecto en los extremos.', 'move-vertical');
-            elasticDemo.innerHTML = '<p>Desliza o usa la rueda hasta superar un extremo.</p><div class="elastic-demo-scroll" tabindex="0" aria-label="Prueba de desplazamiento elástico"><div class="elastic-demo-content"><p>Inicio de la prueba</p><p>Desplázate hacia abajo</p><p>Continúa un poco más</p><p>Fin de la prueba</p></div></div>';
             create(personalization, 'search-bar', 'Barra de búsqueda', 'Resultados, historial y comportamiento del buscador.', 'search');
             const searchSettings = groups['search-bar'].content;
             [
@@ -3338,8 +3392,11 @@ function appIconMarkup(app) {
                 preferences: create(system, 'preferences', 'Preferencias generales', 'Buscador predeterminado y efectos de sonido.', 'sliders-horizontal'),
                 tools: create(system, 'advanced-tools', 'Herramientas avanzadas', 'Accesos locales y conexiones para herramientas personalizadas.', 'terminal'),
                 about: create(system, 'about', 'Acerca de Homescreen', 'Proyecto, comunidad y recursos oficiales.', 'badge-info'),
-                maintenance: create(system, 'maintenance', 'Ayuda y mantenimiento', 'Asistente, recorrido, caché y restablecimiento.', 'life-buoy')
+                storage: create(system, 'storage', 'Almacenamiento y registro de actividad', 'Caché, privacidad y estadísticas locales.', 'database'),
+                maintenance: create(system, 'maintenance', 'Ayuda y mantenimiento', 'Asistente, recorrido y restablecimiento.', 'life-buoy')
             };
+            const activityControls = document.getElementById('activityControls');
+            if (activityControls) systemGroups.storage.appendChild(activityControls);
             const systemSections = [...system.querySelectorAll(':scope > .settings-section')];
             if (systemSections[0]) systemGroups.updates.appendChild(systemSections[0]);
             if (systemSections[1]) systemGroups.about.appendChild(systemSections[1]);
@@ -3349,9 +3406,9 @@ function appIconMarkup(app) {
             }
             if (systemSections[3]) {
                 const offlineRow = systemSections[3].querySelector('#offlineSettingsRow');
-                if (offlineRow) systemGroups.tools.appendChild(offlineRow);
+                if (offlineRow) systemGroups.storage.appendChild(offlineRow);
                 const offlineStatus = systemSections[3].querySelector('[data-access-status]');
-                if (offlineStatus) systemGroups.tools.appendChild(offlineStatus);
+                if (offlineStatus) systemGroups.storage.appendChild(offlineStatus);
                 takeRow('homescreenRunUrl', systemGroups.tools, systemSections[3]);
                 takeRow('toggleCustomToolConnections', systemGroups.tools, systemSections[3]);
                 takeRow('toggleLocalChip', systemGroups.tools, systemSections[3]);
@@ -5421,6 +5478,7 @@ function appIconMarkup(app) {
         };
         
         window.onkeydown = (e) => {
+            if (document.querySelector('dialog[open]')) return;
             if (document.getElementById('externalExitModal').classList.contains('active')) {
                 if (e.key === 'Escape') closeModal('externalExitModal');
                 return;
@@ -8914,8 +8972,35 @@ function appIconMarkup(app) {
     <link rel="stylesheet" href="css/wallpaper-editor.css">
     <link rel="stylesheet" href="css/screen-switcher.css">
     <script src="js/wallpaper-editor.js"></script>
-    <script src="js/elastic-demo.js"></script>
     <script src="js/screen-configurations.js"></script>
     <script src="js/homescreen-profiles.js"></script>
+<dialog id="activityDetails" class="activity-dialog" aria-labelledby="activityDetailsTitle">
+        <header class="activity-dialog-header"><span class="activity-eyebrow">Sistema · Privacidad</span><h2 id="activityDetailsTitle">Registro de actividad</h2></header>
+        <p>Elige cuánta actividad guarda Homescreen en este navegador. El nuevo registro se almacena localmente y queda fuera de las copias y de la sincronización.</p>
+        <div class="activity-table-wrap"><table><thead><tr><th>Dato</th><th>Desactivado</th><th>Bajo</th><th>Medio</th><th>Alto</th></tr></thead><tbody>
+        <tr><th>Total de aperturas</th><td>—</td><td>Sí</td><td>Sí</td><td>Sí</td></tr>
+        <tr><th>Contador por app</th><td>—</td><td>—</td><td>Sí</td><td>Sí</td></tr>
+        <tr><th>Actividad por día y app</th><td>—</td><td>—</td><td>—</td><td>Sí</td></tr>
+        <tr><th>Franja horaria</th><td>—</td><td>—</td><td>—</td><td>Sí</td></tr>
+        </tbody></table></div>
+        <div class="activity-level-guide">
+        <article><strong>Desactivado</strong><span>Deja de registrar aperturas y elimina los contadores de actividad al seleccionarlo.</span></article>
+        <article><strong>Bajo</strong><span>Conserva únicamente el total de aperturas.</span></article>
+        <article><strong>Medio</strong><span>Cuenta aperturas por app y permite ordenar por uso.</span></article>
+        <article><strong>Alto</strong><span>Añade el día y la hora de apertura para analizar tendencias.</span></article>
+        </div>
+        <p>Bajo guarda un contador global. Medio conserva el comportamiento actual de los contadores por aplicación. Alto añade recuentos diarios y por hora para crear resúmenes más detallados. Desactivado deja de registrar aperturas.</p>
+        <p>Los cambios se aplican al momento. Al bajar el nivel se elimina el detalle que ya no corresponde. Puedes borrar el historial cuando quieras. Los datos anteriores no permiten reconstruir fechas que no se guardaron.</p>
+        <p>El historial de búsquedas es una preferencia independiente del buscador. La sincronización opcional existente de contadores por app mediante GitHub Gist puede compartir esos contadores si la activas y eliges incluirlos. El nuevo registro diario nunca se incluye.</p>
+        <form method="dialog"><button class="settings-action-btn">Cerrar</button></form>
+    </dialog>
+    <dialog id="wrappedDialog" class="activity-dialog" aria-labelledby="wrappedTitle">
+        <h2 id="wrappedTitle">NEO Wrapped</h2>
+        <div id="wrappedContent"></div>
+        <form method="dialog"><button class="settings-action-btn">Cerrar</button></form>
+    </dialog>
+    <link rel="stylesheet" href="css/index-sliders.css">
+    <script src="js/index-sliders.js"></script>
+    <script src="js/activity.js"></script>
 </body>
 </html>
