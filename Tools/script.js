@@ -114,7 +114,6 @@ const tools = [
     }
 ];
 
-
 const hiddenApp = { name: 'Neo GameCenter', icon: 'Gamepad2', url: 'games.html' };
 const hiddenApps = [hiddenApp];
 
@@ -390,21 +389,20 @@ const appKeywords = {
         'coleccion', 'online', 'browser games', 'minijuegos', 'partidas', 'puntuacion', 'records', 'habilidad', 'estrategia', 'accion'
     ],
     'Apps/cursor-css.html': [
-    'cursor', 'css', 'raton', 'mouse', 'puntero', 'pointer', 'personalizar',
-    'personalizacion', 'estilo', 'estilos', 'diseño', 'design', 'web',
-    'desarrollo', 'frontend', 'animacion', 'hover', 'efecto', 'efectos',
-    'cursor css', 'custom cursor', 'cursor personalizado', 'interfaz',
-    'interaccion', 'ui', 'ux'
+        'cursor', 'css', 'raton', 'mouse', 'puntero', 'pointer', 'personalizar',
+        'personalizacion', 'estilo', 'estilos', 'diseño', 'design', 'web',
+        'desarrollo', 'frontend', 'animacion', 'hover', 'efecto', 'efectos',
+        'cursor css', 'custom cursor', 'cursor personalizado', 'interfaz',
+        'interaccion', 'ui', 'ux'
     ],
-
     'Apps/system-info.html': [
-    'sistema', 'system', 'info', 'informacion', 'informacion del sistema',
-    'system info', 'hardware', 'software', 'ordenador', 'pc', 'computer',
-    'dispositivo', 'device', 'procesador', 'cpu', 'gpu', 'ram', 'memoria',
-    'almacenamiento', 'storage', 'disco', 'pantalla', 'resolucion',
-    'navegador', 'browser', 'sistema operativo', 'operating system',
-    'os', 'rendimiento', 'performance', 'especificaciones', 'specs',
-    'diagnostico', 'diagnostico del sistema', 'detalles del dispositivo'
+        'sistema', 'system', 'info', 'informacion', 'informacion del sistema',
+        'system info', 'hardware', 'software', 'ordenador', 'pc', 'computer',
+        'dispositivo', 'device', 'procesador', 'cpu', 'gpu', 'ram', 'memoria',
+        'almacenamiento', 'storage', 'disco', 'pantalla', 'resolucion',
+        'navegador', 'browser', 'sistema operativo', 'operating system',
+        'os', 'rendimiento', 'performance', 'especificaciones', 'specs',
+        'diagnostico', 'diagnostico del sistema', 'detalles del dispositivo'
     ]
 };
 
@@ -422,6 +420,105 @@ const normalize = value => String(value || '').toLowerCase().normalize('NFD')
   .replace(/[\u0300-\u036f]/g, '').trim();
 const iconKey = value => String(value).toLowerCase().replace(/[^a-z0-9]/g, '');
 const iconNames = new Map(Object.keys(window.lucide?.icons || {}).map(name => [iconKey(name), name]));
+
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isCoarsePointer = () => window.matchMedia('(pointer: coarse)').matches;
+
+function attachSpotlightHover(element, { maxShift = 3 } = {}) {
+  if (!element || element.dataset.hoverSpotlightBound === 'true') return;
+  element.dataset.hoverSpotlightBound = 'true';
+
+  if (isCoarsePointer() || prefersReducedMotion()) return;
+
+  element.addEventListener('pointermove', (event) => {
+    const rect = element.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const relX = event.clientX - rect.left;
+    const relY = event.clientY - rect.top;
+    const normX = relX / rect.width - 0.5;
+    const normY = relY / rect.height - 0.5;
+
+    element.style.setProperty('--mouse-x', `${relX.toFixed(1)}px`);
+    element.style.setProperty('--mouse-y', `${relY.toFixed(1)}px`);
+    element.style.setProperty('--tx', `${(normX * maxShift * 2).toFixed(2)}px`);
+    element.style.setProperty('--ty', `${(normY * maxShift * 2).toFixed(2)}px`);
+    element.classList.add('is-hovering');
+  });
+
+  element.addEventListener('pointerleave', () => {
+    element.classList.remove('is-hovering');
+    element.style.setProperty('--tx', '0px');
+    element.style.setProperty('--ty', '0px');
+  });
+}
+
+function attachTiltHover(element, { maxRotation = 4, smoothness = 0.12 } = {}) {
+  if (!element || element.dataset.hoverTiltBound === 'true') return;
+  element.dataset.hoverTiltBound = 'true';
+
+  if (isCoarsePointer() || prefersReducedMotion()) return;
+
+  let targetX = 0;
+  let targetY = 0;
+  let currentX = 0;
+  let currentY = 0;
+  let animationFrame = null;
+
+  function animate() {
+    currentX += (targetX - currentX) * smoothness;
+    currentY += (targetY - currentY) * smoothness;
+
+    element.style.transform = `perspective(1100px) rotateX(${currentX.toFixed(2)}deg) rotateY(${currentY.toFixed(2)}deg)`;
+
+    if (Math.abs(targetX - currentX) > 0.01 || Math.abs(targetY - currentY) > 0.01) {
+      animationFrame = requestAnimationFrame(animate);
+    } else {
+      currentX = targetX;
+      currentY = targetY;
+      if (targetX === 0 && targetY === 0) {
+        element.style.transform = '';
+      }
+      animationFrame = null;
+    }
+  }
+
+  element.addEventListener('pointermove', (event) => {
+    const rect = element.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x = (event.clientX - rect.left) / rect.width;
+    const y = (event.clientY - rect.top) / rect.height;
+
+    targetY = (x - 0.5) * maxRotation * 2;
+    targetX = (0.5 - y) * maxRotation * 2;
+    element.classList.add('is-hovering');
+
+    if (!animationFrame) animationFrame = requestAnimationFrame(animate);
+  });
+
+  element.addEventListener('pointerleave', () => {
+    targetX = 0;
+    targetY = 0;
+    element.classList.remove('is-hovering');
+
+    if (!animationFrame) animationFrame = requestAnimationFrame(animate);
+  });
+}
+
+function applyHoverEffects() {
+  document.querySelectorAll('.tool-link').forEach(link => {
+    attachSpotlightHover(link, { maxShift: 3 });
+  });
+  document.querySelectorAll('.category-button').forEach(btn => {
+    attachSpotlightHover(btn, { maxShift: 2 });
+  });
+  document.querySelectorAll('.category-section').forEach(section => {
+    attachTiltHover(section, { maxRotation: 2.2, smoothness: 0.1 });
+  });
+  const introBox = document.querySelector('.intro');
+  if (introBox) {
+    attachTiltHover(introBox, { maxRotation: 2.5, smoothness: 0.1 });
+  }
+}
 
 function makeIcon(name, className = '') {
   const key = iconNames.get(iconKey(name)) || iconNames.get('circlehelp');
@@ -453,6 +550,7 @@ function makeToolLink(app) {
   name.className = 'tool-name';
   name.textContent = app.name;
   link.append(name, makeIcon('chevron-right', 'tool-arrow'));
+  attachSpotlightHover(link, { maxShift: 3 });
   return link;
 }
 
@@ -478,10 +576,12 @@ function makeCategory(category, apps) {
     list.append(item);
   });
   section.append(header, list);
+  attachTiltHover(section, { maxRotation: 2.2, smoothness: 0.1 });
   return section;
 }
 
 function renderCategories() {
+  categoryNav.replaceChildren();
   [null, ...tools].forEach(category => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -493,6 +593,7 @@ function renderCategories() {
       updateCategoryButtons();
       renderCatalog();
     });
+    attachSpotlightHover(button, { maxShift: 2 });
     categoryNav.append(button);
   });
 }
@@ -520,6 +621,7 @@ function renderCatalog() {
   resultCount.textContent = `${total} ${total === 1 ? 'herramienta' : 'herramientas'}`;
   clearButton.hidden = !searchInput.value;
   empty.hidden = total !== 0;
+  applyHoverEffects();
 }
 
 function resetSearch() {
