@@ -1,3 +1,22 @@
+const DEFAULT_APP_IMAGE = '../Media/og.png';
+
+const CARD_IMAGE_FOLDERS = {
+  unique: 'Unique',
+  screenshot: 'Screenshot',
+  standard: 'Standard'
+};
+const CARD_IMAGE_FALLBACKS = {
+  unique: ['unique', 'screenshot', 'standard'],
+  screenshot: ['screenshot', 'unique', 'standard'],
+  standard: ['standard', 'unique', 'screenshot']
+};
+
+const appImages = {
+  'Apps/countdown.html': {
+    standard: '../Media/Apps/Standard/countdown.png'
+  }
+};
+
 const tools = [
   {
     name: 'Productividad',
@@ -183,7 +202,32 @@ const results = document.getElementById('results');
 const empty = document.getElementById('empty');
 const resultCount = document.getElementById('result-count');
 const catalogLabel = document.getElementById('catalog-label');
+const viewListBtn = document.getElementById('view-list');
+const viewCardsBtn = document.getElementById('view-cards');
+const settingsOpenBtn = document.getElementById('settings-open');
+const settingsDialog = document.getElementById('settings-dialog');
+const settingsCloseBtn = document.getElementById('settings-close');
+const themeSelect = document.getElementById('theme-select');
+const cardImageModeInputs = document.querySelectorAll('input[name="card-image-mode"]');
+const invertCardImagesInput = document.getElementById('invert-card-images');
+
 let selectedCategory = null;
+let viewMode = 'list'; // 'list' | 'cards'
+let themeMode = 'system'; // 'system' | 'light' | 'dark'
+let cardImageMode = 'unique';
+let invertCardImages = false;
+
+try {
+  const savedView = localStorage.getItem('hs-neo-view');
+  if (savedView === 'list' || savedView === 'cards') viewMode = savedView;
+  const savedTheme = localStorage.getItem('hs-neo-theme');
+  if (savedTheme === 'system' || savedTheme === 'light' || savedTheme === 'dark') themeMode = savedTheme;
+  const savedCardImageMode = localStorage.getItem('hs-neo-card-image-mode');
+  if (Object.prototype.hasOwnProperty.call(CARD_IMAGE_FOLDERS, savedCardImageMode)) {
+    cardImageMode = savedCardImageMode;
+  }
+  invertCardImages = localStorage.getItem('hs-neo-invert-card-images') === 'true';
+} catch (_) {}
 
 const normalize = value => String(value || '').toLowerCase().normalize('NFD')
   .replace(/[\u0300-\u036f]/g, '').trim();
@@ -192,6 +236,30 @@ const iconNames = new Map(Object.keys(window.lucide?.icons || {}).map(name => [i
 
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isCoarsePointer = () => window.matchMedia('(pointer: coarse)').matches;
+
+function getAppImageCandidates(app) {
+  const appFile = app.url.split('/').pop().replace(/\.[^.]+$/, '');
+  const configuredImages = appImages[app.url] || {};
+  const imagePaths = CARD_IMAGE_FALLBACKS[cardImageMode].map(mode =>
+    configuredImages[mode] || `../Media/Apps/${CARD_IMAGE_FOLDERS[mode]}/${appFile}.png`
+  );
+  return [...new Set([app.image, ...imagePaths, DEFAULT_APP_IMAGE].filter(Boolean))];
+}
+
+function loadCardImage(image, app) {
+  const candidates = getAppImageCandidates(app);
+  let candidateIndex = 0;
+
+  image.onerror = () => {
+    candidateIndex += 1;
+    if (candidateIndex < candidates.length) {
+      image.src = candidates[candidateIndex];
+    } else {
+      image.onerror = null;
+    }
+  };
+  image.src = candidates[candidateIndex];
+}
 
 function attachSpotlight(element) {
   if (!element || element.dataset.spotlightBound === 'true') return;
@@ -230,7 +298,42 @@ function matchesSearch(app, categoryName, query) {
   return query.split(/\s+/).every(word => fields.some(field => field.includes(word)));
 }
 
-function makeToolLink(app, categoryName = null) {
+function makeToolItem(app, category = null) {
+  if (viewMode === 'cards') {
+    const card = document.createElement('a');
+    card.className = 'tool-card';
+    card.setAttribute('href', `../${app.url}`);
+
+    const media = document.createElement('div');
+    media.className = 'tool-card-media';
+    const img = document.createElement('img');
+    img.alt = app.name;
+    img.loading = 'lazy';
+    loadCardImage(img, app);
+    media.append(img);
+
+    const body = document.createElement('div');
+    body.className = 'tool-card-body';
+
+    const title = document.createElement('span');
+    title.className = 'tool-card-title';
+    title.textContent = app.name;
+
+    body.append(makeIcon(app.icon), title);
+
+    if (category) {
+      const chip = document.createElement('span');
+      chip.className = 'tool-chip';
+      chip.append(makeIcon(category.icon), document.createTextNode(category.name));
+      body.append(chip);
+    }
+
+    body.append(makeIcon('chevron-right', 'tool-arrow'));
+    card.append(media, body);
+    attachSpotlight(card);
+    return card;
+  }
+
   const link = document.createElement('a');
   link.className = 'tool-link';
   link.setAttribute('href', `../${app.url}`);
@@ -241,10 +344,10 @@ function makeToolLink(app, categoryName = null) {
   name.textContent = app.name;
   link.append(name);
 
-  if (categoryName) {
+  if (category) {
     const chip = document.createElement('span');
     chip.className = 'tool-chip';
-    chip.textContent = categoryName;
+    chip.append(makeIcon(category.icon), document.createTextNode(category.name));
     link.append(chip);
   }
 
@@ -274,10 +377,10 @@ function makeCategory(category, apps) {
   header.append(icon, title, count);
 
   const list = document.createElement('ul');
-  list.className = 'tool-list';
+  list.className = viewMode === 'cards' ? 'tool-list is-cards' : 'tool-list';
   apps.forEach(app => {
     const item = document.createElement('li');
-    item.append(makeToolLink(app));
+    item.append(makeToolItem(app));
     list.append(item);
   });
 
@@ -314,13 +417,12 @@ function renderCatalog() {
   let total = 0;
 
   if (query) {
-    // Búsqueda universal: lista única con chip de categoría junto al nombre
     const sourceCategories = selectedCategory
       ? [selectedCategory]
       : [...tools, { name: 'Carpetas ocultas', icon: 'folder-lock', apps: hiddenApps }];
 
     const list = document.createElement('ul');
-    list.className = 'tool-list is-universal';
+    list.className = viewMode === 'cards' ? 'tool-list is-universal is-cards' : 'tool-list is-universal';
 
     sourceCategories.forEach(category => {
       (category.apps || [])
@@ -328,7 +430,7 @@ function renderCatalog() {
         .forEach(app => {
           total++;
           const item = document.createElement('li');
-          item.append(makeToolLink(app, category.name));
+          item.append(makeToolItem(app, category));
           list.append(item);
         });
     });
@@ -336,7 +438,6 @@ function renderCatalog() {
     if (total > 0) fragment.append(list);
     if (catalogLabel) catalogLabel.textContent = 'Resultados de búsqueda';
   } else {
-    // Sin búsqueda: vista por categorías
     const categories = selectedCategory ? [selectedCategory] : [...tools];
     categories.forEach(category => {
       const apps = category.apps || [];
@@ -353,6 +454,96 @@ function renderCatalog() {
   empty.hidden = total !== 0;
 }
 
+function setViewMode(mode) {
+  viewMode = mode === 'cards' ? 'cards' : 'list';
+  try {
+    localStorage.setItem('hs-neo-view', viewMode);
+  } catch (_) {}
+
+  const isCards = viewMode === 'cards';
+  viewListBtn?.classList.toggle('is-active', !isCards);
+  viewListBtn?.setAttribute('aria-pressed', String(!isCards));
+  viewCardsBtn?.classList.toggle('is-active', isCards);
+  viewCardsBtn?.setAttribute('aria-pressed', String(isCards));
+  renderCatalog();
+}
+
+function applyTheme(mode) {
+  themeMode = mode;
+  if (mode === 'light' || mode === 'dark') {
+    document.documentElement.dataset.theme = mode;
+  } else {
+    delete document.documentElement.dataset.theme;
+  }
+
+  try {
+    localStorage.setItem('hs-neo-theme', mode);
+  } catch (_) {}
+
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  const isLightEffective =
+    mode === 'light' ||
+    (mode === 'system' && window.matchMedia('(prefers-color-scheme: light)').matches);
+  if (metaTheme) metaTheme.setAttribute('content', isLightEffective ? '#f5f5f7' : '#000000');
+  if (themeSelect) themeSelect.value = mode;
+}
+
+function applyCardImageMode(mode) {
+  if (!Object.prototype.hasOwnProperty.call(CARD_IMAGE_FOLDERS, mode)) return;
+  cardImageMode = mode;
+
+  try {
+    localStorage.setItem('hs-neo-card-image-mode', cardImageMode);
+  } catch (_) {}
+
+  cardImageModeInputs.forEach(input => {
+    input.checked = input.value === cardImageMode;
+  });
+  if (viewMode === 'cards') renderCatalog();
+}
+
+function applyCardImageInvert(enabled) {
+  invertCardImages = enabled;
+  if (invertCardImages) {
+    document.documentElement.dataset.invertCardImages = 'true';
+  } else {
+    delete document.documentElement.dataset.invertCardImages;
+  }
+
+  try {
+    localStorage.setItem('hs-neo-invert-card-images', String(invertCardImages));
+  } catch (_) {}
+
+  if (invertCardImagesInput) invertCardImagesInput.checked = invertCardImages;
+}
+
+function initSettings() {
+  applyTheme(themeMode);
+  cardImageModeInputs.forEach(input => {
+    input.checked = input.value === cardImageMode;
+  });
+  applyCardImageInvert(invertCardImages);
+
+  settingsOpenBtn?.addEventListener('click', () => settingsDialog?.showModal());
+  settingsCloseBtn?.addEventListener('click', () => settingsDialog?.close());
+  settingsDialog?.addEventListener('click', event => {
+    if (event.target === settingsDialog) settingsDialog.close();
+  });
+  themeSelect?.addEventListener('change', () => applyTheme(themeSelect.value));
+  cardImageModeInputs.forEach(input => {
+    input.addEventListener('change', () => {
+      if (input.checked) applyCardImageMode(input.value);
+    });
+  });
+  invertCardImagesInput?.addEventListener('change', () => {
+    applyCardImageInvert(invertCardImagesInput.checked);
+  });
+
+  window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
+    if (themeMode === 'system') applyTheme('system');
+  });
+}
+
 function resetSearch() {
   searchInput.value = '';
   selectedCategory = null;
@@ -365,34 +556,184 @@ function initNewsCarousel() {
   const carousel = document.getElementById('news-carousel');
   if (!carousel) return;
 
-  const slides = [...carousel.querySelectorAll('.news-slide')];
-  const dots = [...carousel.querySelectorAll('.news-dot')];
+  const viewport = carousel.querySelector('.news-viewport');
+  const collapsible = document.getElementById('news-collapsible');
+  const dotsContainer = document.getElementById('news-dots');
   const prevBtn = document.getElementById('news-prev');
   const nextBtn = document.getElementById('news-next');
-  if (slides.length < 2) return;
+  const compactBtn = document.getElementById('news-toggle-compact');
+  const slides = viewport ? [...viewport.querySelectorAll('.news-slide')] : [];
+  const count = slides.length;
+
+  if (count === 0) {
+    carousel.hidden = true;
+    return;
+  }
+  carousel.hidden = false;
+
+  if (collapsible && !collapsible.querySelector('.news-collapsible-inner')) {
+    const inner = document.createElement('div');
+    inner.className = 'news-collapsible-inner';
+    while (collapsible.firstChild) {
+      inner.append(collapsible.firstChild);
+    }
+    collapsible.append(inner);
+  }
+
+  let isCompact = false;
+  try {
+    isCompact = localStorage.getItem('hs-neo-news-compact') === 'true';
+  } catch (_) {}
+
+  function setCompactState(compact) {
+    isCompact = compact;
+    carousel.classList.toggle('is-compact', isCompact);
+    try {
+      localStorage.setItem('hs-neo-news-compact', String(isCompact));
+    } catch (_) {}
+
+    if (compactBtn) {
+      compactBtn.setAttribute('aria-expanded', String(!isCompact));
+      const label = isCompact ? 'Expandir menú de noticias' : 'Compactar menú de noticias';
+      compactBtn.setAttribute('aria-label', label);
+      compactBtn.setAttribute('title', label);
+      const currentIcon = compactBtn.querySelector('svg, .icon-fallback');
+      const nextIcon = makeIcon(isCompact ? 'chevron-down' : 'x');
+      if (currentIcon) currentIcon.replaceWith(nextIcon);
+    }
+
+    if (isCompact) {
+      stopAuto();
+    } else if (count > 1) {
+      restartProgress();
+      startAuto();
+    }
+  }
+
+  compactBtn?.addEventListener('click', () => {
+    setCompactState(!isCompact);
+  });
+
+  if (count === 1) {
+    if (prevBtn) prevBtn.hidden = true;
+    if (nextBtn) nextBtn.hidden = true;
+    if (dotsContainer) dotsContainer.hidden = true;
+    slides[0].classList.add('is-active');
+    slides[0].setAttribute('aria-hidden', 'false');
+    setCompactState(isCompact);
+    return;
+  }
+
+  if (prevBtn) prevBtn.hidden = false;
+  if (nextBtn) nextBtn.hidden = false;
+  if (dotsContainer) {
+    dotsContainer.hidden = false;
+    dotsContainer.replaceChildren();
+  }
+
+  const dots = [];
+  for (let i = 0; i < count; i++) {
+    const dot = document.createElement('button');
+    dot.type = 'button';
+    dot.className = 'news-dot';
+    dot.setAttribute('role', 'tab');
+    dot.setAttribute('aria-label', `Noticia ${i + 1}`);
+    dot.setAttribute('aria-selected', String(i === 0));
+    const fill = document.createElement('span');
+    fill.className = 'news-dot-fill';
+    fill.setAttribute('aria-hidden', 'true');
+    dot.append(fill);
+    dot.addEventListener('click', () => {
+      const dir = i > current ? 1 : -1;
+      showSlide(i, dir);
+      startAuto();
+    });
+    dotsContainer?.append(dot);
+    dots.push(dot);
+  }
 
   let current = 0;
   let timer = null;
-  const intervalMs = 5500;
+  let transitionCleanup = null;
+  const intervalMs = 10000;
 
-  function showSlide(index) {
-    current = (index + slides.length) % slides.length;
-    slides.forEach((slide, i) => {
-      const active = i === current;
-      slide.classList.toggle('is-active', active);
-      slide.setAttribute('aria-hidden', String(!active));
-    });
-    dots.forEach((dot, i) => {
-      const active = i === current;
+  const animClasses = [
+    'is-entering-from-next',
+    'is-entering-from-prev',
+    'is-leaving-to-next',
+    'is-leaving-to-prev'
+  ];
+
+  function clearSlideAnimClasses(slide) {
+    slide.classList.remove(...animClasses);
+  }
+
+  function restartProgress() {
+    dots.forEach((dot, idx) => {
+      const active = idx === current;
       dot.classList.toggle('is-active', active);
       dot.setAttribute('aria-selected', String(active));
+      const fill = dot.querySelector('.news-dot-fill');
+      if (fill) {
+        fill.style.animation = 'none';
+        void fill.offsetWidth;
+        fill.style.animation = '';
+      }
     });
   }
 
+  function showSlide(targetIndex, direction = 1) {
+    const nextIndex = (targetIndex + count) % count;
+    if (nextIndex === current && slides[current].classList.contains('is-active')) {
+      restartProgress();
+      return;
+    }
+
+    const prevSlide = slides[current];
+    const nextSlide = slides[nextIndex];
+    const dir = direction >= 0 ? 1 : -1;
+
+    if (transitionCleanup) {
+      clearTimeout(transitionCleanup);
+      transitionCleanup = null;
+    }
+
+    slides.forEach(s => {
+      clearSlideAnimClasses(s);
+      if (s !== prevSlide && s !== nextSlide) {
+        s.classList.remove('is-active');
+        s.setAttribute('aria-hidden', 'true');
+      }
+    });
+
+    if (prevSlide && prevSlide !== nextSlide) {
+      prevSlide.classList.remove('is-active');
+      prevSlide.classList.add(dir > 0 ? 'is-leaving-to-next' : 'is-leaving-to-prev');
+      prevSlide.setAttribute('aria-hidden', 'true');
+    }
+
+    nextSlide.classList.remove('is-active');
+    nextSlide.classList.add(dir > 0 ? 'is-entering-from-next' : 'is-entering-from-prev');
+    nextSlide.setAttribute('aria-hidden', 'false');
+
+    void nextSlide.offsetWidth;
+
+    nextSlide.classList.remove('is-entering-from-next', 'is-entering-from-prev');
+    nextSlide.classList.add('is-active');
+
+    current = nextIndex;
+    restartProgress();
+
+    transitionCleanup = setTimeout(() => {
+      slides.forEach(s => clearSlideAnimClasses(s));
+      transitionCleanup = null;
+    }, 760);
+  }
+
   function startAuto() {
-    if (prefersReducedMotion()) return;
+    if (prefersReducedMotion() || isCompact) return;
     stopAuto();
-    timer = setInterval(() => showSlide(current + 1), intervalMs);
+    timer = setInterval(() => showSlide(current + 1, 1), intervalMs);
   }
 
   function stopAuto() {
@@ -403,29 +744,39 @@ function initNewsCarousel() {
   }
 
   prevBtn?.addEventListener('click', () => {
-    showSlide(current - 1);
+    showSlide(current - 1, -1);
     startAuto();
   });
 
   nextBtn?.addEventListener('click', () => {
-    showSlide(current + 1);
+    showSlide(current + 1, 1);
     startAuto();
   });
 
-  dots.forEach((dot, index) => {
-    dot.addEventListener('click', () => {
-      showSlide(index);
-      startAuto();
-    });
+  carousel.addEventListener('pointerenter', () => {
+    carousel.classList.add('is-paused');
+    stopAuto();
   });
 
-  carousel.addEventListener('pointerenter', stopAuto);
-  carousel.addEventListener('pointerleave', startAuto);
+  carousel.addEventListener('pointerleave', () => {
+    carousel.classList.remove('is-paused');
+    if (!isCompact) {
+      restartProgress();
+      startAuto();
+    }
+  });
 
-  startAuto();
+  slides[0].classList.add('is-active');
+  slides[0].setAttribute('aria-hidden', 'false');
+  setCompactState(isCompact);
 }
 
 document.querySelectorAll('[data-lucide]').forEach(element => element.replaceWith(makeIcon(element.dataset.lucide)));
+initSettings();
+
+viewListBtn?.addEventListener('click', () => setViewMode('list'));
+viewCardsBtn?.addEventListener('click', () => setViewMode('cards'));
+
 searchInput.addEventListener('input', renderCatalog);
 clearButton.addEventListener('click', () => {
   searchInput.value = '';
@@ -436,4 +787,4 @@ document.getElementById('reset').addEventListener('click', resetSearch);
 
 initNewsCarousel();
 renderCategories();
-renderCatalog();
+setViewMode(viewMode);

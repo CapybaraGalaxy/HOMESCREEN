@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Directorio de herramientas · Homescreen NEO</title>
   <meta name="description" content="Explora las herramientas de Homescreen NEO por categoría y encuentra rápidamente la que necesitas.">
   <meta name="theme-color" content="#000000">
@@ -17,21 +17,34 @@
   <meta name="twitter:image" content="https://capybaragalaxy.github.io/HOMESCREEN/Media/og.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
+  <script>
+    (() => {
+      try {
+        const savedTheme = localStorage.getItem('hs-neo-theme') || 'system';
+        if (savedTheme === 'light' || savedTheme === 'dark') {
+          document.documentElement.dataset.theme = savedTheme;
+        }
+      } catch (_) {}
+    })();
+  </script>
   <script defer src="../lucide.min.js"></script>
   <script defer src="./script.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#catalogo">Saltar al catálogo</a>
 
-  <!-- Nuevo Header -->
   <nav class="top-navbar" aria-label="Navegación principal">
-    <a href="./index.html" class="top-brand" aria-label="Directorio Homescreen NEO, inicio">
+    <a href="./index.html" class="top-brand">
       <img src="../Media/faviconold.png" alt="Logo Homescreen NEO">
       <span>Homescreen NEO</span>
     </a>
     <div class="top-nav-links">
+      <button id="settings-open" type="button" class="top-nav-btn" aria-label="Abrir ajustes" title="Abrir ajustes">
+        <i data-lucide="settings-2" size="15" aria-hidden="true"></i>
+        <span class="top-nav-label">Ajustes</span>
+      </button>
       <a href="https://capybaragalaxy.github.io/homescreen-online/store" target="_blank" rel="noopener noreferrer" class="top-nav-btn" aria-label="Explorar tienda" title="Explorar tienda">
         <i data-lucide="store" size="15" aria-hidden="true"></i>
         <span class="top-nav-label">Explorar tienda</span>
@@ -40,12 +53,64 @@
         <i data-lucide="code" size="15" aria-hidden="true"></i>
         <span class="top-nav-label">GitHub</span>
       </a>
-      <a href="../index.html" class="top-nav-btn primary" aria-label="Volver a Homescreen" title="Volver a Homescreen">
+      <a href="../index.html" class="top-nav-btn primary" aria-label="Abrir Homescreen" title="Abrir Homescreen">
         <i data-lucide="layout-grid" size="15" aria-hidden="true"></i>
-        <span class="top-nav-label">Ir a Homescreen</span>
+        <span class="top-nav-label">Abrir Homescreen</span>
       </a>
     </div>
   </nav>
+
+  <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
+    <div class="settings-content">
+      <div class="settings-heading">
+        <div>
+          <p class="settings-eyebrow">Homescreen NEO</p>
+          <h2 id="settings-title">Ajustes</h2>
+        </div>
+        <button id="settings-close" type="button" class="settings-close" aria-label="Cerrar ajustes" title="Cerrar ajustes">
+          <i data-lucide="x" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <label class="settings-field" for="theme-select">
+        <span>Tema</span>
+        <select id="theme-select">
+          <option value="system">Sistema</option>
+          <option value="light">Claro</option>
+          <option value="dark">Oscuro</option>
+        </select>
+      </label>
+
+      <fieldset class="settings-image-options">
+        <legend>Imágenes en vista Cards</legend>
+        <p class="settings-description">Elige el estilo. En cada carpeta, usa el mismo nombre que el archivo de la app y la extensión .png.</p>
+        <label class="settings-option">
+          <input type="radio" name="card-image-mode" value="unique">
+          <span><strong>Única por app</strong><small>Media/Apps/Unique</small></span>
+        </label>
+        <label class="settings-option">
+          <input type="radio" name="card-image-mode" value="screenshot">
+          <span><strong>Captura de la app</strong><small>Media/Apps/Screenshot</small></span>
+        </label>
+        <label class="settings-option">
+          <input type="radio" name="card-image-mode" value="standard">
+          <span><strong>Foto con logo</strong><small>Media/Apps/Standard</small></span>
+        </label>
+      </fieldset>
+
+      <p class="settings-warning">
+        Función experimental: no todas las apps tienen imágenes en todos los estilos. Se usa primero el estilo elegido; si falta, se prueban Unique/Screenshot, después Standard y, por último, la imagen OG.
+      </p>
+
+      <label class="settings-toggle" for="invert-card-images">
+        <input id="invert-card-images" type="checkbox">
+        <span>
+          <strong>Invertir colores de las imágenes</strong>
+          <small>Ajuste experimental temporal para imágenes oscuras con el tema claro. En el futuro podrían añadirse imágenes específicas para ese tema.</small>
+        </span>
+      </label>
+    </div>
+  </dialog>
 
   <main class="wrap page-main">
     <section class="intro" aria-labelledby="page-title">
@@ -63,7 +128,7 @@
         </button>
       </div>
     </section>
-    <!-- Card de Noticias (Carrusel) -->
+
     <section class="news-card" aria-label="Noticias y novedades" id="news-carousel">
       <div class="news-header">
         <span class="news-badge">
@@ -71,42 +136,63 @@
           Noticias
         </span>
         <div class="news-controls">
-          <button id="news-prev" type="button" class="news-nav-btn" aria-label="Noticia anterior">
+          <button id="news-prev" type="button" class="news-nav-btn" aria-label="Noticia anterior" title="Noticia anterior">
             <i data-lucide="chevron-left" aria-hidden="true"></i>
           </button>
-          <button id="news-next" type="button" class="news-nav-btn" aria-label="Siguiente noticia">
+          <button id="news-next" type="button" class="news-nav-btn" aria-label="Siguiente noticia" title="Siguiente noticia">
             <i data-lucide="chevron-right" aria-hidden="true"></i>
+          </button>
+          <button id="news-toggle-compact" type="button" class="news-nav-btn news-close-btn" aria-expanded="true" aria-label="Compactar menú de noticias" title="Compactar menú de noticias">
+            <i id="news-compact-icon" data-lucide="x" aria-hidden="true"></i>
           </button>
         </div>
       </div>
 
-      <div class="news-viewport" aria-live="polite">
-        <article class="news-slide is-active" data-slide="0">
-          <h2>Nuevo directorio unificado de herramientas</h2>
-          <p>Ahora puedes buscar cualquier aplicación al instante en una sola lista con chips de categoría para encontrar lo que necesitas sin dar rodeos.</p>
-        </article>
-        <article class="news-slide" data-slide="1" aria-hidden="true">
-          <h2>Tienda de extensiones disponible</h2>
-          <p>Explora nuevas herramientas creadas para Homescreen NEO e intégralas directamente en tu pantalla de inicio desde la tienda oficial.</p>
-        </article>
-        <article class="news-slide" data-slide="2" aria-hidden="true">
-          <h2>Más velocidad y diseño renovado</h2>
-          <p>Interfaz optimizada para móvil y escritorio, navegación superior fija y acceso directo a todas las utilidades y juegos del proyecto.</p>
-        </article>
-      </div>
+      <div class="news-collapsible" id="news-collapsible">
+        <div class="news-viewport" aria-live="polite">
+<article class="news-slide is-active" data-slide="0">
+  <h2>Te damos la bienvenida al modo simplificado</h2>
+  <p>Una nueva forma de disfrutar Homescreen NEO. Accede a tus herramientas, aplicaciones y juegos favoritos desde una interfaz sencilla, sin configurar una pantalla de inicio completa.</p>
+</article>
 
-      <div class="news-dots" role="tablist" aria-label="Seleccionar noticia">
-        <button type="button" class="news-dot is-active" role="tab" aria-selected="true" aria-label="Noticia 1" data-dot="0"></button>
-        <button type="button" class="news-dot" role="tab" aria-selected="false" aria-label="Noticia 2" data-dot="1"></button>
-        <button type="button" class="news-dot" role="tab" aria-selected="false" aria-label="Noticia 3" data-dot="2"></button>
+<article class="news-slide" data-slide="1" aria-hidden="true">
+  <h2>Tus herramientas, siempre a mano</h2>
+  <p>Explora el catálogo de utilidades de Homescreen NEO desde un único lugar. Busca por nombre o categoría y encuentra rápidamente lo que necesitas.</p>
+</article>
+
+<article class="news-slide" data-slide="2" aria-hidden="true">
+  <h2>Una experiencia más ligera</h2>
+  <p>Sin widgets ni configuraciones de pantalla de inicio. Disfruta de un acceso directo a las funciones principales con una interfaz pensada para ir al grano.</p>
+</article>
+
+<article class="news-slide" data-slide="3" aria-hidden="true">
+  <h2>Esto acaba de empezar</h2>
+  <p>El modo simplificado acaba de llegar y seguirá evolucionando. Estamos trabajando para incorporar mejoras y nuevas posibilidades a esta experiencia.</p>
+</article>
+        </div>
+
+        <div class="news-dots" id="news-dots" role="tablist" aria-label="Seleccionar noticia"></div>
       </div>
     </section>
+
     <nav id="categories" class="categories" aria-label="Filtrar por categoría"></nav>
 
     <section id="catalogo" class="catalog" aria-label="Catálogo de herramientas" tabindex="-1">
       <div class="catalog-heading">
         <span id="catalog-label">Catálogo</span>
-        <span id="result-count" role="status" aria-live="polite"></span>
+        <div class="catalog-meta">
+          <span id="result-count" role="status" aria-live="polite"></span>
+          <div class="view-toggle" role="group" aria-label="Modo de visualización">
+            <button id="view-list" type="button" class="view-btn is-active" aria-pressed="true" title="Vista en lista">
+              <i data-lucide="list" aria-hidden="true"></i>
+              <span>Lista</span>
+            </button>
+            <button id="view-cards" type="button" class="view-btn" aria-pressed="false" title="Vista en tarjetas">
+              <i data-lucide="layout-grid" aria-hidden="true"></i>
+              <span>Cards</span>
+            </button>
+          </div>
+        </div>
       </div>
       <div id="results"></div>
       <div id="empty" class="empty" hidden>
