@@ -219,6 +219,7 @@ const invertCardImagesInput = document.getElementById('invert-card-images');
 const disableBlurInput = document.getElementById('disable-blur');
 
 let selectedCategory = null;
+let footerCatalogFilter = null;
 let viewMode = 'list'; // 'list' | 'cards'
 let viewTransitioning = false;
 let queuedViewMode = null;
@@ -452,6 +453,7 @@ function renderCategories() {
     button.textContent = category ? category.name : 'Todas';
     button.setAttribute('aria-pressed', String(category === selectedCategory));
     button.addEventListener('click', () => {
+      footerCatalogFilter = null;
       selectedCategory = category;
       updateCategoryButtons();
       renderCatalog();
@@ -472,6 +474,7 @@ function renderCatalog() {
   let total = 0;
 
   if (query) {
+    footerCatalogFilter = null;
     const sourceCategories = selectedCategory
       ? [selectedCategory]
       : [...tools, { name: 'Carpetas ocultas', icon: 'folder-lock', apps: hiddenApps }];
@@ -492,6 +495,24 @@ function renderCatalog() {
 
     if (total > 0) fragment.append(list);
     if (catalogLabel) catalogLabel.textContent = 'Resultados de búsqueda';
+  } else if (footerCatalogFilter === 'applications') {
+    const applicationNames = new Set(['Entretenimiento', 'Minecraft', 'Sistema y desarrollo']);
+    tools.filter(category => applicationNames.has(category.name)).forEach(category => {
+      const apps = category.apps || [];
+      if (!apps.length) return;
+      total += apps.length;
+      fragment.append(makeCategory(category, apps));
+    });
+    catalogLabel.textContent = 'Aplicaciones';
+  } else if (footerCatalogFilter === 'tools') {
+    const applicationNames = new Set(['Entretenimiento', 'Minecraft', 'Sistema y desarrollo']);
+    tools.filter(category => !applicationNames.has(category.name)).forEach(category => {
+      const apps = category.apps || [];
+      if (!apps.length) return;
+      total += apps.length;
+      fragment.append(makeCategory(category, apps));
+    });
+    catalogLabel.textContent = 'Herramientas';
   } else {
     const categories = selectedCategory ? [selectedCategory] : [...tools];
     categories.forEach(category => {
@@ -799,8 +820,96 @@ function initSettings() {
   });
 }
 
+const storeWarningModal = document.getElementById('store-warning-modal');
+const storeWarningBackdrop = document.getElementById('store-warning-backdrop');
+const storeWarningCancel = document.getElementById('store-warning-cancel');
+const storeWarningContinue = document.getElementById('store-warning-continue');
+let pendingStoreUrl = null;
+let storeWarningPreviousFocus = null;
+
+function openStoreWarning(url) {
+  if (!storeWarningModal || !storeWarningBackdrop) return;
+  pendingStoreUrl = url;
+  storeWarningPreviousFocus = document.activeElement;
+  storeWarningModal.hidden = false;
+  storeWarningBackdrop.classList.add('active');
+  storeWarningBackdrop.setAttribute('aria-hidden', 'false');
+  requestAnimationFrame(() => {
+    storeWarningModal.classList.add('active');
+    storeWarningCancel?.focus();
+  });
+  if (window.lucide) lucide.createIcons();
+}
+
+function closeStoreWarning() {
+  if (!storeWarningModal || !storeWarningBackdrop) return;
+  storeWarningModal.classList.remove('active');
+  storeWarningBackdrop.classList.remove('active');
+  storeWarningBackdrop.setAttribute('aria-hidden', 'true');
+  pendingStoreUrl = null;
+  window.setTimeout(() => {
+    storeWarningModal.hidden = true;
+    storeWarningPreviousFocus?.focus();
+  }, prefersReducedMotion() ? 0 : 220);
+}
+
+document.querySelectorAll('.store-warning-link').forEach(link => {
+  link.addEventListener('click', event => {
+    event.preventDefault();
+    openStoreWarning(link.dataset.storeUrl);
+  });
+});
+
+storeWarningCancel?.addEventListener('click', closeStoreWarning);
+storeWarningContinue?.addEventListener('click', () => {
+  const url = pendingStoreUrl;
+  closeStoreWarning();
+  if (url) window.open(url, '_blank', 'noopener,noreferrer');
+});
+storeWarningBackdrop?.addEventListener('click', closeStoreWarning);
+storeWarningModal?.addEventListener('keydown', event => {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    closeStoreWarning();
+  }
+  if (event.key !== 'Tab') return;
+  const actions = [...storeWarningModal.querySelectorAll('button')];
+  const firstAction = actions[0];
+  const lastAction = actions[actions.length - 1];
+  if (event.shiftKey && document.activeElement === firstAction) {
+    event.preventDefault();
+    lastAction.focus();
+  } else if (!event.shiftKey && document.activeElement === lastAction) {
+    event.preventDefault();
+    firstAction.focus();
+  }
+});
+
+document.getElementById('footer-settings-open')?.addEventListener('click', openSettingsDialog);
+
+document.getElementById('footer-applications')?.addEventListener('click', event => {
+  event.preventDefault();
+  searchInput.value = '';
+  selectedCategory = null;
+  footerCatalogFilter = 'applications';
+  updateCategoryButtons();
+  renderCatalog();
+  document.getElementById('catalogo')?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+});
+
+document.getElementById('footer-tools')?.addEventListener('click', event => {
+  event.preventDefault();
+  searchInput.value = '';
+  selectedCategory = null;
+  footerCatalogFilter = 'tools';
+  updateCategoryButtons();
+  renderCatalog();
+  document.getElementById('catalogo')?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+});
+
 function resetSearch() {
   searchInput.value = '';
+  footerCatalogFilter = null;
   selectedCategory = null;
   updateCategoryButtons();
   renderCatalog();

@@ -2616,6 +2616,28 @@
             });
         }
 
+        function initHashNavigation() {
+            const showHashTarget = () => {
+                const hash = decodeURIComponent(location.hash.replace(/^#/, '')).trim();
+                if (!hash) return;
+                const target = document.getElementById(hash);
+                if (!target) return;
+
+                if (hash === 'faq') {
+                    const firstItem = target.querySelector('.faq-item');
+                    const firstButton = firstItem?.querySelector('.faq-question');
+                    if (firstItem && !firstItem.classList.contains('active')) firstButton?.click();
+                }
+
+                requestAnimationFrame(() => {
+                    target.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                });
+            };
+
+            window.addEventListener('hashchange', showHashTarget);
+            showHashTarget();
+        }
+
         function initFAQ() {
             const faqItems = document.querySelectorAll('.faq-item');
             faqItems.forEach(item => {
@@ -2857,6 +2879,7 @@
             initDeviceSelector();
             initZenShowcase();
             initFAQ();
+            initHashNavigation();
             initReadingProgress();
             initShareButton();
             initAnimatedCounters();
