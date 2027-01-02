@@ -63,23 +63,40 @@
   <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
     <div class="settings-content">
       <div class="settings-heading">
-        <div>
-          <p class="settings-eyebrow">Homescreen NEO</p>
-          <h2 id="settings-title">Ajustes</h2>
+        <div class="settings-title-group">
+          <div class="settings-icon-badge">
+            <i data-lucide="settings-2" aria-hidden="true"></i>
+          </div>
+          <div>
+            <p class="settings-eyebrow">Homescreen NEO</p>
+            <h2 id="settings-title">Ajustes</h2>
+          </div>
         </div>
         <button id="settings-close" type="button" class="settings-close" aria-label="Cerrar ajustes" title="Cerrar ajustes">
           <i data-lucide="x" aria-hidden="true"></i>
         </button>
       </div>
 
-      <label class="settings-field" for="theme-select">
-        <span>Tema</span>
-        <select id="theme-select">
-          <option value="system">Sistema</option>
-          <option value="light">Claro</option>
-          <option value="dark">Oscuro</option>
-        </select>
-      </label>
+      <div class="settings-field">
+        <span id="theme-label">Tema</span>
+        <div class="settings-dropdown custom-dropdown" id="theme-dropdown">
+          <button id="theme-select" type="button" class="dropdown-select" aria-labelledby="theme-label theme-select-value" aria-haspopup="listbox" aria-expanded="false" aria-controls="theme-options">
+            <span id="theme-select-value" class="settings-dropdown-value">Sistema</span>
+            <i data-lucide="chevron-down" aria-hidden="true"></i>
+          </button>
+          <div class="dropdown-options" id="theme-options" role="listbox" aria-label="Tema" aria-hidden="true" inert>
+            <button type="button" class="dropdown-option" role="option" data-value="system" aria-selected="true">
+              <span>Sistema</span><i data-lucide="check" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="dropdown-option" role="option" data-value="light" aria-selected="false">
+              <span>Claro</span><i data-lucide="check" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="dropdown-option" role="option" data-value="dark" aria-selected="false">
+              <span>Oscuro</span><i data-lucide="check" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+      </div>
 
       <fieldset class="settings-image-options">
         <legend>Imágenes en vista Cards</legend>
@@ -104,7 +121,8 @@
 
       <label class="settings-toggle" for="invert-card-images">
         <input id="invert-card-images" type="checkbox">
-        <span>
+        <span class="settings-switch" aria-hidden="true"></span>
+        <span class="settings-toggle-copy">
           <strong>Invertir colores de las imágenes</strong>
           <small>Ajuste experimental temporal para imágenes oscuras con el tema claro. En el futuro podrían añadirse imágenes específicas para ese tema.</small>
         </span>

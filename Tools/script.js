@@ -207,7 +207,11 @@ const viewCardsBtn = document.getElementById('view-cards');
 const settingsOpenBtn = document.getElementById('settings-open');
 const settingsDialog = document.getElementById('settings-dialog');
 const settingsCloseBtn = document.getElementById('settings-close');
+const themeDropdown = document.getElementById('theme-dropdown');
 const themeSelect = document.getElementById('theme-select');
+const themeOptionsMenu = document.getElementById('theme-options');
+const themeOptions = document.querySelectorAll('#theme-options [data-value]');
+const themeSelectValue = document.getElementById('theme-select-value');
 const cardImageModeInputs = document.querySelectorAll('input[name="card-image-mode"]');
 const invertCardImagesInput = document.getElementById('invert-card-images');
 
@@ -485,7 +489,15 @@ function applyTheme(mode) {
     mode === 'light' ||
     (mode === 'system' && window.matchMedia('(prefers-color-scheme: light)').matches);
   if (metaTheme) metaTheme.setAttribute('content', isLightEffective ? '#f5f5f7' : '#000000');
-  if (themeSelect) themeSelect.value = mode;
+  const selectedOption = [...themeOptions].find(option => option.dataset.value === mode);
+  if (themeSelectValue && selectedOption) {
+    themeSelectValue.textContent = selectedOption.querySelector('span')?.textContent || '';
+  }
+  themeOptions.forEach(option => {
+    const selected = option.dataset.value === mode;
+    option.classList.toggle('selected', selected);
+    option.setAttribute('aria-selected', String(selected));
+  });
 }
 
 function applyCardImageMode(mode) {
@@ -496,10 +508,15 @@ function applyCardImageMode(mode) {
     localStorage.setItem('hs-neo-card-image-mode', cardImageMode);
   } catch (_) {}
 
+  syncCardImageModeInputs();
+  if (viewMode === 'cards') renderCatalog();
+}
+
+function syncCardImageModeInputs() {
   cardImageModeInputs.forEach(input => {
     input.checked = input.value === cardImageMode;
+    input.closest('.settings-option')?.classList.toggle('is-selected', input.checked);
   });
-  if (viewMode === 'cards') renderCatalog();
 }
 
 function applyCardImageInvert(enabled) {
@@ -517,19 +534,127 @@ function applyCardImageInvert(enabled) {
   if (invertCardImagesInput) invertCardImagesInput.checked = invertCardImages;
 }
 
+function setThemeDropdownOpen(isOpen, returnFocus = false) {
+  if (!themeDropdown || !themeSelect || !themeOptionsMenu) return;
+  themeDropdown.classList.toggle('active', isOpen);
+  themeSelect.setAttribute('aria-expanded', String(isOpen));
+  themeOptionsMenu.setAttribute('aria-hidden', String(!isOpen));
+  themeOptionsMenu.inert = !isOpen;
+
+  if (isOpen) {
+    requestAnimationFrame(() => {
+      const selectedOption = [...themeOptions].find(option => option.getAttribute('aria-selected') === 'true');
+      selectedOption?.focus();
+    });
+  } else if (returnFocus) {
+    themeSelect.focus();
+  }
+}
+
+function openSettingsDialog() {
+  if (!settingsDialog || settingsDialog.open) return;
+  settingsDialog.showModal();
+  requestAnimationFrame(() => {
+    if (settingsDialog.open && !settingsDialog.classList.contains('is-closing')) {
+      settingsDialog.classList.add('is-visible');
+    }
+  });
+}
+
+function closeSettingsDialog() {
+  if (!settingsDialog?.open || settingsDialog.classList.contains('is-closing')) return;
+  setThemeDropdownOpen(false);
+  if (prefersReducedMotion()) {
+    settingsDialog.close();
+    settingsDialog.classList.remove('is-visible', 'is-closing');
+    return;
+  }
+
+  settingsDialog.classList.remove('is-visible');
+  settingsDialog.classList.add('is-closing');
+
+  let closeTimer;
+  const finishClose = () => {
+    if (!settingsDialog.open) return;
+    settingsDialog.removeEventListener('animationend', handleAnimationEnd);
+    window.clearTimeout(closeTimer);
+    settingsDialog.close();
+    settingsDialog.classList.remove('is-visible', 'is-closing');
+  };
+  const handleAnimationEnd = event => {
+    if (event.target === settingsDialog && event.animationName === 'settings-dialog-out') {
+      finishClose();
+    }
+  };
+
+  settingsDialog.addEventListener('animationend', handleAnimationEnd);
+  closeTimer = window.setTimeout(finishClose, 600);
+}
+
 function initSettings() {
   applyTheme(themeMode);
-  cardImageModeInputs.forEach(input => {
-    input.checked = input.value === cardImageMode;
-  });
+  syncCardImageModeInputs();
   applyCardImageInvert(invertCardImages);
 
-  settingsOpenBtn?.addEventListener('click', () => settingsDialog?.showModal());
-  settingsCloseBtn?.addEventListener('click', () => settingsDialog?.close());
+  settingsOpenBtn?.addEventListener('click', openSettingsDialog);
+  settingsCloseBtn?.addEventListener('click', closeSettingsDialog);
   settingsDialog?.addEventListener('click', event => {
-    if (event.target === settingsDialog) settingsDialog.close();
+    if (event.target === settingsDialog) closeSettingsDialog();
   });
-  themeSelect?.addEventListener('change', () => applyTheme(themeSelect.value));
+  settingsDialog?.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      if (themeDropdown?.classList.contains('active')) {
+        setThemeDropdownOpen(false, true);
+      } else {
+        closeSettingsDialog();
+      }
+    }
+  });
+  settingsDialog?.addEventListener('cancel', event => {
+    event.preventDefault();
+    if (themeDropdown?.classList.contains('active')) {
+      setThemeDropdownOpen(false, true);
+    } else {
+      closeSettingsDialog();
+    }
+  });
+  themeSelect?.addEventListener('click', () => {
+    setThemeDropdownOpen(!themeDropdown?.classList.contains('active'));
+  });
+  themeSelect?.addEventListener('keydown', event => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      setThemeDropdownOpen(true);
+    }
+  });
+  themeOptions.forEach((option, index) => {
+    option.addEventListener('click', () => {
+      applyTheme(option.dataset.value);
+      setThemeDropdownOpen(false, true);
+    });
+    option.addEventListener('keydown', event => {
+      if (event.key === 'Tab') {
+        setThemeDropdownOpen(false);
+        return;
+      }
+
+      let nextIndex = index;
+      if (event.key === 'ArrowDown') nextIndex = (index + 1) % themeOptions.length;
+      else if (event.key === 'ArrowUp') nextIndex = (index - 1 + themeOptions.length) % themeOptions.length;
+      else if (event.key === 'Home') nextIndex = 0;
+      else if (event.key === 'End') nextIndex = themeOptions.length - 1;
+      else return;
+
+      event.preventDefault();
+      themeOptions[nextIndex].focus();
+    });
+  });
+  document.addEventListener('click', event => {
+    if (themeDropdown?.classList.contains('active') && !themeDropdown.contains(event.target)) {
+      setThemeDropdownOpen(false);
+    }
+  });
   cardImageModeInputs.forEach(input => {
     input.addEventListener('change', () => {
       if (input.checked) applyCardImageMode(input.value);
