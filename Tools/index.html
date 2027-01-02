@@ -15,9 +15,6 @@
   <meta name="twitter:title" content="Directorio de herramientas · Homescreen NEO">
   <meta name="twitter:description" content="Explora las herramientas de Homescreen NEO por categoría.">
   <meta name="twitter:image" content="https://capybaragalaxy.github.io/HOMESCREEN/Media/og.png">
-  <!-- Añadir la URL canónica y og:url cuando se confirme la dirección pública del directorio. -->
-  <!-- Para vistas sociales individuales, publicar páginas HTML estáticas por herramienta
-       con sus propios metadatos e imágenes generadas a partir del icono Lucide. -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -27,38 +24,90 @@
 </head>
 <body>
   <a class="skip-link" href="#catalogo">Saltar al catálogo</a>
-  <header class="topbar">
-    <div class="topbar-inner wrap">
-      <a class="brand" href="./index.html" aria-label="Directorio Homescreen NEO, inicio">
-        <span class="brand-mark" aria-hidden="true"><i data-lucide="panels-top-left"></i></span>
-        <span>Homescreen <strong>NEO</strong></span>
-      </a>
-      <nav class="project-nav" aria-label="Proyecto">
-        <a href="../index.html"><i data-lucide="layout-dashboard" aria-hidden="true"></i><span>Homescreen</span></a>
-        <a href="https://github.com/CapybaraGalaxy/HOMESCREEN" target="_blank" rel="noopener noreferrer"><i data-lucide="code-xml" aria-hidden="true"></i><span>GitHub</span></a>
-      </nav>
-    </div>
-  </header>
 
-  <main class="wrap">
+  <!-- Nuevo Header -->
+  <nav class="top-navbar" aria-label="Navegación principal">
+    <a href="./index.html" class="top-brand" aria-label="Directorio Homescreen NEO, inicio">
+      <img src="../Media/faviconold.png" alt="Logo Homescreen NEO">
+      <span>Homescreen NEO</span>
+    </a>
+    <div class="top-nav-links">
+      <a href="https://capybaragalaxy.github.io/homescreen-online/store" target="_blank" rel="noopener noreferrer" class="top-nav-btn" aria-label="Explorar tienda" title="Explorar tienda">
+        <i data-lucide="store" size="15" aria-hidden="true"></i>
+        <span class="top-nav-label">Explorar tienda</span>
+      </a>
+      <a href="https://github.com/CapybaraGalaxy/HOMESCREEN" target="_blank" rel="noopener noreferrer" class="top-nav-btn" aria-label="GitHub" title="GitHub">
+        <i data-lucide="code" size="15" aria-hidden="true"></i>
+        <span class="top-nav-label">GitHub</span>
+      </a>
+      <a href="../index.html" class="top-nav-btn primary" aria-label="Volver a Homescreen" title="Volver a Homescreen">
+        <i data-lucide="layout-grid" size="15" aria-hidden="true"></i>
+        <span class="top-nav-label">Ir a Homescreen</span>
+      </a>
+    </div>
+  </nav>
+
+  <main class="wrap page-main">
     <section class="intro" aria-labelledby="page-title">
       <div>
         <p class="eyebrow">Homescreen NEO</p>
         <h1 id="page-title">Directorio de herramientas</h1>
-        <p class="intro-text">Explora las herramientas por categoría y abre la que necesitas.</p>
+        <p class="intro-text">Explora las herramientas por categoría o busca directamente por nombre o palabra clave.</p>
       </div>
       <div class="search-wrap" role="search">
         <label class="sr-only" for="search">Buscar herramientas</label>
         <i data-lucide="search" aria-hidden="true"></i>
         <input id="search" type="search" placeholder="Buscar herramientas…" autocomplete="off">
-        <button id="clear-search" type="button" aria-label="Borrar búsqueda" hidden><i data-lucide="x" aria-hidden="true"></i></button>
+        <button id="clear-search" type="button" aria-label="Borrar búsqueda" hidden>
+          <i data-lucide="x" aria-hidden="true"></i>
+        </button>
       </div>
     </section>
+    <!-- Card de Noticias (Carrusel) -->
+    <section class="news-card" aria-label="Noticias y novedades" id="news-carousel">
+      <div class="news-header">
+        <span class="news-badge">
+          <i data-lucide="megaphone" aria-hidden="true"></i>
+          Noticias
+        </span>
+        <div class="news-controls">
+          <button id="news-prev" type="button" class="news-nav-btn" aria-label="Noticia anterior">
+            <i data-lucide="chevron-left" aria-hidden="true"></i>
+          </button>
+          <button id="news-next" type="button" class="news-nav-btn" aria-label="Siguiente noticia">
+            <i data-lucide="chevron-right" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
 
+      <div class="news-viewport" aria-live="polite">
+        <article class="news-slide is-active" data-slide="0">
+          <h2>Nuevo directorio unificado de herramientas</h2>
+          <p>Ahora puedes buscar cualquier aplicación al instante en una sola lista con chips de categoría para encontrar lo que necesitas sin dar rodeos.</p>
+        </article>
+        <article class="news-slide" data-slide="1" aria-hidden="true">
+          <h2>Tienda de extensiones disponible</h2>
+          <p>Explora nuevas herramientas creadas para Homescreen NEO e intégralas directamente en tu pantalla de inicio desde la tienda oficial.</p>
+        </article>
+        <article class="news-slide" data-slide="2" aria-hidden="true">
+          <h2>Más velocidad y diseño renovado</h2>
+          <p>Interfaz optimizada para móvil y escritorio, navegación superior fija y acceso directo a todas las utilidades y juegos del proyecto.</p>
+        </article>
+      </div>
+
+      <div class="news-dots" role="tablist" aria-label="Seleccionar noticia">
+        <button type="button" class="news-dot is-active" role="tab" aria-selected="true" aria-label="Noticia 1" data-dot="0"></button>
+        <button type="button" class="news-dot" role="tab" aria-selected="false" aria-label="Noticia 2" data-dot="1"></button>
+        <button type="button" class="news-dot" role="tab" aria-selected="false" aria-label="Noticia 3" data-dot="2"></button>
+      </div>
+    </section>
     <nav id="categories" class="categories" aria-label="Filtrar por categoría"></nav>
 
     <section id="catalogo" class="catalog" aria-label="Catálogo de herramientas" tabindex="-1">
-      <div class="catalog-heading"><span>Catálogo</span><span id="result-count" role="status" aria-live="polite"></span></div>
+      <div class="catalog-heading">
+        <span id="catalog-label">Catálogo</span>
+        <span id="result-count" role="status" aria-live="polite"></span>
+      </div>
       <div id="results"></div>
       <div id="empty" class="empty" hidden>
         <i data-lucide="search-x" aria-hidden="true"></i>
