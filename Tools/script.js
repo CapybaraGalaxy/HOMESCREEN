@@ -202,6 +202,8 @@ const results = document.getElementById('results');
 const empty = document.getElementById('empty');
 const resultCount = document.getElementById('result-count');
 const catalogLabel = document.getElementById('catalog-label');
+const viewToggle = document.getElementById('view-toggle');
+const viewIndicator = document.getElementById('view-indicator');
 const viewListBtn = document.getElementById('view-list');
 const viewCardsBtn = document.getElementById('view-cards');
 const settingsOpenBtn = document.getElementById('settings-open');
@@ -214,12 +216,23 @@ const themeOptions = document.querySelectorAll('#theme-options [data-value]');
 const themeSelectValue = document.getElementById('theme-select-value');
 const cardImageModeInputs = document.querySelectorAll('input[name="card-image-mode"]');
 const invertCardImagesInput = document.getElementById('invert-card-images');
+const disableBlurInput = document.getElementById('disable-blur');
 
 let selectedCategory = null;
 let viewMode = 'list'; // 'list' | 'cards'
+let viewTransitioning = false;
+let queuedViewMode = null;
 let themeMode = 'system'; // 'system' | 'light' | 'dark'
 let cardImageMode = 'unique';
 let invertCardImages = false;
+let disableBlurPreference = null;
+
+function hasLimitedResources() {
+  return (Number.isFinite(navigator.deviceMemory) && navigator.deviceMemory <= 2) ||
+    (Number.isFinite(navigator.hardwareConcurrency) && navigator.hardwareConcurrency <= 2);
+}
+
+const autoDisableBlur = hasLimitedResources();
 
 try {
   const savedView = localStorage.getItem('hs-neo-view');
@@ -231,7 +244,13 @@ try {
     cardImageMode = savedCardImageMode;
   }
   invertCardImages = localStorage.getItem('hs-neo-invert-card-images') === 'true';
+  const savedBlurPreference = localStorage.getItem('hs-neo-disable-blur');
+  if (savedBlurPreference === 'true' || savedBlurPreference === 'false') {
+    disableBlurPreference = savedBlurPreference === 'true';
+  }
 } catch (_) {}
+
+let blurDisabled = disableBlurPreference === null ? autoDisableBlur : disableBlurPreference;
 
 const normalize = value => String(value || '').toLowerCase().normalize('NFD')
   .replace(/[\u0300-\u036f]/g, '').trim();
@@ -323,16 +342,21 @@ function makeToolItem(app, category = null) {
     title.className = 'tool-card-title';
     title.textContent = app.name;
 
-    body.append(makeIcon(app.icon), title);
+    const content = document.createElement('div');
+    content.className = 'tool-card-main';
+    content.append(makeIcon(app.icon), title, makeIcon('chevron-right', 'tool-arrow'));
+    body.append(content);
 
     if (category) {
       const chip = document.createElement('span');
       chip.className = 'tool-chip';
-      chip.append(makeIcon(category.icon), document.createTextNode(category.name));
+      const label = document.createElement('span');
+      label.className = 'tool-chip-label';
+      label.textContent = category.name;
+      chip.append(makeIcon(category.icon), label);
       body.append(chip);
     }
 
-    body.append(makeIcon('chevron-right', 'tool-arrow'));
     card.append(media, body);
     attachSpotlight(card);
     return card;
@@ -378,7 +402,12 @@ function makeCategory(category, apps) {
   count.className = 'category-total';
   count.textContent = `${apps.length} ${apps.length === 1 ? 'herramienta' : 'herramientas'}`;
 
-  header.append(icon, title, count);
+  const content = document.createElement('div');
+  content.className = 'category-content';
+  content.id = `category-content-${tools.indexOf(category)}`;
+
+  const contentInner = document.createElement('div');
+  contentInner.className = 'category-content-inner';
 
   const list = document.createElement('ul');
   list.className = viewMode === 'cards' ? 'tool-list is-cards' : 'tool-list';
@@ -388,7 +417,29 @@ function makeCategory(category, apps) {
     list.append(item);
   });
 
-  section.append(header, list);
+  contentInner.append(list);
+  content.append(contentInner);
+
+  const collapseButton = document.createElement('button');
+  collapseButton.type = 'button';
+  collapseButton.className = 'category-collapse';
+  collapseButton.setAttribute('aria-expanded', 'true');
+  collapseButton.setAttribute('aria-controls', content.id);
+  collapseButton.setAttribute('aria-label', `Contraer categoría ${category.name}`);
+  collapseButton.title = `Contraer categoría ${category.name}`;
+  collapseButton.append(makeIcon('chevron-down'));
+  collapseButton.addEventListener('click', () => {
+    const expanded = collapseButton.getAttribute('aria-expanded') !== 'true';
+    section.classList.toggle('is-collapsed', !expanded);
+    content.inert = !expanded;
+    collapseButton.setAttribute('aria-expanded', String(expanded));
+    const label = `${expanded ? 'Contraer' : 'Expandir'} categoría ${category.name}`;
+    collapseButton.setAttribute('aria-label', label);
+    collapseButton.title = label;
+  });
+
+  header.append(icon, title, count, collapseButton);
+  section.append(header, content);
   return section;
 }
 
@@ -458,18 +509,75 @@ function renderCatalog() {
   empty.hidden = total !== 0;
 }
 
-function setViewMode(mode) {
-  viewMode = mode === 'cards' ? 'cards' : 'list';
-  try {
-    localStorage.setItem('hs-neo-view', viewMode);
-  } catch (_) {}
-
-  const isCards = viewMode === 'cards';
+function updateViewToggle(mode) {
+  const isCards = mode === 'cards';
   viewListBtn?.classList.toggle('is-active', !isCards);
   viewListBtn?.setAttribute('aria-pressed', String(!isCards));
   viewCardsBtn?.classList.toggle('is-active', isCards);
   viewCardsBtn?.setAttribute('aria-pressed', String(isCards));
-  renderCatalog();
+
+  const activeButton = isCards ? viewCardsBtn : viewListBtn;
+  if (!viewToggle || !viewIndicator || !activeButton) return;
+
+  const toggleRect = viewToggle.getBoundingClientRect();
+  const buttonRect = activeButton.getBoundingClientRect();
+  viewIndicator.style.width = `${buttonRect.width}px`;
+  viewIndicator.style.height = `${buttonRect.height}px`;
+  viewIndicator.style.top = `${buttonRect.top - toggleRect.top - viewToggle.clientTop}px`;
+  viewIndicator.style.transform = `translateX(${buttonRect.left - toggleRect.left - viewToggle.clientLeft}px)`;
+  viewToggle.classList.add('is-ready');
+}
+
+function setViewMode(mode) {
+  const nextMode = mode === 'cards' ? 'cards' : 'list';
+  const currentRequest = viewTransitioning ? queuedViewMode : viewMode;
+  if (nextMode === currentRequest) return;
+
+  viewToggle?.classList.add('is-interactive');
+  queuedViewMode = nextMode;
+  updateViewToggle(nextMode);
+  try {
+    localStorage.setItem('hs-neo-view', nextMode);
+  } catch (_) {}
+
+  if (viewTransitioning) return;
+
+  if (prefersReducedMotion() || typeof results.animate !== 'function') {
+    viewMode = nextMode;
+    queuedViewMode = null;
+    updateViewToggle(viewMode);
+    renderCatalog();
+    return;
+  }
+
+  viewTransitioning = true;
+  const fadeOut = results.animate(
+    [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.985)' }],
+    { duration: 150, easing: 'cubic-bezier(.16, 1, .3, 1)' }
+  );
+  fadeOut.onfinish = () => {
+    const modeAfterFade = queuedViewMode ?? viewMode;
+    queuedViewMode = null;
+    if (modeAfterFade !== viewMode) {
+      viewMode = modeAfterFade;
+      renderCatalog();
+    }
+
+    const fadeIn = results.animate(
+      [{ opacity: 0, transform: 'scale(.985)' }, { opacity: 1, transform: 'scale(1)' }],
+      { duration: 260, easing: 'cubic-bezier(.34, 1.56, .64, 1)' }
+    );
+    fadeIn.onfinish = () => {
+      viewTransitioning = false;
+      const requestedMode = queuedViewMode;
+      queuedViewMode = null;
+      if (requestedMode !== null && requestedMode !== viewMode) {
+        setViewMode(requestedMode);
+      } else {
+        updateViewToggle(viewMode);
+      }
+    };
+  };
 }
 
 function applyTheme(mode) {
@@ -534,6 +642,24 @@ function applyCardImageInvert(enabled) {
   if (invertCardImagesInput) invertCardImagesInput.checked = invertCardImages;
 }
 
+function syncBlurPreference() {
+  blurDisabled = disableBlurPreference === null ? autoDisableBlur : disableBlurPreference;
+  if (blurDisabled) {
+    document.documentElement.dataset.disableBlur = 'true';
+  } else {
+    delete document.documentElement.dataset.disableBlur;
+  }
+  if (disableBlurInput) disableBlurInput.checked = blurDisabled;
+}
+
+function applyBlurPreference(disabled) {
+  disableBlurPreference = disabled;
+  try {
+    localStorage.setItem('hs-neo-disable-blur', String(disabled));
+  } catch (_) {}
+  syncBlurPreference();
+}
+
 function setThemeDropdownOpen(isOpen, returnFocus = false) {
   if (!themeDropdown || !themeSelect || !themeOptionsMenu) return;
   themeDropdown.classList.toggle('active', isOpen);
@@ -595,6 +721,7 @@ function initSettings() {
   applyTheme(themeMode);
   syncCardImageModeInputs();
   applyCardImageInvert(invertCardImages);
+  syncBlurPreference();
 
   settingsOpenBtn?.addEventListener('click', openSettingsDialog);
   settingsCloseBtn?.addEventListener('click', closeSettingsDialog);
@@ -663,6 +790,9 @@ function initSettings() {
   invertCardImagesInput?.addEventListener('change', () => {
     applyCardImageInvert(invertCardImagesInput.checked);
   });
+  disableBlurInput?.addEventListener('change', () => {
+    applyBlurPreference(disableBlurInput.checked);
+  });
 
   window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
     if (themeMode === 'system') applyTheme('system');
@@ -710,7 +840,8 @@ function initNewsCarousel() {
     isCompact = localStorage.getItem('hs-neo-news-compact') === 'true';
   } catch (_) {}
 
-  function setCompactState(compact) {
+  function setCompactState(compact, animate = true) {
+    if (!animate) carousel.classList.add('is-initializing');
     isCompact = compact;
     carousel.classList.toggle('is-compact', isCompact);
     try {
@@ -733,6 +864,11 @@ function initNewsCarousel() {
       restartProgress();
       startAuto();
     }
+    if (!animate) {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        carousel.classList.remove('is-initializing');
+      }));
+    }
   }
 
   compactBtn?.addEventListener('click', () => {
@@ -745,7 +881,7 @@ function initNewsCarousel() {
     if (dotsContainer) dotsContainer.hidden = true;
     slides[0].classList.add('is-active');
     slides[0].setAttribute('aria-hidden', 'false');
-    setCompactState(isCompact);
+    setCompactState(isCompact, false);
     return;
   }
 
@@ -893,7 +1029,7 @@ function initNewsCarousel() {
 
   slides[0].classList.add('is-active');
   slides[0].setAttribute('aria-hidden', 'false');
-  setCompactState(isCompact);
+  setCompactState(isCompact, false);
 }
 
 document.querySelectorAll('[data-lucide]').forEach(element => element.replaceWith(makeIcon(element.dataset.lucide)));
@@ -912,4 +1048,7 @@ document.getElementById('reset').addEventListener('click', resetSearch);
 
 initNewsCarousel();
 renderCategories();
-setViewMode(viewMode);
+updateViewToggle(viewMode);
+renderCatalog();
+window.addEventListener('resize', () => updateViewToggle(queuedViewMode ?? viewMode));
+document.fonts?.ready.then(() => updateViewToggle(queuedViewMode ?? viewMode));

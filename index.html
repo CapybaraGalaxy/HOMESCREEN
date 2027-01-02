@@ -2469,6 +2469,7 @@ function appIconMarkup(app) {
                 <div class="setting-item-row">
                     <div class="setting-item-meta"><i data-lucide="layout-template"></i><div><span class="setting-label">Modo de Vista</span><span class="setting-desc">Elige como se muestran las carpetas y apps</span></div></div>
                     <div class="layout-selector">
+                        <span class="layout-indicator" aria-hidden="true"></span>
                         <button class="layout-opt active" data-layout="pill" type="button"><span class="layout-preview preview-pill"><span></span><span></span><span></span></span><span>Pill</span></button>
                         <button class="layout-opt " data-layout="list" type="button"><span class="layout-preview preview-list"><span></span><span></span><span></span></span><span>Lista</span></button>
                         <button class="layout-opt" data-layout="grid" type="button"><span class="layout-preview preview-grid"><span></span><span></span><span></span><span></span><span></span><span></span></span><span>Cuadrícula</span></button>
@@ -5736,15 +5737,43 @@ function appIconMarkup(app) {
             if (isDark) { document.documentElement.style.setProperty('--bg', '#121212'); } else { document.documentElement.style.setProperty('--bg', '#ffffff00'); }
         }
 
+        function syncLayoutSelector(mode) {
+            const selector = document.querySelector('.layout-selector');
+            if (!selector) return;
+            const buttons = selector.querySelectorAll('.layout-opt');
+            let activeButton = null;
+            buttons.forEach(btn => {
+                const isActive = btn.getAttribute('data-layout') === mode;
+                btn.classList.toggle('active', isActive);
+                if (isActive) activeButton = btn;
+            });
+
+            const indicator = selector.querySelector('.layout-indicator');
+            if (!indicator || !activeButton) return;
+            const selectorRect = selector.getBoundingClientRect();
+            const buttonRect = activeButton.getBoundingClientRect();
+            if (!selectorRect.width || !buttonRect.width) {
+                selector.classList.remove('is-ready');
+                return;
+            }
+
+            const selectorStyle = getComputedStyle(selector);
+            const borderLeft = Number.parseFloat(selectorStyle.borderLeftWidth) || 0;
+            const borderTop = Number.parseFloat(selectorStyle.borderTopWidth) || 0;
+            indicator.style.width = `${buttonRect.width}px`;
+            indicator.style.height = `${buttonRect.height}px`;
+            indicator.style.top = `${buttonRect.top - selectorRect.top - borderTop}px`;
+            indicator.style.transform = `translateX(${buttonRect.left - selectorRect.left - borderLeft}px)`;
+            selector.classList.add('is-ready');
+        }
+
         function setLayoutMode(mode) {
             mode = ['pill', 'list', 'grid'].includes(mode) ? mode : 'pill';
             grid.classList.remove('list-mode', 'grid-mode');
             body.classList.toggle('layout-pill', mode === 'pill');
             if (mode === 'list') { grid.classList.add('list-mode'); } else if (mode === 'grid') { grid.classList.add('grid-mode'); }
             localStorage.setItem('layoutMode', mode);
-            document.querySelectorAll('.layout-opt').forEach(btn => {
-                if (btn.getAttribute('data-layout') === mode) { btn.classList.add('active'); } else { btn.classList.remove('active'); }
-            });
+            syncLayoutSelector(mode);
         }
 
         function applyLayoutDimensionSettings() {
@@ -6851,6 +6880,13 @@ function appIconMarkup(app) {
             
             let savedLayout = localStorage.getItem('layoutMode') || 'pill';
             setLayoutMode(savedLayout);
+            const layoutSelector = document.querySelector('.layout-selector');
+            if (layoutSelector) {
+                if ('ResizeObserver' in window) {
+                    new ResizeObserver(() => syncLayoutSelector(localStorage.getItem('layoutMode') || 'pill')).observe(layoutSelector);
+                }
+                window.addEventListener('resize', () => syncLayoutSelector(localStorage.getItem('layoutMode') || 'pill'));
+            }
 
             const updateLayoutCompatibilityNotice = () => {
                 const warning = document.querySelector('.layout-compatibility-note');

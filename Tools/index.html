@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Directorio de herramientas · Homescreen NEO</title>
+  <link rel="icon" type="image/png" href="../favicon.png">
   <meta name="description" content="Explora las herramientas de Homescreen NEO por categoría y encuentra rápidamente la que necesitas.">
   <meta name="theme-color" content="#000000">
   <meta property="og:type" content="website">
@@ -25,6 +26,13 @@
         const savedTheme = localStorage.getItem('hs-neo-theme') || 'system';
         if (savedTheme === 'light' || savedTheme === 'dark') {
           document.documentElement.dataset.theme = savedTheme;
+        }
+        const savedBlurPreference = localStorage.getItem('hs-neo-disable-blur');
+        const hasLimitedResources =
+          (Number.isFinite(navigator.deviceMemory) && navigator.deviceMemory <= 2) ||
+          (Number.isFinite(navigator.hardwareConcurrency) && navigator.hardwareConcurrency <= 2);
+        if (savedBlurPreference === 'true' || (savedBlurPreference !== 'false' && hasLimitedResources)) {
+          document.documentElement.dataset.disableBlur = 'true';
         }
       } catch (_) {}
     })();
@@ -97,6 +105,15 @@
           </div>
         </div>
       </div>
+
+      <label class="settings-toggle" for="disable-blur">
+        <input id="disable-blur" type="checkbox">
+        <span class="settings-switch" aria-hidden="true"></span>
+        <span class="settings-toggle-copy">
+          <strong>Desactivar el desenfoque</strong>
+          <small>Se desactiva automáticamente si el dispositivo tiene pocos recursos.</small>
+        </span>
+      </label>
 
       <fieldset class="settings-image-options">
         <legend>Imágenes en vista Cards</legend>
@@ -200,14 +217,15 @@
         <span id="catalog-label">Catálogo</span>
         <div class="catalog-meta">
           <span id="result-count" role="status" aria-live="polite"></span>
-          <div class="view-toggle" role="group" aria-label="Modo de visualización">
+          <div id="view-toggle" class="view-toggle" role="group" aria-label="Modo de visualización">
+            <span id="view-indicator" class="view-indicator" aria-hidden="true"></span>
             <button id="view-list" type="button" class="view-btn is-active" aria-pressed="true" title="Vista en lista">
               <i data-lucide="list" aria-hidden="true"></i>
               <span>Lista</span>
             </button>
             <button id="view-cards" type="button" class="view-btn" aria-pressed="false" title="Vista en tarjetas">
               <i data-lucide="layout-grid" aria-hidden="true"></i>
-              <span>Cards</span>
+              <span>Tarjetas</span>
             </button>
           </div>
         </div>
@@ -226,7 +244,7 @@
     <div class="footer-top">
       <div class="footer-brand">
         <div class="footer-brand-header">
-          <img src="../Media/faviconold.png" alt="Logo Homescreen NEO">
+          <img src="../favicon.png" alt="Logo Homescreen NEO">
           <span>Homescreen NEO</span>
         </div>
         <p>Tu pantalla de inicio personalizable, privada y multiplataforma. Diseñada para reunir tus herramientas diarias en un entorno limpio y rápido.</p>
