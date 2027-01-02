@@ -81,7 +81,7 @@
         .card-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
         .card-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; background: var(--glass-glow); border: 1px solid var(--glass-border); border-radius: 100px; font-size: 0.8rem; color: var(--text-muted); }
         .card-title { font-size: 1.05rem; font-weight: 500; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; text-align: right; }
-        .card-desc { font-size: 0.9rem; color: var(--text-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .card-desc { font-size: 0.9rem; line-height: 1.4; color: var(--text-muted); overflow-wrap: anywhere; }
         .countdown-display { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
         .days-main { display: flex; align-items: baseline; gap: 4px; }
         .days-main .num { font-size: 4.2rem; font-weight: 700; line-height: 0.8; letter-spacing: -0.04em; color: var(--event-accent, var(--text-main)); }
@@ -393,11 +393,11 @@
         @media (min-width:1000px) and (orientation:landscape) {
             body.wide-menus .modal:not(#modal-fullscreen) { width:min(760px, 85vw) !important; }
         }
-        body.hide-home-description #events-grid .card-desc { display:none; }
+        body.hide-home-description #events-grid .card-desc { display: none; }
         #modal-add .sticky-footer { z-index:150; }
         #modal-add .custom-select-container.open { z-index:160; }
         .main-content { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-        #events-grid { grid-auto-rows: auto; align-content: start; }
+        #events-grid { grid-auto-rows: max-content; align-content: start; }
         #events-grid > .card { min-height: 190px; height: auto; align-self: stretch; flex-shrink: 0; }
     </style>
 </head>
@@ -536,7 +536,7 @@
             <div class="settings-panel"><div class="form-group flex-row" style="margin-bottom:0"><div><label style="margin-bottom:2px">Funciones de inteligencia artificial <span class="settings-chip">Experimental</span></label><span class="settings-description">Permite utilizar herramientas de inteligencia artificial para preparar eventos automáticamente. Puedes desactivarlas cuando quieras.</span></div><label class="switch"><input type="checkbox" id="settings-ai-switch" onchange="toggleAiSetting()"><span class="slider"></span></label></div></div>
             <div class="settings-section-title">Apariencia</div>
             <div class="settings-panel"><div class="form-group flex-row" style="margin-bottom:0"><div><label style="margin-bottom:2px">Menús flotantes anchos</label><span class="settings-description">Ampliar los modales en pantallas grandes horizontales.</span></div><label class="switch"><input type="checkbox" id="settings-wide-menus" onchange="toggleWideMenus()"><span class="slider"></span></label></div></div>
-            <div class="settings-panel"><div class="form-group flex-row" style="margin-bottom:0"><div><label style="margin-bottom:2px">Descripción en inicio</label><span class="settings-description">Mostrar la descripción en las tarjetas de la pantalla principal.</span></div><label class="switch"><input type="checkbox" id="settings-home-description" onchange="toggleHomeDescription()"><span class="slider"></span></label></div></div>
+            <div class="settings-panel"><div class="form-group flex-row" style="margin-bottom:0"><div><label style="margin-bottom:2px">Ocultar descripciones</label><span class="settings-description">Ocultar las descripciones de las tarjetas en la pantalla principal.</span></div><label class="switch"><input type="checkbox" id="settings-hide-home-description" onchange="toggleHideHomeDescription()"><span class="slider"></span></label></div></div>
             <div class="settings-panel"><div class="form-group flex-row" style="margin-bottom:0;"><div><label style="margin-bottom:2px;">Resumen de acontecimientos</label><span class="settings-description">Mostrar una tarjeta con el número de acontecimientos que tienes por delante.</span></div><label class="switch"><input type="checkbox" id="settings-summary-switch" onchange="toggleSummarySetting()"><span class="slider"></span></label></div></div>
             <div class="settings-panel"><label for="settings-accent-mode">Indicador de color</label><select id="settings-accent-mode" class="settings-select" onchange="changeVisualSetting('accentMode', this.value)"><option value="line">Línea de color</option><option value="glow">Glow lateral</option><option value="mixed">Línea + glow</option></select><span class="settings-description">Controla cómo se muestra el color de énfasis en el lateral de cada tarjeta.</span></div>
             <div class="settings-panel"><label for="settings-progress-mode">Progreso en las tarjetas</label><select id="settings-progress-mode" class="settings-select" onchange="changeVisualSetting('progressMode', this.value)"><option value="none">Desactivado</option><option value="bottom">Barra inferior</option><option value="border">Alrededor del borde</option><option value="background">En el fondo, sutil</option></select><span class="settings-description">El progreso de la cuenta atrás se calcula desde su fecha de inicio, incluso antes de que llegue el acontecimiento. Los acumulativos no tienen una fecha final para calcularlo.</span></div>
@@ -675,7 +675,7 @@
                 { id: 'all', label: 'Todos', icon: 'layers', visible: true },
                 { id: 'calendar', label: 'General', icon: 'calendar', visible: true }
             ],
-            settings: { blurEnabled: true, sortMode: 'date', summaryEnabled: true, accentMode: 'mixed', progressMode: 'background', coversEnabled: true, aiEnabled: true, homeDescription: true, wideMenus: false },
+            settings: { blurEnabled: true, sortMode: 'date', summaryEnabled: true, accentMode: 'mixed', progressMode: 'background', coversEnabled: true, aiEnabled: true, hideHomeDescription: true, wideMenus: false },
             currentFilter: 'all',
             searchQuery: '',
             searchFilter: 'all',
@@ -716,7 +716,13 @@
                 } catch (e) { console.warn('No se pudieron leer las categorías predeterminadas', e); }
             }
             if (storedSettings) {
-                try { appData.settings = { ...appData.settings, ...JSON.parse(storedSettings) }; } catch (e) { console.warn('No se pudieron leer los ajustes guardados', e); }
+                try {
+                    const parsedSettings = JSON.parse(storedSettings);
+                    appData.settings = { ...appData.settings, ...parsedSettings };
+                    if (typeof parsedSettings.hideHomeDescription === 'boolean') appData.settings.hideHomeDescription = parsedSettings.hideHomeDescription;
+                    else if (typeof parsedSettings.homeDescription === 'boolean') appData.settings.hideHomeDescription = !parsedSettings.homeDescription;
+                    delete appData.settings.homeDescription;
+                } catch (e) { console.warn('No se pudieron leer los ajustes guardados', e); }
             }
             if (!['date', 'farthest', 'created', 'custom', 'alpha', 'favorites', 'progress'].includes(appData.settings.sortMode)) appData.settings.sortMode = 'date';
             if (appData.settings.summaryEnabled === undefined) appData.settings.summaryEnabled = true;
@@ -936,8 +942,8 @@
         function syncAllSelectControls() {
             const menusSwitch = document.getElementById('settings-wide-menus');
             if (menusSwitch) menusSwitch.checked = appData.settings.wideMenus === true;
-            const descriptionSwitch = document.getElementById('settings-home-description');
-            if (descriptionSwitch) descriptionSwitch.checked = appData.settings.homeDescription !== false;
+            const descriptionSwitch = document.getElementById('settings-hide-home-description');
+            if (descriptionSwitch) descriptionSwitch.checked = appData.settings.hideHomeDescription !== false;
             const coversSwitch = document.getElementById('settings-covers-switch');
             if (coversSwitch) coversSwitch.checked = appData.settings.coversEnabled === true;
             const sortSelect = document.getElementById('settings-sort-mode');
@@ -1017,8 +1023,8 @@
             saveData(); renderApp();
         }
 
-        function toggleHomeDescription() {
-            appData.settings.homeDescription = document.getElementById('settings-home-description').checked;
+        function toggleHideHomeDescription() {
+            appData.settings.hideHomeDescription = document.getElementById('settings-hide-home-description').checked;
             saveData(); renderApp();
         }
 
@@ -1687,7 +1693,7 @@
 
         function renderApp() {
             document.body.classList.toggle('wide-menus', appData.settings.wideMenus === true);
-            document.body.classList.toggle('hide-home-description', appData.settings.homeDescription === false);
+            document.body.classList.toggle('hide-home-description', appData.settings.hideHomeDescription !== false);
             const catContainer = document.getElementById('categories-container');
             const activePills = [...appData.defaultCategories.filter(c => c.visible), ...appData.categories.filter(c => c.visible !== false)];
             catContainer.innerHTML = activePills.map(cat => `<div class="pill ${appData.currentFilter === cat.id ? 'active' : ''}" onclick="setFilter('${escapeHTML(cat.id)}')"><i data-lucide="${escapeHTML(cat.icon)}" size="14"></i>${escapeHTML(cat.label)}</div>`).join('') + `<div class="pill edit-pill" onclick="openModal('modal-cats')" title="Gestionar carpetas y categorías"><i data-lucide="settings-2" size="14"></i></div>`;
@@ -3013,7 +3019,8 @@ function makeShareUrl(event) {
                 const next = {};
                 if (typeof data.settings.blurEnabled === 'boolean') next.blurEnabled = data.settings.blurEnabled;
                 if (typeof data.settings.wideMenus === 'boolean') next.wideMenus = data.settings.wideMenus;
-                if (typeof data.settings.homeDescription === 'boolean') next.homeDescription = data.settings.homeDescription;
+                if (typeof data.settings.hideHomeDescription === 'boolean') next.hideHomeDescription = data.settings.hideHomeDescription;
+                else if (typeof data.settings.homeDescription === 'boolean') next.hideHomeDescription = !data.settings.homeDescription;
                 if (typeof data.settings.summaryEnabled === 'boolean') next.summaryEnabled = data.settings.summaryEnabled;
                 if (['date', 'farthest', 'created', 'custom', 'alpha', 'favorites', 'progress'].includes(data.settings.sortMode)) next.sortMode = data.settings.sortMode;
                 if (['line', 'glow', 'mixed'].includes(data.settings.accentMode)) next.accentMode = data.settings.accentMode;
